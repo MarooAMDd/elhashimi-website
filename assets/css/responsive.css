@@ -1,0 +1,179 @@
+/* ============================================================
+   Responsive safety layer — loaded after all other stylesheets.
+   Keeps every page inside the phone viewport and makes the
+   desktop layouts comfortable on tablets and large screens.
+   ============================================================ */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip; /* fallback: main.css already sets overflow-x:hidden */
+}
+
+img,
+video,
+canvas,
+select,
+textarea,
+table {
+  max-width: 100%;
+}
+
+/* Grid/flex children need min-width:0 or long Arabic text and buttons
+   push the track wider than the screen. */
+[class*="-layout"] > *,
+.footer-grid > *,
+.category-grid > *,
+.feature-grid > *,
+.gallery-grid > *,
+.reviews-grid > *,
+.form-row > *,
+.contact-cta > *,
+.product-detail > *,
+.story-layout > *,
+.ops-grid > *,
+.ops-grid-3 > *,
+.ops-permissions > *,
+.order-board > *,
+.order-calendar > *,
+.delivery-options > *,
+.tpl-block-row > *,
+.header-search-form > *,
+.filter-chips > *,
+.product-foot > * {
+  min-width: 0;
+}
+
+.contact-facts li span,
+.contact-cta-body p,
+.contact-cta-body h2,
+.hero-text,
+.policy-card p,
+.policy-card li,
+.order-items,
+.status-note {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.ticker,
+.ticker-track,
+.comment-marquee,
+.comment-marquee-track {
+  max-width: 100%;
+}
+
+.ad-table-wrap,
+.ops-table-wrap,
+.table-scroll,
+table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- phones and narrow tablets ---------- */
+@media (max-width: 640px) {
+  .container {
+    padding-inline: .9rem;
+  }
+
+  .section {
+    padding-block: clamp(2.5rem, 9vw, 4rem);
+  }
+
+  .section--tight,
+  .page-hero {
+    padding-block: 2.25rem 1.5rem;
+  }
+
+  .hero-inner {
+    max-width: none;
+    padding-block: 3rem;
+    gap: .9rem;
+  }
+
+  .hero-title {
+    font-size: clamp(1.8rem, 8vw, 2.5rem);
+    line-height: 1.25;
+  }
+
+  .hero-text {
+    font-size: .98rem;
+  }
+
+  .hero-cta,
+  .contact-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-cta .btn,
+  .contact-actions .btn {
+    width: 100%;
+  }
+
+  .hero-stats {
+    margin-top: 1.25rem;
+    padding-top: 1.1rem;
+    gap: .75rem 1.5rem;
+  }
+
+  .hero-stats strong {
+    font-size: 1.25rem;
+  }
+
+  .contact-cta {
+    padding: 1.15rem;
+    gap: 1.25rem;
+  }
+
+  .contact-facts li {
+    padding: .7rem .8rem;
+    font-size: .9rem;
+  }
+
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .ad-panel {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* ---------- very small phones ---------- */
+@media (max-width: 380px) {
+  .container {
+    padding-inline: .75rem;
+  }
+
+  .hero-title {
+    font-size: 1.7rem;
+  }
+
+  .hero-inner {
+    padding-block: 2.4rem;
+  }
+
+  .category-body,
+  .product-card-body {
+    padding: .8rem;
+  }
+}
+
+/* ---------- large screens: keep comfortable line length ---------- */
+@media (min-width: 1280px) {
+  .hero-inner {
+    max-width: 760px;
+    /* RTL: inline-start is the right edge. Keep the hero copy there instead
+       of letting the container centre it in the middle of the screen. */
+    margin-inline-start: .75rem;
+    margin-inline-end: auto;
+  }
+
+  .hero-title {
+    font-size: clamp(3rem, 4.2vw, 4.4rem);
+  }
+}

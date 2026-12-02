@@ -1,0 +1,309 @@
+/*
+ * Checkout form (front-end only):
+ *  - saves the customer's details as a ready-to-send draft in sessionStorage
+ *  - attaches the current GPS location as a Google Maps link
+ *  - records the order in the same key the admin "الطلبات" tab reads
+ *  - sends either to local order tracking or WhatsApp with the full details
+ */
+(function () {
+  'use strict';
+
+  window.checkoutLegacyMode = false;
+
+  var DRAFT_KEY = 'app_checkout_draft';
+  var ORDERS_KEY = 'app_admin_orders';
+  var MY_ORDERS_KEY = 'app_my_orders';
+  var SETTINGS_KEY = 'app_admin_settings';
+  var CART_KEY = 'app_cart';
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('checkoutForm');
+    if (!form) { return; }
+
+    var fields = {
+      name: document.getElementById('coName'),
+      phone: document.getElementById('coPhone'),
+      address: document.getElementById('coAddress'),
+      note: document.getElementById('coNote'),
+      locationUrl: document.getElementById('coLocationUrl'),
+      lat: document.getElementById('coLat'),
+      lng: document.getElementById('coLng')
+    };
+    var locateBtn = document.getElementById('coLocate');
+    var locationStatus = document.getElementById('coLocationStatus');
+    var mapLink = document.getElementById('coMapLink');
+    var errorEl = document.getElementById('checkoutError');
+
+    function read(key, fallback) {
+      if (window.StoreState) { return window.StoreState.get(key, fallback); }
+      return fallback;
+    }
+
+    function write(key, value) {
+      if (!window.StoreState) { return false; }
+      window.StoreState.set(key, value);
+      return true;
+    }
+
+    function money(value) {
+      return String(window.formatMoney ? window.formatMoney(Number(value) || 0) : (Number(value) || 0));
+    }
+
+    function digits(value) {
+      return String(value || '')
+        .replace(/[٠-٩]/g, function (d) { return String('0123456789'.charCodeAt(0) + d.charCodeAt(0) - 0x0660); })
+        .replace(/[۰-۹]/g, function (d) { return String('0123456789'.charCodeAt(0) + d.charCodeAt(0) - 0x06F0); })
+        .replace(/\D/g, '');
+    }
+
+    function collect() {
+      return {
+        name: fields.name ? (fields.name.value.trim() || (window.CustomerProfile ? window.CustomerProfile.get() : '')) : (window.CustomerProfile ? window.CustomerProfile.get() : ''),
+        phone: fields.phone ? fields.phone.value.trim() : '',
+        address: fields.address ? fields.address.value.trim() : '',
+        note: fields.note ? fields.note.value.trim() : '',
+        locationUrl: fields.locationUrl ? fields.locationUrl.value.trim() : '',
+        lat: fields.lat ? fields.lat.value.trim() : '',
+        lng: fields.lng ? fields.lng.value.trim() : ''
+      };
+    }
+
+    function saveDraft(extra) {
+      var draft = collect();
+      draft.updatedAt = new Date().toISOString();
+      if (extra) {
+        Object.keys(extra).forEach(function (key) { draft[key] = extra[key]; });
+      }
+      write(DRAFT_KEY, draft);
+      return draft;
+    }
+
+    function showMap() {
+      var url = fields.locationUrl ? fields.locationUrl.value.trim() : '';
+      if (!mapLink) { return; }
+      if (url) {
+        mapLink.href = url;
+        mapLink.hidden = false;
+      } else {
+        mapLink.removeAttribute('href');
+        mapLink.hidden = true;
+      }
+    }
+
+    function loadDraft() {
+      var draft = read(DRAFT_KEY, null);
+      var savedName = window.CustomerProfile ? window.CustomerProfile.get() : '';
+      if (!draft || typeof draft !== 'object') {
+        if (fields.name && savedName) { fields.name.value = savedName; }
+        return;
+      }
+      if (fields.name) { fields.name.value = draft.name || savedName || ''; }
+      if (fields.phone) { fields.phone.value = draft.phone || ''; }
+      if (fields.address) { fields.address.value = draft.address || ''; }
+      if (fields.note) { fields.note.value = draft.note || ''; }
+      if (fields.locationUrl) { fields.locationUrl.value = draft.locationUrl || ''; }
+      if (fields.lat) { fields.lat.value = draft.lat || ''; }
+      if (fields.lng) { fields.lng.value = draft.lng || ''; }
+      showMap();
+      if (draft.locationUrl && locationStatus) {
+        locationStatus.textContent = 'تمت استعادة موقعك المحفوظ. يمكنك تحديثه بالضغط على الزر مرة أخرى.';
+      }
+    }
+
+    Array.prototype.forEach.call(form.querySelectorAll('input, textarea'), function (input) {
+      input.addEventListener('input', function () { saveDraft(); });
+      input.addEventListener('change', function () { saveDraft(); });
+    });
+
+    function setLocationError(message) {
+      if (locationStatus) { locationStatus.textContent = message; }
+    }
+
+    function locate() {
+      if (!navigator.geolocation) {
+        setLocationError('المتصفح لا يدعم تحديد الموقع. اكتب العنوان بالتفصيل في الحقل التالي.');
+        return;
+      }
+      if (locateBtn) { locateBtn.disabled = true; }
+      setLocationError('جاري تحديد موقعك، اسمح للمتصفح إذا ظهر طلب إذن...');
+      navigator.geolocation.getCurrentPosition(function (position) {
+        var lat = Number(position.coords.latitude).toFixed(6);
+        var lng = Number(position.coords.longitude).toFixed(6);
+        var url = 'https://www.google.com/maps?q=' + lat + ',' + lng;
+        if (fields.lat) { fields.lat.value = lat; }
+        if (fields.lng) { fields.lng.value = lng; }
+        if (fields.locationUrl) { fields.locationUrl.value = url; }
+        showMap();
+        saveDraft();
+        if (locateBtn) { locateBtn.disabled = false; }
+        setLocationError('تمت إضافة موقعك إلى الطلب. رابط الخريطة جاهز وسيرسل مع بياناتك.');
+      }, function () {
+        if (locateBtn) { locateBtn.disabled = false; }
+        setLocationError('تعذّر تحديد الموقع. تأكد من السماح للمتصفح، أو اكتب العنوان بالتفصيل بنفسك.');
+      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    }
+
+    if (locateBtn) { locateBtn.addEventListener('click', locate); }
+
+    function showError(message, focusEl) {
+      if (!errorEl) { return; }
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+      if (focusEl) { focusEl.focus(); }
+    }
+
+    function validate() {
+      var name = fields.name ? fields.name.value.trim() : '';
+      var phone = digits(fields.phone ? fields.phone.value : '');
+      var address = fields.address ? fields.address.value.trim() : '';
+      if (!name) { showError('اكتب الاسم الكامل أولاً.', fields.name); return false; }
+      if (phone.length < 9) { showError('اكتب رقم هاتف صحيحًا (9 أرقام على الأقل).', fields.phone); return false; }
+      if (address.length < 8) { showError('اكتب العنوان بالتفصيل: الشارع، المبنى، المدينة، والمحافظة.', fields.address); return false; }
+      if (!window.readCart || !window.readCart().length) { showError('سلتك فارغة. أضف منتجات أولاً.', null); return false; }
+      if (errorEl) { errorEl.hidden = true; }
+      return true;
+    }
+
+    function orderRef() {
+      return 'HS-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    }
+
+    function cartLines(cart) {
+      return cart.map(function (item) {
+        return '• ' + (item.name || 'منتج') +
+          (item.size ? ' — ' + item.size : '') +
+          (item.packaging ? ' ' + item.packaging : '') +
+          ' × ' + (Number(item.qty) || 1) +
+          ' — ' + money((Number(item.price) || 0) * (Number(item.qty) || 0));
+      });
+    }
+
+    function buildOrder(channel) {
+      if (!validate()) { return null; }
+      var data = collect();
+      var cart = window.readCart();
+      var lines = cartLines(cart);
+      var total = cart.reduce(function (sum, item) {
+        return sum + (Number(item.price) || 0) * (Number(item.qty) || 0);
+      }, 0);
+      var qty = cart.reduce(function (sum, item) { return sum + (Number(item.qty) || 0); }, 0);
+      var ref = orderRef();
+      var now = new Date();
+      return {
+        id: ref,
+        orderRef: ref,
+        customer: data.name,
+        phone: data.phone,
+        address: data.address,
+        note: data.note,
+        locationUrl: data.locationUrl,
+        lat: data.lat,
+        lng: data.lng,
+        items: cart.slice(),
+        itemsSummary: lines.join('\n'),
+        product: cart.map(function (item) { return item.name || 'منتج'; }).join('، '),
+        qty: qty,
+        total: total,
+        status: 'جديد',
+        statusCode: 'NEW',
+        channel: channel,
+        date: now.toLocaleString('ar-EG'),
+        createdAt: now.toISOString(),
+        timelineJson: JSON.stringify([{ status: 'NEW', at: now.toISOString(), by: 'العميل' }])
+      };
+    }
+
+    function persistOrder(order) {
+      var online = !!(window.StoreBackend && window.StoreBackend.enabled());
+      // Orders are never written to browser storage. With the backend enabled
+      // they go straight to Realtime Database; that copy is also what admin reads.
+      if (!online) {
+        var orders = read(ORDERS_KEY, []);
+        if (!Array.isArray(orders)) { orders = []; }
+        orders.unshift(order);
+        write(ORDERS_KEY, orders.slice(0, 200));
+      }
+
+      var refs = read(MY_ORDERS_KEY, []);
+      if (!Array.isArray(refs)) { refs = []; }
+      refs = [order.orderRef].concat(refs.filter(function (ref) { return String(ref) !== order.orderRef; }));
+      write(MY_ORDERS_KEY, refs.slice(0, 100));
+
+      write('app_customer_name', order.customer);
+      if (window.CustomerProfile) { window.CustomerProfile.set(order.customer); }
+      write('app_customer_phone', order.phone);
+
+      if (window.DataSystem && typeof window.DataSystem.set === 'function') {
+        try {
+          var result = window.DataSystem.set('orders', order.orderRef, order);
+          if (result && typeof result.catch === 'function') { return result.catch(function () {}); }
+        } catch (error) { /* offline demo only */ }
+      }
+      return Promise.resolve();
+    }
+
+    function settings() {
+      return read(SETTINGS_KEY, {}) || {};
+    }
+
+    function waMessage(order) {
+      var config = settings();
+      var custom = String(config.whatsappMessage || '').trim();
+      var parts = [];
+      if (custom) { parts.push(custom); }
+      parts.push('مرحباً الهاشمي، أرغب في تأكيد الطلب رقم ' + order.orderRef + ':');
+      parts.push(order.itemsSummary);
+      parts.push('الاسم: ' + order.customer + '\nالهاتف: ' + order.phone);
+      parts.push('العنوان بالتفصيل: ' + order.address);
+      parts.push('رابط الموقع: ' + (order.locationUrl || 'لم يُرفق'));
+      if (order.note) { parts.push('ملاحظة: ' + order.note); }
+      parts.push('الإجمالي: ' + money(order.total) + '\nالدفع عند الاستلام.');
+      return parts.join('\n\n');
+    }
+
+    function openWhatsapp(order) {
+      var number = String(settings().whatsapp || '201131327167').replace(/\D/g, '') || '201131327167';
+      var url = 'https://wa.me/' + number + '?text=' + encodeURIComponent(waMessage(order));
+      window.open(url, '_blank', 'noopener');
+      return url;
+    }
+
+    Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (button) {
+      button.addEventListener('click', function () {
+        var channel = button.getAttribute('data-submit-channel') === 'whatsapp' ? 'whatsapp' : 'platform';
+        var order = buildOrder(channel);
+        if (!order) { return; }
+        var saved = persistOrder(order);
+        saveDraft({ orderRef: order.orderRef, submittedAt: order.createdAt, channel: channel });
+        if (window.writeCart) { window.writeCart([]); }
+        var flushed = (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush)
+          ? window.StoreBackend.flush() : Promise.resolve();
+        if (window.showToast) { window.showToast('تم حفظ طلبك برقم ' + order.orderRef); }
+
+        if (channel === 'whatsapp') {
+          openWhatsapp(order);
+          form.reset();
+          if (mapLink) { mapLink.hidden = true; }
+          if (locationStatus) { locationStatus.textContent = 'تم إرسال الطلب على واتساب. جاري فتح صفحة تتبع الطلب…'; }
+          if (fields.locationUrl) { fields.locationUrl.value = ''; }
+          if (fields.lat) { fields.lat.value = ''; }
+          if (fields.lng) { fields.lng.value = ''; }
+        }
+
+        // Both channels end on the tracking page. In local test mode the order
+        // itself is appended to the URL so file:// can show it without Realtime Database.
+        var target = 'my-orders.html?ref=' + encodeURIComponent(order.orderRef);
+        if (window.StoreBackend && window.StoreBackend.handoffUrl) {
+          target = window.StoreBackend.handoffUrl(target, order);
+        }
+        // Do not leave the page before Realtime Database has the order and the cleared
+        // cart, otherwise "طلباتي" can open before the new order is visible.
+        Promise.all([saved, flushed]).catch(function () {}).then(function () {
+          window.location.href = target;
+        });
+      });
+    });
+
+    loadDraft();
+  });
+})();

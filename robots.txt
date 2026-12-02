@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /firebase/
+Disallow: /tools/
+
+Sitemap: https://elhashimi-40b8c.web.app/sitemap.xml

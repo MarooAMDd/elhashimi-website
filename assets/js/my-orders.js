@@ -1,0 +1,425 @@
+// Verified order tracking, local purchase history, timelines, and realtime order chat.
+/* Verified order tracking, local purchase history, timelines, and realtime order chat. */
+document.addEventListener('DOMContentLoaded', function () {
+    var listEl = document.getElementById('myOrdersList');
+    var trackForm = document.getElementById('trackForm');
+    if (!listEl && !trackForm) { return; }
+
+    var emptyEl = document.getElementById('myOrdersEmpty');
+    var chatOrder = null;
+    var trackedRef = '';
+
+    var STATUS = {
+        NEW: { label: 'طلب جديد', cls: 'is-flow' },
+        OPENED: { label: 'تم استلام الطلب', cls: 'is-on' },
+        CONTACTED: { label: 'تم التواصل', cls: 'is-on' },
+        RESERVED: { label: 'طلب محجوز', cls: 'is-flow' },
+        READY: { label: 'جاهز للتنفيذ', cls: 'is-on' },
+        OUT_FOR_DELIVERY: { label: 'مع المندوب', cls: 'is-on' },
+        APPROVED: { label: 'تمت الموافقة على الطلب', cls: 'is-approved' },
+        DELIVERED: { label: 'تم التسليم', cls: 'is-paid' },
+        REJECTED: { label: 'مرفوض', cls: 'is-cancel' },
+        CANCELLED: { label: 'ملغي', cls: 'is-cancel' }
+    };
+
+    function el(id) { return document.getElementById(id); }
+    function money(value) { return window.formatMoney ? window.formatMoney(value) : String(value); }
+    function statusInfo(code) { return STATUS[code] || STATUS.NEW; }
+    function statusCode(value) {
+        var map = {
+            'جديد': 'NEW', 'قيد التجهيز': 'OPENED', 'تم الشحن': 'OUT_FOR_DELIVERY',
+            'مكتمل': 'DELIVERED', 'تمت الموافقة': 'APPROVED', 'ملغي': 'CANCELLED', 'مرفوض': 'REJECTED'
+        };
+        var code = String(value || '');
+        return STATUS[code] ? code : (map[code] || 'NEW');
+    }
+    function readLocal(key, fallback) {
+        if (window.StoreState) { return window.StoreState.get(key, fallback); }
+        return fallback;
+    }
+    function writeLocal(key, value) {
+        if (window.StoreState) { window.StoreState.set(key, value); }
+    }
+    function digits(value) {
+        return String(value || '')
+            .replace(/[٠-٩]/g, function (d) { return String('0123456789'.charCodeAt(0) + d.charCodeAt(0) - 0x0660); })
+            .replace(/[۰-۹]/g, function (d) { return String('0123456789'.charCodeAt(0) + d.charCodeAt(0) - 0x06F0); })
+            .replace(/\D/g, '');
+    }
+    function parseData(text) {
+        try { return JSON.parse(text || '{}') || {}; } catch (error) { return {}; }
+    }
+    function waLink(order) {
+        var settings = readLocal('app_admin_settings', {}) || {};
+        var number = String(settings.whatsapp || '201131327167').replace(/\D/g, '') || '201131327167';
+        var text = 'مرحباً الهاشمي، أستفسر عن طلبي رقم ' + (order.orderRef || '') + '.';
+        return 'https://wa.me/' + number + '?text=' + encodeURIComponent(text);
+    }
+    function normalizeLocal(order) {
+        return {
+            orderRef: order.orderRef || order.id || '',
+            customerName: order.customer || '',
+            phone: order.phone || '',
+            address: order.address || '',
+            note: order.note || '',
+            locationUrl: order.locationUrl || '',
+            itemsSummary: order.itemsSummary || order.product || '',
+            total: order.total || 0,
+            status: statusCode(order.statusCode || order.status),
+            statusAt: order.createdAt || '',
+            channel: order.channel || '',
+            createdAt: order.createdAt || '',
+            timelineJson: order.timelineJson || ''
+        };
+    }
+    function timelineNode(order) {
+        var timeline = document.createElement('div');
+        timeline.className = 'timeline';
+        var rows = [];
+        try { rows = JSON.parse(order.timelineJson || '[]'); } catch (error) { rows = []; }
+        if (!rows.length) {
+            rows = [{ status: order.status || 'NEW', at: order.statusAt || '', by: '' }];
+        }
+        rows.forEach(function (row) {
+            var item = document.createElement('span');
+            item.className = 'timeline-step is-done';
+            var icon = document.createElement('i'); icon.className = 'fa-solid fa-circle-check';
+            var label = document.createElement('span');
+            label.textContent = (STATUS[row.status] ? STATUS[row.status].label : row.status) + (row.at ? ' • ' + String(row.at).slice(0, 16).replace('T', ' ') : '');
+            item.appendChild(icon); item.appendChild(label); timeline.appendChild(item);
+        });
+        return timeline;
+    }
+    function card(record) {
+        var data = record.data || {};
+        var node = document.createElement('article');
+        node.className = 'order-item';
+        var head = document.createElement('div'); head.className = 'order-item-head';
+        var ref = document.createElement('span'); ref.className = 'order-ref'; ref.textContent = data.orderRef || record.key || '';
+        var date = document.createElement('span'); date.className = 'order-date'; date.textContent = record.created_at || data.statusAt || '';
+        var total = document.createElement('span'); total.className = 'order-total'; total.textContent = money(data.total);
+        head.appendChild(ref); head.appendChild(date); head.appendChild(total);
+
+        var chips = document.createElement('div'); chips.className = 'status-chips';
+        var info = statusInfo(data.status || 'NEW');
+        var chip = document.createElement('span'); chip.className = 'status-chip ' + info.cls; chip.textContent = info.label;
+        chips.appendChild(chip);
+        if (data.paid === true) {
+            var paid = document.createElement('span'); paid.className = 'status-chip is-paid'; paid.textContent = 'مدفوع'; chips.appendChild(paid);
+        }
+
+        var items = document.createElement('div'); items.className = 'order-items'; items.textContent = data.itemsSummary || '';
+        node.appendChild(head); node.appendChild(chips); node.appendChild(items);
+
+        if (data.phone || data.address || data.note || data.locationUrl) {
+            var deliveryInfo = document.createElement('div'); deliveryInfo.className = 'order-meta';
+            function metaRow(iconClass, text, link) {
+                var line = document.createElement('div'); line.className = 'row';
+                var icon = document.createElement('i'); icon.className = 'fa-solid ' + iconClass;
+                var value = link ? document.createElement('a') : document.createElement('span');
+                value.textContent = text;
+                if (link) { value.href = data.locationUrl; value.target = '_blank'; value.rel = 'noopener'; }
+                line.appendChild(icon); line.appendChild(value); return line;
+            }
+            if (data.phone) { deliveryInfo.appendChild(metaRow('fa-phone', 'الهاتف: ' + data.phone)); }
+            if (data.address) { deliveryInfo.appendChild(metaRow('fa-location-dot', 'العنوان: ' + data.address)); }
+            if (data.locationUrl) { deliveryInfo.appendChild(metaRow('fa-route', 'رابط الموقع على الخريطة', true)); }
+            if (data.note) { deliveryInfo.appendChild(metaRow('fa-comment-dots', 'ملاحظة: ' + data.note)); }
+            node.appendChild(deliveryInfo);
+        }
+
+        if (Number(data.distanceEstimatedKm) > 0) {
+            var delivery = document.createElement('div'); delivery.className = 'order-meta';
+            var line = document.createElement('div'); line.className = 'row';
+            var icon = document.createElement('i'); icon.className = 'fa-solid fa-route';
+            var text = document.createElement('span');
+            text.textContent = 'المسافة التقديرية ' + Number(data.distanceEstimatedKm).toFixed(2) + ' كم • التوصيل ' + money(data.deliveryFeeFinal || data.deliveryFeeEstimated || 0);
+            line.appendChild(icon); line.appendChild(text); delivery.appendChild(line); node.appendChild(delivery);
+        }
+        node.appendChild(timelineNode(data));
+
+        var actions = document.createElement('div'); actions.className = 'order-actions-row';
+        var chat = document.createElement('button'); chat.type = 'button'; chat.className = 'btn btn-honey btn-sm'; chat.innerHTML = '<i class="fa-regular fa-comment-dots"></i> محادثة الطلب';
+        chat.addEventListener('click', function () { openChat(record); });
+        var whatsapp = document.createElement('a'); whatsapp.className = 'btn btn-olive btn-sm'; whatsapp.href = waLink(data); whatsapp.target = '_blank'; whatsapp.rel = 'noopener'; whatsapp.innerHTML = '<i class="fa-brands fa-whatsapp"></i> واتساب برقم الطلب';
+        var hide = document.createElement('button'); hide.type = 'button'; hide.className = 'btn btn-outline btn-sm'; hide.innerHTML = '<i class="fa-solid fa-eye-slash"></i> إخفاء من هذا الجهاز';
+        hide.addEventListener('click', function () {
+            var keys = readLocal('app_my_orders', []);
+            if (!Array.isArray(keys)) { keys = []; }
+            keys = keys.filter(function (key) { return key !== record.key; });
+            writeLocal('app_my_orders', keys);
+            node.remove();
+            if (!listEl.children.length) { emptyEl.hidden = false; }
+        });
+        actions.appendChild(chat); actions.appendChild(whatsapp);
+        if (data.status !== 'CANCELLED' && data.status !== 'DELIVERED') {
+            var cancel = document.createElement('button');
+            cancel.type = 'button'; cancel.className = 'btn btn-outline btn-sm';
+            cancel.innerHTML = '<i class="fa-solid fa-xmark"></i> إلغاء الطلب';
+            cancel.addEventListener('click', function () {
+                if (!window.confirm('هل تريد إلغاء هذا الطلب؟ لا يمكن التراجع عن الإلغاء.')) { return; }
+                var online = !!(window.StoreBackend && window.StoreBackend.enabled());
+                var stored = online ? [] : readLocal('app_admin_orders', []);
+                if (!Array.isArray(stored)) { stored = []; }
+                var at = new Date().toISOString();
+                var ref = String(data.orderRef || record.key || '');
+                var matched = false;
+                stored.forEach(function (order) {
+                    if (String(order.orderRef || order.id) !== ref) { return; }
+                    matched = true;
+                    order.status = 'ملغي';
+                    order.statusCode = 'CANCELLED';
+                    order.cancelledAt = at;
+                    var history = [];
+                    try { history = JSON.parse(order.timelineJson || '[]'); } catch (error) { history = []; }
+                    if (!Array.isArray(history)) { history = []; }
+                    history.push({ status: 'CANCELLED', at: at, by: 'العميل' });
+                    order.timelineJson = JSON.stringify(history);
+                    if (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.cancelOwnOrder) {
+                        window.StoreBackend.cancelOwnOrder(ref, order.phone || data.phone || '')
+                            .catch(function () { /* local state still keeps the cancellation */ });
+                    } else if (window.DataSystem && window.DataSystem.set) {
+                        window.DataSystem.set('orders', ref, order);
+                    }
+                });
+                // A tracked order may only exist on the server. Cancel it there too.
+                if (!matched && ref && window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.cancelOwnOrder) {
+                    window.StoreBackend.cancelOwnOrder(ref, data.phone || '')
+                        .catch(function () { /* keep the UI responsive */ });
+                }
+                if (!online) { writeLocal('app_admin_orders', stored); }
+                loadRows();
+                refreshTracked();
+                if (window.showToast) { window.showToast('تم إلغاء الطلب'); }
+            });
+            actions.appendChild(cancel);
+        }
+        actions.appendChild(hide); node.appendChild(actions);
+        return node;
+    }
+    function showTrackAlert(message, isError) {
+        var node = el('trackAlert');
+        node.textContent = message || '';
+        node.classList.toggle('is-hidden', !message);
+        node.classList.toggle('is-error', !!isError);
+        node.classList.toggle('is-success', !isError);
+    }
+    function renderTracked(order) {
+        var wrap = el('trackResult');
+        wrap.innerHTML = '';
+        wrap.appendChild(card({ key: order.key, created_at: order.createdAt || '', data: order }));
+    }
+    // Tracking by reference is an allowed session action: remember the order so
+    // its chat messages are readable on this device.
+    function rememberOrder(ref, contact) {
+        var refs = readLocal('app_my_orders', []);
+        if (!Array.isArray(refs)) { refs = []; }
+        refs = refs.map(String).filter(function (key) { return key !== String(ref); });
+        refs.unshift(String(ref));
+        writeLocal('app_my_orders', refs.slice(0, 100));
+        if (contact) { writeLocal('app_customer_phone', contact); }
+    }
+    function findLocalOrder(ref, contact) {
+        var orders = readLocal('app_admin_orders', []);
+        var wantedRef = String(ref || '').trim().toLowerCase();
+        var wantedContact = digits(contact);
+        if (!Array.isArray(orders)) { return null; }
+        for (var i = 0; i < orders.length; i++) {
+            var order = orders[i];
+            var sameRef = String(order.orderRef || order.id || '').toLowerCase() === wantedRef;
+            var sameContact = !wantedContact || digits(order.phone).indexOf(wantedContact) !== -1;
+            if (sameRef && sameContact) { return order; }
+        }
+        return null;
+    }
+
+    if (trackForm) {
+        trackForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            var ref = el('trackRef').value.trim();
+            var contact = el('trackContact').value.trim();
+            if (!ref || !contact) { showTrackAlert('اكتب رقم الطلب ورقم الهاتف أو البريد المستخدم.', true); return; }
+            trackedRef = ref;
+            var localOrder = findLocalOrder(ref, contact);
+            if (localOrder) {
+                showTrackAlert('تم التحقق من الطلب.', false);
+                rememberOrder(ref, contact);
+                var tracked = normalizeLocal(localOrder);
+                tracked.key = tracked.orderRef;
+                renderTracked(tracked);
+                return;
+            }
+            var button = el('trackBtn'); button.disabled = true;
+            window.ServerFunction.call('track_order', { ref: ref, contact: contact }).then(function (result) {
+                button.disabled = false;
+                if (!result.found) {
+                    showTrackAlert('لم نجد طلبًا مطابقًا لهذه البيانات.', true);
+                    el('trackResult').innerHTML = '';
+                    return;
+                }
+                showTrackAlert('تم التحقق من الطلب.', false);
+                rememberOrder(ref, contact);
+                result.order.chatContact = contact;
+                renderTracked(result.order);
+            }).catch(function () {
+                button.disabled = false;
+                showTrackAlert('تعذّر البحث الآن، حاول مرة أخرى.', true);
+            });
+        });
+    }
+
+    function messageNode(message, mine) {
+        var node = document.createElement('article');
+        node.className = 'chat-message' + (mine ? ' is-me' : '');
+        node.setAttribute('data-message-id', message.key || message.id || '');
+        var sender = document.createElement('strong'); sender.textContent = message.senderName || (mine ? 'أنت' : 'خدمة العملاء');
+        var body = document.createElement('p'); body.textContent = message.body || '';
+        var time = document.createElement('time'); time.textContent = message.createdAt || message.created_at || '';
+        node.appendChild(sender); node.appendChild(body); node.appendChild(time);
+        return node;
+    }
+    function fetchMessages() {
+        var rows = [];
+        function page(number) {
+            return window.DataSystem.list('order_messages', { page: number, limit: 50 }).then(function (result) {
+                if (!result || !result.success) { return rows; }
+                (result.keys || []).forEach(function (row) {
+                    var data = parseData(row.data_json);
+                    if (chatOrder && data.orderKey === chatOrder.key) { rows.push({ key: row.key_txt, created_at: row.created_at || '', data: data }); }
+                });
+                if (result.pagination && result.pagination.pagesLeft > 0) { return page(number + 1); }
+                return rows;
+            });
+        }
+        return page(1);
+    }
+    function loadChat() {
+        var wrap = el('customerChatMessages');
+        return fetchMessages().then(function (rows) {
+            wrap.innerHTML = '';
+            rows.sort(function (a, b) { return String(a.data.createdAt || a.created_at).localeCompare(String(b.data.createdAt || b.created_at)); });
+            rows.forEach(function (row) { wrap.appendChild(messageNode(Object.assign({ key: row.key }, row.data), row.data.senderType === 'customer')); });
+            wrap.scrollTop = wrap.scrollHeight;
+        });
+    }
+    function openChat(record) {
+        chatOrder = record;
+        el('customerChatTitle').textContent = 'محادثة الطلب ' +
+            (record.data.orderRef || record.key || '');
+        el('customerOrderChat').classList.add('is-open');
+        loadChat();
+        window.setTimeout(function () { el('customerChatInput').focus(); }, 80);
+    }
+    function closeChat() {
+        chatOrder = null;
+        el('customerOrderChat').classList.remove('is-open');
+    }
+    // Realtime Database snapshots (and the local test driver's BroadcastChannel) emit
+    // this event, so admin replies appear in the open chat without a reload.
+    document.addEventListener('admin:applied', function () {
+        if (chatOrder) { loadChat(); }
+    });
+    el('customerChatClose').addEventListener('click', closeChat);
+    el('customerOrderChat').addEventListener('click', function (event) { if (event.target === el('customerOrderChat')) { closeChat(); } });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { closeChat(); } });
+
+    el('customerChatForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!chatOrder) { return; }
+        var input = el('customerChatInput');
+        var body = input.value.trim();
+        if (!body) { return; }
+        var key = window.DataSystem.generateKey ? window.DataSystem.generateKey('order_messages') : 'order-message-' + window.randomHex(12);
+        var name = chatOrder.data.customerName || chatOrder.data.customer || 'العميل';
+        var data = {
+            orderKey: chatOrder.key,
+            orderRef: chatOrder.data.orderRef || '',
+            customerKey: chatOrder.data.customerKey || '',
+            customerName: name,
+            customer: name,
+            phone: chatOrder.data.phone || '',
+            senderType: 'customer',
+            senderName: name,
+            body: body,
+            readByAdmin: false,
+            readByCustomer: true,
+            createdAt: new Date().toISOString()
+        };
+        var wrap = el('customerChatMessages');
+        wrap.appendChild(messageNode(Object.assign({ key: key }, data), true));
+        wrap.scrollTop = wrap.scrollHeight;
+        input.value = '';
+        function fail() {
+            var failed = wrap.querySelector('[data-message-id="' + key + '"]');
+            if (failed) { failed.remove(); }
+            if (window.showToast) { window.showToast('تعذّر إرسال الرسالة، حاول مرة أخرى'); }
+        }
+        window.DataSystem.set('order_messages', key, data).then(function (result) {
+            if (!result || result.success === false) { fail(); return; }
+            loadChat();
+        }).catch(fail);
+    });
+
+    var keys = readLocal('app_my_orders', []);
+
+    function localOrderRows() {
+        keys = readLocal('app_my_orders', []);
+        if (!Array.isArray(keys)) { keys = []; }
+        var adminOrders = readLocal('app_admin_orders', []);
+        if (!Array.isArray(adminOrders)) { adminOrders = []; }
+        return keys.map(function (key) {
+            var order = null;
+            for (var i = 0; i < adminOrders.length; i++) {
+                if (String(adminOrders[i].orderRef || adminOrders[i].id) === String(key)) { order = adminOrders[i]; break; }
+            }
+            if (!order) { return null; }
+            var data = normalizeLocal(order);
+            data.key = String(key);
+            return { key: String(key), created_at: order.date || order.createdAt || '', data: data };
+        }).filter(Boolean);
+    }
+
+    function renderRows(rows) {
+        var seen = {};
+        var valid = rows.filter(Boolean).filter(function (record) {
+            var ref = String(record.data.orderRef || record.key);
+            if (seen[ref]) { return false; }
+            seen[ref] = true;
+            return true;
+        });
+        listEl.innerHTML = '';
+        valid.forEach(function (record) { listEl.appendChild(card(record)); });
+        emptyEl.hidden = valid.length !== 0;
+    }
+
+    function refreshTracked() {
+        if (!trackedRef || !el('trackResult')) { return; }
+        var order = findLocalOrder(trackedRef, '');
+        if (!order) { return; }
+        var tracked = normalizeLocal(order);
+        tracked.key = tracked.orderRef;
+        renderTracked(tracked);
+    }
+
+    function loadRows() {
+        var localRows = localOrderRows();
+        if (!keys.length) { renderRows(localRows); return; }
+        Promise.all(keys.map(function (key) {
+            return window.DataSystem.get('orders', key).then(function (result) {
+                if (!result || !result.exists || !result.data_json) { return null; }
+                return { key: key, created_at: result.created_at || '', data: parseData(result.data_json) };
+            }).catch(function () { return null; });
+        })).then(function (rows) { renderRows(localRows.concat(rows)); });
+    }
+
+    loadRows();
+
+    // The admin panel writes the approval on this device; refresh the customer
+    // view in other open tabs immediately instead of waiting for a reload.
+    window.addEventListener('storage', function (event) {
+        if (event.key === 'app_admin_order_chats' && chatOrder) { loadChat(); }
+        if (event.key !== 'app_admin_orders' && event.key !== 'app_my_orders') { return; }
+        loadRows();
+        refreshTracked();
+    });
+});

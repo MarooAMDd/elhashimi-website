@@ -97,13 +97,23 @@
             listEl.appendChild(row);
         });
 
+        var has = cart.length > 0;
+        var isCheckout = /(^|\/)(checkout)\.html$/i.test(String(window.location.pathname || ''));
+        if (!has && isCheckout) {
+          var loading = document.createElement('div');
+          loading.className = 'cart-loading-note';
+          loading.style.padding = '12px 0';
+          loading.style.opacity = '.8';
+          loading.textContent = 'جاري تحميل السلة...';
+          listEl.appendChild(loading);
+        }
+
         if (countEl) { countEl.textContent = String(count); }
         if (subEl) { subEl.textContent = money(subtotal); }
         if (totEl) { totEl.textContent = money(subtotal); }
 
-        var has = cart.length > 0;
-        if (emptyEl) { emptyEl.hidden = has; }
-        if (summaryEl) { summaryEl.hidden = !has; }
+        if (emptyEl) { emptyEl.hidden = has || isCheckout; }
+        if (summaryEl) { summaryEl.hidden = !has && !isCheckout; }
         if (window.updateCartBadge) { window.updateCartBadge(); }
     }
 
@@ -138,6 +148,13 @@
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
       window.STORE_READY.then(function(){ render(); }, function(){ render(); });
     }
+    // Retry briefly for late local/Firebase cart hydration.
+    var _cartTries = 0;
+    var _cartTimer = setInterval(function(){
+      _cartTries++;
+      try { render(); } catch(e) {}
+      if (_cartTries > 20) clearInterval(_cartTimer);
+    }, 500);
     // Realtime updates
     window.addEventListener('storage', function (event) {
       if (!event || event.key === 'app_cart' || event.key === null) { render(); }

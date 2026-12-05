@@ -513,22 +513,20 @@ document.addEventListener('DOMContentLoaded', function () {
         waBtn.addEventListener('click', function () {
             if (selected) {
                 window.addToCart(selected, qty);
-                if (window.showToast) { window.showToast('أُضيف إلى السلة'); }
+                if (window.showToast) { window.showToast('تمت الإضافة إلى السلة'); }
             }
-            var base = /(?:^|\/)shop\//.test(window.location.pathname) ? '../' : '';
+            var base = /(?:^|\/|)shop\//.test(window.location.pathname) ? '../' : '';
             var target = base + 'checkout.html';
             if (window.StoreBackend && window.StoreBackend.handoffUrl) {
               target = window.StoreBackend.handoffUrl(target);
             }
-            // Wait until the cart is really saved in Realtime Database. Navigating
-            // immediately used to open checkout with an empty cart, which hid
-            // the customer-details form and both submit buttons.
-            if (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush) {
-              window.StoreBackend.flush().then(function () { window.location.href = target; },
-                function () { window.location.href = target; });
-            } else {
-              window.location.href = target;
-            }
+            // Cart is saved locally first (localStorage). Navigate immediately.
+            try {
+              if (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush) {
+                window.StoreBackend.flush().catch(function(){});
+              }
+            } catch (e) {}
+            window.location.href = target;
         });
     }
 

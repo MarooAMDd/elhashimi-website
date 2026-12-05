@@ -265,12 +265,13 @@
     if (global.StoreBackend && global.StoreBackend.handoffUrl) {
       target = global.StoreBackend.handoffUrl(target);
     }
-    if (global.StoreBackend && global.StoreBackend.enabled() && global.StoreBackend.flush) {
-      global.StoreBackend.flush().then(function () { global.location.href = target; },
-        function () { global.location.href = target; });
-    } else {
-      global.location.href = target;
-    }
+    // Cart is local-first; navigate immediately.
+    try {
+      if (global.StoreBackend && global.StoreBackend.enabled() && global.StoreBackend.flush) {
+        global.StoreBackend.flush().catch(function(){});
+      }
+    } catch (e) {}
+    global.location.href = target;
   }
 
   function goCheckout() { goPage(resolve('checkout.html')); }

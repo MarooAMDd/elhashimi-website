@@ -52,11 +52,13 @@
 
   function boot() {
     bindLinks();
-    // Load admin.js on pages that need full admin rendering.
-    // Skip checkout/cart/order flow pages to keep purchase fast.
     var path = (location.pathname || '').toLowerCase();
     var skip = /(^|\/)(checkout|cart|my-orders)\.html$/.test(path);
-    if (!skip) { load(); }
+    if (skip) return;
+    // Load admin.js in background (idle) so browsing stays fast.
+    var run = function(){ load().catch(function(){}); };
+    if ('requestIdleCallback' in window) { window.requestIdleCallback(run, { timeout: 1500 }); }
+    else { setTimeout(run, 800); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

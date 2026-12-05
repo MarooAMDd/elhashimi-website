@@ -1734,24 +1734,64 @@
       '</div></div>';
   }
 
+  function adminReceiptHtml(r) {
+    var items = Array.isArray(r.items) ? r.items : [];
+    var rows = items.map(function (it, i) {
+      var qty = Number(it.qty) || 1;
+      var price = Number(it.price) || 0;
+      return '<tr><td style="padding:8px;border-bottom:1px solid #eee;text-align:center">' + (i+1) + '</td><td style="padding:8px;border-bottom:1px solid #eee">' + esc(it.name||'') + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:center">' + qty + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:center">' + esc(String(price)) + '</td><td style="padding:8px;border-bottom:1px solid #eee;text-align:center">' + esc(String(price*qty)) + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" style="padding:8px">' + esc(r.itemsSummary||'') + '</td></tr>';
+    return '<div style="font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#2a2118;line-height:1.7">' +
+      '<h2 style="margin:0 0 8px;color:#6b4a1f">بوليصة طلب - الهاشمي</h2>' +
+      '<div><strong>رقم البوليصة:</strong> ' + esc(r.receiptId||r.id||'') + '</div>' +
+      '<div><strong>رقم الطلب:</strong> ' + esc(r.orderRef||'') + '</div>' +
+      '<div><strong>العميل:</strong> ' + esc(r.customerName||'') + ' — ' + esc(r.phone||'') + '</div>' +
+      '<div><strong>ID:</strong> ' + esc(r.visitorId||r.customerId||'') + '</div>' +
+      '<div><strong>التاريخ:</strong> ' + esc(String(r.createdAt||'').replace('T',' ').slice(0,19)) + '</div>' +
+      '<div style="margin:10px 0"><strong>العنوان:</strong> ' + esc(r.address||'—') + '</div>' +
+      '<table style="width:100%;border-collapse:collapse;margin:10px 0"><thead><tr style="background:#faf3e8"><th style="padding:8px">#</th><th style="padding:8px">المنتج</th><th style="padding:8px">الكمية</th><th style="padding:8px">السعر</th><th style="padding:8px">الإجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div style="font-size:18px;font-weight:800;color:#8a5a22">الإجمالي: ' + esc((window.formatMoney?window.formatMoney(r.total):String(r.total||0))) + '</div>' +
+      '</div>';
+  }
+  function openAdminReceipt(id) {
+    var receipts = read('app_admin_receipts', []);
+    if (!Array.isArray(receipts)) receipts = [];
+    var r = receipts.find(function(x){ return String(x && (x.id||x.receiptId||x.orderRef)) === String(id); });
+    if (!r) return;
+    var w = window.open('', '_blank', 'width=900,height=900');
+    if (!w) { alert('تعذر فتح نافذة البوليصة'); return; }
+    w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>بوليصة</title></head><body style="margin:20px;background:#f6f1e8">' + adminReceiptHtml(r) + '<script>window.onload=function(){window.print&&0;}</script></body></html>');
+    w.document.close();
+  }
+
+  // admin receipt open handler
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('[data-receipt-open]') : null;
+    if(!t || !t.closest('.ad-pane[data-pane="receipts"]')) return;
+    e.preventDefault();
+    openAdminReceipt(t.getAttribute('data-receipt-open'));
+  });
+
   function renderReceiptsAdmin() {
     var receipts = read('app_admin_receipts', []);
     if (!Array.isArray(receipts)) { receipts = []; }
     var rows = receipts.slice().sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); }).slice(0,200).map(function (r) {
       var total = (window.formatMoney ? window.formatMoney(r.total) : (r.total||0));
-      return '<tr>' +
+      var rid = esc(String(r.receiptId || r.id || r.orderRef || ''));
+      return '<tr class="ad-receipt-row" data-receipt-open="' + rid + '" style="cursor:pointer">' +
         '<td><code>' + esc(r.receiptId || r.id || '') + '</code></td>' +
         '<td><code>' + esc(r.orderRef || '') + '</code></td>' +
         '<td>' + esc(r.customerName || '—') + '</td>' +
         '<td dir="ltr">' + esc(r.phone || '—') + '</td>' +
         '<td>' + esc(String(total)) + '</td>' +
         '<td>' + esc((r.createdAt || '').slice(0,19).replace('T',' ')) + '</td>' +
+        '<td><button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-receipt-open="' + rid + '">فتح</button></td>' +
       '</tr>';
     }).join('');
     refs.body.innerHTML = '<div class="ad-pane" data-pane="receipts">' +
-      '<div class="ad-head"><div><h2 class="ad-title">البوليصات</h2><p class="ad-sub">سجل بوليصات الطلبات المرتبطة بمعرّف العميل (ID).</p></div></div>' +
+      '<div class="ad-head"><div><h2 class="ad-title">البوليصات</h2><p class="ad-sub">سجل بوليصات الطلبات المرتبطة بمعرّف العميل (ID). اضغط على أي بوليصة لفتحها.</p></div></div>' +
       '<div class="ad-section"><p class="ad-section-title">عدد البوليصات (' + receipts.length + ')</p>' +
-      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا توجد بوليصات بعد.</div>') +
+      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th><th>فتح</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا توجد بوليصات بعد.</div>') +
       '</div></div>';
   }
 

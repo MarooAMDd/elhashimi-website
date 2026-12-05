@@ -22,13 +22,36 @@
     return (window.VisitorProfile && window.VisitorProfile.getId) ? window.VisitorProfile.getId() : (localStorage.getItem('hashemi_visitor_id') || '');
   }
 
-  function myReceipts() {
+  var HIDDEN_RECEIPTS_KEY = 'hashemi_hidden_receipts';
+  function hiddenIds() {
+    try { var v = JSON.parse(localStorage.getItem(HIDDEN_RECEIPTS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function isHiddenReceipt(r) {
+    var id = r && (r.id || r.receiptId || r.orderRef);
+    return !!id && hiddenIds().indexOf(String(id)) !== -1;
+  }
+  function hideReceipt(r) {
+    var id = r && (r.id || r.receiptId || r.orderRef);
+    if (!id) return;
+    if (!confirm('هل تريد حذف البوليصة من حسابك؟ (ستظل محفوظة في إدارة الموقع)')) return;
+    var ids = hiddenIds();
+    if (ids.indexOf(String(id)) === -1) ids.push(String(id));
+    try { localStorage.setItem(HIDDEN_RECEIPTS_KEY, JSON.stringify(ids)); } catch (e) {}
+    closeModal();
+    renderList();
+    if (window.showToast) window.showToast('تم إخفاء البوليصة من حسابك');
+  }
+
+  function myReceipts(includeHidden) {
     var list = read(RECEIPTS_KEY, []);
     if (!Array.isArray(list)) return [];
     var vid = myVisitorId();
     return list.filter(function (r) {
       if (!r) return false;
-      return !vid || r.visitorId === vid || r.customerId === vid;
+      var mine = !vid || r.visitorId === vid || r.customerId === vid;
+      if (!mine) return false;
+      if (!includeHidden && isHiddenReceipt(r)) return false;
+      return true;
     }).sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
   }
 
@@ -239,20 +262,20 @@
         '<div class="order-items">' + esc(r.itemsSummary || (Array.isArray(r.items) ? r.items.map(function(i){return i.name;}).filter(Boolean).join(' • ') : '')) + '</div>' +
         '<div class="order-actions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
           '<button type="button" class="btn btn-honey btn-sm" data-receipt-open="' + esc(r.id || r.receiptId || r.orderRef) + '"><i class="fa-solid fa-file-invoice"></i> عرض البوليصة</button>' +
-          '<button type="button" class="btn btn-olive btn-sm" data-receipt-print="' + esc(r.id || r.receiptId || r.orderRef) + '"><i class="fa-solid fa-print"></i> طباعة</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" data-receipt-save="' + esc(r.id || r.receiptId || r.orderRef) + '"><i class="fa-solid fa-image"></i> حفظ كصورة</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-receipt-save="' + esc(r.id || r.receiptId || r.orderRef) + '"><i class="fa-solid fa-image"></i> حفظ الصورة في الجهاز</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-receipt-hide="' + esc(r.id || r.receiptId || r.orderRef) + '" title="إخفاء من حسابك"><i class="fa-solid fa-xmark"></i> حذف</button>' +
         '</div>';
       listEl.appendChild(card);
     });
 
     listEl.onclick = function (e) {
-      var btn = e.target.closest('[data-receipt-open],[data-receipt-print],[data-receipt-save]');
+      var btn = e.target.closest('[data-receipt-open],[data-receipt-print],[data-receipt-save],[data-receipt-hide]');
       if (!btn) return;
-      var id = btn.getAttribute('data-receipt-open') || btn.getAttribute('data-receipt-print') || btn.getAttribute('data-receipt-save');
-      var receipt = myReceipts().find(function (r) { return (r.id || r.receiptId || r.orderRef) === id; });
+      var id = btn.getAttribute('data-receipt-open') || btn.getAttribute('data-receipt-print') || btn.getAttribute('data-receipt-save') || btn.getAttribute('data-receipt-hide');
+      var receipt = myReceipts(true).find(function (r) { return (r.id || r.receiptId || r.orderRef) === id; }) || myReceipts().find(function (r) { return (r.id || r.receiptId || r.orderRef) === id; });
       if (!receipt) return;
+      if (btn.hasAttribute('data-receipt-hide')) { hideReceipt(receipt); return; }
       openModal(receipt);
-      if (btn.hasAttribute('data-receipt-print')) setTimeout(printReceipt, 250);
       if (btn.hasAttribute('data-receipt-save')) setTimeout(saveReceiptImage, 350);
     };
   }
@@ -260,12 +283,12 @@
   function wireModal() {
     var close = document.getElementById('receiptCloseBtn');
     var backdrop = document.getElementById('receiptModalBackdrop');
-    var printBtn = document.getElementById('receiptPrintBtn');
     var saveBtn = document.getElementById('receiptSaveBtn');
+    var hideBtn = document.getElementById('receiptHideBtn');
     if (close) close.addEventListener('click', closeModal);
     if (backdrop) backdrop.addEventListener('click', closeModal);
-    if (printBtn) printBtn.addEventListener('click', printReceipt);
     if (saveBtn) saveBtn.addEventListener('click', saveReceiptImage);
+    if (hideBtn) hideBtn.addEventListener('click', function(){ if (currentReceipt) hideReceipt(currentReceipt); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
   }
 

@@ -207,7 +207,7 @@
         var img = new global.Image();
         img.onerror = function () { reject(new Error('Decode failed')); };
         img.onload = function () {
-          var maxDim = 1280;
+          var maxDim = 960;
           var scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
           var canvas = doc.createElement('canvas');
           var ctx = canvas.getContext('2d');
@@ -220,16 +220,16 @@
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             return canvas.toDataURL('image/jpeg', quality);
           }
-          var quality = 0.84;
+          var quality = 0.78;
           var out = render(scale, quality);
           // Keep payload reasonable for Firebase Realtime Database.
-          while (out.length > 350000 && quality > 0.58) {
+          while (out.length > 180000 && quality > 0.50) {
             quality -= 0.08;
             out = render(scale, quality);
           }
-          while (out.length > 350000 && scale > 0.45) {
+          while (out.length > 180000 && scale > 0.35) {
             scale *= 0.82;
-            quality = Math.max(quality, 0.72);
+            quality = Math.max(quality, 0.62);
             out = render(scale, quality);
           }
           resolve(out);

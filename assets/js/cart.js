@@ -131,7 +131,16 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    render();
+    // Wait for the first Firebase snapshot before deciding the cart is empty.
+    // Otherwise checkout.html hides the form on first paint and users can't
+    // enter their details even though the cart exists in the session.
+    var renderedOnce = false;
+    function safeRender() { renderedOnce = true; render(); }
+    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
+      window.STORE_READY.then(safeRender, safeRender);
+    } else {
+      safeRender();
+    }
 
     // Realtime Database snapshots can arrive after this first paint. Without a
     // listener, checkout.html keeps cartSummary hidden and the customer-details
@@ -142,4 +151,5 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.StoreBackend && typeof window.StoreBackend.realtimeSubscribe === 'function') {
       window.StoreBackend.realtimeSubscribe(function () { render(); });
     }
+    document.addEventListener('admin:applied', function () { render(); });
 });

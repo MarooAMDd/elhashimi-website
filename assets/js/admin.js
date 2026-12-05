@@ -779,6 +779,7 @@
       Array.prototype.forEach.call(grid.querySelectorAll('img'), function (img, i) {
         if (cats[i]) { applyStoredImage(img, cats[i].image); }
       });
+      grid.classList.remove('is-loading');
     }
 
     // Shop filter chips

@@ -500,6 +500,28 @@ document.addEventListener('DOMContentLoaded', function () {
     window.setTimeout(function(){ try{ window.renderCategoryGrid(); window.renderStoreProducts(); }catch(e){} }, 800);
     window.setTimeout(function(){ try{ window.renderCategoryGrid(); window.renderStoreProducts(); }catch(e){} }, 2000);
     window.setTimeout(function(){ try{ window.renderCategoryGrid(); window.renderStoreProducts(); }catch(e){} }, 4500);
+    // Reliable fallback: render as soon as data exists, without any click.
+    (function(){
+      var tries = 0;
+      var timer = setInterval(function(){
+        tries++;
+        try {
+          var catData = (window.StoreState && window.StoreState.get('app_admin_categories', [])) || [];
+          var prodData = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
+          var catGrid = document.querySelector('#categories .category-grid');
+          var hasCatCards = !!(catGrid && catGrid.querySelector('.category-card'));
+          var hasProdCards = document.querySelectorAll('#products .product-card:not([data-key=\"__template__\"])').length > 0;
+          var needCats = Array.isArray(catData) && catData.length > 0 && catGrid && !hasCatCards;
+          var needProds = prodData && typeof prodData === 'object' && Object.keys(prodData).length > 0 && document.querySelector('.tab-panel[data-panel]') && !hasProdCards;
+          if (needCats) { window.renderCategoryGrid(); }
+          if (needProds) { window.renderStoreProducts(); }
+          if ((!needCats && !needProds) && (hasCatCards || hasProdCards || tries > 10)) {
+            // keep checking a bit in case data arrives late
+          }
+        } catch(e) {}
+        if (tries > 40) { clearInterval(timer); }
+      }, 1000);
+    })();
 
     /* ---------- Toast ---------- */
     var toastHost = document.getElementById('toastHost');

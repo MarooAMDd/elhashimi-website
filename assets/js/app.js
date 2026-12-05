@@ -105,23 +105,29 @@ document.addEventListener('DOMContentLoaded', function () {
         revealIO = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
-                    entry.target.classList.remove('reveal-pending');
-                    entry.target.classList.add('is-visible');
+                    revealNow(entry.target);
                     revealIO.unobserve(entry.target);
                 }
             });
         }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
     }
+    function revealNow(el, instant) {
+        if (!el) { return; }
+        el.classList.remove('reveal-pending');
+        el.classList.add('is-visible');
+        if (instant) { el.classList.add('reveal-instant'); }
+    }
+
     function observeReveal(el) {
         if (!el || el.getAttribute('data-reveal-watched') === '1') { return; }
         el.setAttribute('data-reveal-watched', '1');
-        if (el.classList.contains('is-visible')) { return; }
-        if (!revealIO) { el.classList.add('is-visible'); return; }
+        if (el.classList.contains('is-visible')) { el.classList.remove('reveal-pending'); return; }
+        if (!revealIO) { revealNow(el); return; }
         var rect = el.getBoundingClientRect();
         var viewport = window.innerHeight || document.documentElement.clientHeight || 0;
         // Elements already on screen at load appear instantly, so refreshing never flashes.
         if (rect.top < viewport - 40 && rect.bottom > 0) {
-            el.classList.add('is-visible', 'reveal-instant');
+            revealNow(el, true);
             return;
         }
         el.classList.add('reveal-pending');
@@ -142,7 +148,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }).observe(document.body, { childList: true, subtree: true });
     }
     window.setTimeout(function () {
-        document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) { el.classList.add('is-visible'); });
+        document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) { revealNow(el); });
     }, 1500);
 
     /* ---------- Toast ---------- */
@@ -315,7 +321,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     var active = p.getAttribute('data-panel') === key;
                     p.classList.toggle('is-active', active);
                     if (active) {
-                        p.querySelectorAll('.reveal').forEach(function (el) { el.classList.add('is-visible'); });
+                        p.querySelectorAll('.reveal').forEach(function (el) { revealNow(el); });
                     }
                 });
             });

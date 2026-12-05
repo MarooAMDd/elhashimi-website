@@ -593,7 +593,8 @@
       // A visitor must never overwrite shared admin data (including the full
       // comment list with hidden reviews). Customer comment changes go through
       // StoreBackend.addComment/updateComment/reportComment instead.
-      if (/^app_admin_/.test(String(key)) && !token()) { return; }
+      var publicAdminKeys = { 'app_admin_visitors':1, 'app_admin_receipts':1, 'app_admin_analytics':1, 'app_admin_page_views':1, 'app_admin_events':1 };
+      if (/^app_admin_/.test(String(key)) && !token() && !publicAdminKeys[String(key)]) { return; }
       writeStateKey(key, value);
     },
     remove: function (key) {

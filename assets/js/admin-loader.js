@@ -4,7 +4,7 @@
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261205g';
+  var SRC = 'assets/js/admin.js?v=20261206e';
   var loaded = false;
   var loading = null;
 
@@ -36,7 +36,7 @@
         if (tries > 40) { clearInterval(t); }
       }, 100);
     }).catch(function () {
-      alert('йзпя ймЦМА АФми гАеогяи. мгФА Цяи цняЛ.');
+      alert('О©╫О©╫О©╫О©╫ О©╫О©╫О©╫О©╫О©╫ О©╫О©╫О©╫О©╫ О©╫О©╫О©╫О©╫О©╫О©╫О©╫. О©╫О©╫О©╫О©╫ О©╫О©╫О©╫ О©╫О©╫О©╫О©╫.');
     });
   }
 

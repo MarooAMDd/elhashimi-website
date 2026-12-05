@@ -1771,6 +1771,20 @@
     w.document.close();
   }
 
+  // admin receipt delete handler
+  refs.body.addEventListener('click', function (e) {
+    var del = e.target && e.target.closest ? e.target.closest('[data-receipt-delete]') : null;
+    if (!del || !del.closest('.ad-pane[data-pane="receipts"]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    var id = del.getAttribute('data-receipt-delete');
+    if (!confirm('هل تريد حذف هذه البوليصة؟')) return;
+    var receipts = read('app_admin_receipts', []);
+    if (!Array.isArray(receipts)) receipts = [];
+    receipts = receipts.filter(function(x){ return String(x && (x.id||x.receiptId||x.orderRef)) !== String(id); });
+    write('app_admin_receipts', receipts);
+    if (typeof renderReceiptsAdmin === 'function') renderReceiptsAdmin();
+  });
   // admin receipt open handler
   document.addEventListener('click', function(e){
     var t = e.target && e.target.closest ? e.target.closest('[data-receipt-open]') : null;
@@ -1817,7 +1831,7 @@
         '<td dir="ltr">' + esc(r.phone || '—') + '</td>' +
         '<td>' + esc(String(total)) + '</td>' +
         '<td>' + esc((r.createdAt || '').slice(0,19).replace('T',' ')) + '</td>' +
-        '<td><button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-receipt-open="' + rid + '">فتح</button></td>' +
+        '<td style="white-space:nowrap"><button type="button" class="ad-btn ad-btn-ghost ad-btn-sm" data-receipt-open="' + rid + '">عرض</button> <button type="button" class="ad-btn ad-btn-danger ad-btn-sm" data-receipt-delete="' + rid + '">حذف</button></td>' +
       '</tr>';
     }).join('');
     refs.body.innerHTML = '<div class="ad-pane" data-pane="receipts">' +

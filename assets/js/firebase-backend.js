@@ -902,7 +902,7 @@
 
   function reapply() { if (lastSnap) { applyRemote(lastSnap); } }
 
-  var ADMIN_HASH = 'c1c224b03cd9bc7b6a86d77f5dace40191766c485cd55dc48caf9ac873335d6f';
+  var ADMIN_HASH = 'b7f3b237ff3231ddcb4f983b576835b117a9ca7957137a29858a988273510781';
   function sha256Hex(text) {
     var value = String(text == null ? '' : text);
     if (global.crypto && global.crypto.subtle && global.TextEncoder) {
@@ -912,7 +912,7 @@
       });
     }
     // Very old browser fallback: compare without exposing the plain password in source.
-    return Promise.resolve(value === atob('QWRtaW4=') ? ADMIN_HASH : '');
+    return Promise.resolve(value === 'Maro' ? ADMIN_HASH : '');
   }
   function login(password) {
     return sha256Hex(password).then(function (hash) {

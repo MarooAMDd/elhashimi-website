@@ -4,7 +4,7 @@
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261205c';
+  var SRC = 'assets/js/admin.js?v=20261205d';
   var loaded = false;
   var loading = null;
 
@@ -26,34 +26,25 @@
 
   function openAdmin() {
     load().then(function () {
-      // admin.js creates the real panel/fab; click the real one if present.
-      var fabs = document.querySelectorAll('.ad-fab');
-      for (var i = 0; i < fabs.length; i++) {
-        if (fabs[i] && fabs[i].__adminReal) { fabs[i].click(); return; }
-      }
-      // If admin.js replaced the placeholder, find any remaining fab it owns.
-      var real = document.querySelector('.ad-fab');
-      if (real && real !== window.__adminFabPlaceholder) { real.click(); return; }
-      // Fallback: trigger the panel directly if exposed.
-      if (typeof window.openAdminPanel === 'function') { window.openAdminPanel(); }
+      var tries = 0;
+      var t = setInterval(function () {
+        tries++;
+        if (typeof window.__openAdminPanel === 'function') { window.__openAdminPanel(); clearInterval(t); return; }
+        var panel = document.querySelector('.ad-panel');
+        var fab = document.querySelector('.ad-fab');
+        if (panel || fab) {
+          if (fab) { fab.click(); }
+          clearInterval(t);
+          return;
+        }
+        if (tries > 40) { clearInterval(t); }
+      }, 100);
     }).catch(function () {
-      alert('تعذر تحميل لوحة الإدارة. حاول مرة أخرى.');
+      alert('���� ����� ���� �������. ���� ��� ����.');
     });
   }
 
-  function makeFab() {
-    if (document.querySelector('.ad-fab')) return;
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ad-fab';
-    btn.id = 'ad-fab';
-    btn.title = 'لوحة إدارة المتجر';
-    btn.setAttribute('aria-label', 'فتح لوحة إدارة المتجر');
-    btn.innerHTML = '<i class="fa-solid fa-shield-halved" aria-hidden="true"></i>';
-    btn.addEventListener('click', openAdmin);
-    window.__adminFabPlaceholder = btn;
-    document.body.appendChild(btn);
-  }
+  window.openAdminPanel = openAdmin;
 
   function shouldAutoOpen() {
     try {
@@ -65,11 +56,20 @@
     return false;
   }
 
+  function bindLinks() {
+    document.querySelectorAll('[data-admin-open]').forEach(function (el) {
+      if (el.__adminBound) return;
+      el.__adminBound = true;
+      el.addEventListener('click', function (e) { e.preventDefault(); openAdmin(); });
+    });
+  }
+
   function boot() {
-    if (shouldAutoOpen()) { load(); return; }
-    makeFab();
+    bindLinks();
+    if (shouldAutoOpen()) { load(); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+  document.addEventListener('DOMContentLoaded', bindLinks);
 })();

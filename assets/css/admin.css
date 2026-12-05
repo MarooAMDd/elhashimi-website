@@ -23,3 +23,7 @@ html.pd-pending #productDetail .product-detail::after{content:"";position:absolu
 .ad-chat-form{display:flex;gap:.5rem;padding:.75rem;border-top:1px solid #e7d6ad;background:#fffdf7}
 .ad-chat-form .ad-input{flex:1;direction:rtl;text-align:right}
 @media(max-width:600px){.ad-chat-box{max-height:92vh;border-radius:12px}.ad-chat-form{padding:.6rem}}
+
+/* admin entry hidden - opened via footer link */
+.ad-fab,#adPeek,.edge-peek--right{display:none !important;}
+.footer-admin-link{display:inline-block;margin-top:8px;font-size:12px;opacity:.7;text-decoration:underline;color:inherit;} .footer-admin-link:hover{opacity:1;}

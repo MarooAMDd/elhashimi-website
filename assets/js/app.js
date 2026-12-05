@@ -307,6 +307,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.renderStoreProducts = function () {
       var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
       if (!overrides || typeof overrides !== 'object') { overrides = {}; }
+      var changed = false;
 
       // Sync admin-created products into shop/favorites grids (public pages).
       Array.prototype.slice.call(document.querySelectorAll('#productGrid, #favGrid')).forEach(function (grid) {
@@ -406,6 +407,8 @@ document.addEventListener('DOMContentLoaded', function () {
             new: o.new == null ? false : storeFlagOn(o.new),
             sale: o.sale == null ? false : storeFlagOn(o.sale)
           };
+          var anyFlag = flags.best || flags.featured || flags.new || flags.sale;
+          if (!anyFlag) { flags.best = true; }
           if (!flags[flagName]) { return; }
           var product = Object.assign({}, o, { key: key, url: o.url || ('product.html?product=' + encodeURIComponent(key)) });
           var card = fallback.cloneNode(true);
@@ -471,6 +474,7 @@ document.addEventListener('DOMContentLoaded', function () {
           grid.appendChild(card);
         });
       });
+      try { document.dispatchEvent(new Event('store:products-rendered')); } catch (e) {}
     };
     window.renderStoreProducts();
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderStoreProducts(); } catch (e) {} }).catch(function () {}); }

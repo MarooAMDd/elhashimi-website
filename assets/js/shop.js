@@ -276,6 +276,11 @@ document.addEventListener('DOMContentLoaded', function () {
         sortCards();
         apply();
     });
+    document.addEventListener('store:products-rendered', function () {
+        syncShopProducts();
+        sortCards();
+        apply();
+    });
 
     if (filtersToggle && filters) {
         filtersToggle.addEventListener('click', function () {

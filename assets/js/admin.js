@@ -2526,6 +2526,8 @@
 
   /* ---------- UI ---------- */
   function build() {
+    // Remove lazy-loader placeholder FAB if present.
+    Array.prototype.forEach.call(doc.querySelectorAll('.ad-fab'), function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
     refs.fab = doc.createElement('button');
     refs.fab.type = 'button';
     refs.fab.className = 'ad-fab';

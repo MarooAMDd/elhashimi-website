@@ -934,6 +934,43 @@
     };
   }
 
+  function cleanupAccumulatedData() {
+    try {
+      var maxVisitors = 500;
+      var maxReceipts = 500;
+      var maxOrders = 300;
+      var maxCarts = 40;
+
+      function trimArrayKey(key, max) {
+        var list = readStateKey(key, []);
+        if (Array.isArray(list) && list.length > max) {
+          StoreState.set(key, list.slice(0, max));
+        }
+      }
+      trimArrayKey('app_admin_visitors', maxVisitors);
+      trimArrayKey('app_admin_receipts', maxReceipts);
+
+      // Clean abandoned session cart keys from remote/local state (keep current session cart).
+      var sid = sessionId();
+      var keys = Object.keys(cache || {});
+      var cartKeys = keys.filter(function (k) { return /^app_cart__/.test(k) || /^app_cart::/.test(k); });
+      var myCart = 'app_cart__' + sid;
+      var stale = cartKeys.filter(function (k) { return k !== myCart && k !== 'app_cart'; });
+      if (stale.length > maxCarts) {
+        stale.sort();
+        var toDelete = stale.slice(0, stale.length - maxCarts);
+        toDelete.forEach(function (k) {
+          try { delete cache[k]; deleteStateKey(k); } catch (e) {}
+        });
+        // Also remove from Firebase when possible (best effort).
+        toDelete.slice(0, 25).forEach(function (k) {
+          try { if (driver && driver.deleteDoc) driver.deleteDoc('store_state', docId(k)); } catch (e) {}
+        });
+        if (cacheableKey('app_cart')) { writeStateCache(); }
+      }
+    } catch (e) { /* cleanup must never break the site */ }
+  }
+
   /* ---------------- boot ---------------- */
 
   function showNotice(message) {
@@ -967,6 +1004,7 @@
   // admin-controlled (prices, names, images, variants) instead of racing
   // the network and showing whatever was last baked into the HTML.
   global.STORE_READY = enabled() ? bootstrap() : Promise.resolve(null);
+  global.STORE_READY.then(function(){ setTimeout(cleanupAccumulatedData, 4000); }).catch(function(){});
 
   global.StoreBackend = {
     enabled: enabled,

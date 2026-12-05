@@ -52,6 +52,9 @@
       if (p.get('admin') === '1' || p.get('admin') === 'true') return true;
       if (location.hash === '#admin') return true;
       if (sessionStorage.getItem('app_admin_auth') === '1') return true;
+      // Product detail pages need full data application.
+      if (document.getElementById('productDetail')) return true;
+      if (p.get('product') || p.get('app_product')) return true;
     } catch (e) {}
     return false;
   }

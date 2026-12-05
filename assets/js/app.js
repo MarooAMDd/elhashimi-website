@@ -965,3 +965,35 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     })();
 });
+
+/* Public shim for product detail pages (no admin.js needed). */
+(function(){
+  if (!window.adminIsUploadedRef) window.adminIsUploadedRef = function(v){ return /^(?:(?:\.\.\/)*backend\/uploads\/|idb:|data:)/i.test(String(v||'')); };
+  if (!window.adminImageResolver) window.adminImageResolver = function(v, cb){ var s=String(v||''); if(!s){cb(''); return;} cb(s); };
+  if (!window.adminProductState) window.adminProductState = function(key){
+    if(!key) return null;
+    var overrides = (window.StoreState && window.StoreState.get('app_admin_products',{})) || {};
+    var o = overrides[key] || {};
+    var product = Object.assign({}, o, {key:key});
+    var vOverrides = (window.StoreState && window.StoreState.get('app_admin_variants',{})) || {};
+    var variants = [];
+    var ov = vOverrides[key] || {};
+    Object.keys(ov).forEach(function(uid){ var row = ov[uid]; if(row) variants.push(Object.assign({uid:uid}, row)); });
+    var galleries = (window.StoreState && window.StoreState.get('app_admin_galleries',{})) || {};
+    return { product: product, variants: variants, overrides: o, gallery: Array.isArray(galleries[key]) ? galleries[key].slice() : [], galleryOverride: Object.prototype.hasOwnProperty.call(galleries, key) };
+  };
+  if (!window.adminApplyCustomDetail) window.adminApplyCustomDetail = function(root, product){
+    if(!root || !product) return;
+    var p = product;
+    root.setAttribute('data-product-key', p.key || root.getAttribute('data-product-key') || '');
+    root.setAttribute('data-product-name', p.name || '');
+    root.setAttribute('data-product-price', p.price != null ? p.price : 0);
+    var nameEl = root.querySelector('.product-title'); if(nameEl) nameEl.textContent = p.name || nameEl.textContent;
+    var catEl = root.querySelector('.product-cat'); if(catEl && p.category) catEl.textContent = p.category;
+    var shortEl = root.querySelector('.product-short'); if(shortEl && (p.short || p.name)) shortEl.textContent = p.short || p.name;
+    var bc = document.querySelector('#pdBreadcrumbCurrent'); if(bc && p.name) bc.textContent = p.name;
+    var priceEl = root.querySelector('.price-now'); if(priceEl && p.price != null){ priceEl.setAttribute('data-mc-price', p.price); priceEl.textContent = String(p.price); }
+    var img = document.getElementById('pdMainImage'); if(img && p.image){ img.removeAttribute('srcset'); img.src = p.image; img.alt = p.name || ''; }
+    var thumb = root.querySelector('.pd-thumb img'); if(thumb && p.image){ thumb.removeAttribute('srcset'); thumb.src = p.image; thumb.alt = p.name || ''; }
+  };
+})();

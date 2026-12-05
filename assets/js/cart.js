@@ -152,7 +152,19 @@
     var _cartTries = 0;
     var _cartTimer = setInterval(function(){
       _cartTries++;
-      try { render(); } catch(e) {}
+      try {
+        render();
+        var hasNow = (window.readCart() || []).length > 0;
+        var isCheckout2 = /(^|\/)(checkout)\.html$/i.test(String(window.location.pathname || ''));
+        if (hasNow) { clearInterval(_cartTimer); return; }
+        if (isCheckout2 && _cartTries >= 20) {
+          clearInterval(_cartTimer);
+          var listEl2 = document.getElementById('cartList');
+          if (listEl2 && !listEl2.querySelector('.cart-row')) {
+            listEl2.innerHTML = '<div style="padding:12px 0;opacity:.85">لم يتم العثور على المنتج في السلة. ارجع اختر المنتج ثم اضغط "إتمام الشراء" مرة أخرى.</div>';
+          }
+        }
+      } catch(e) {}
       if (_cartTries > 20) clearInterval(_cartTimer);
     }, 500);
     // Realtime updates

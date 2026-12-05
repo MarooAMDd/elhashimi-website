@@ -1878,7 +1878,16 @@
     doc.body.style.overflow = '';
   }
 
-  window.openAdminPanel = openPanel; window.__openAdminPanel = openPanel;
+  function requestAdminOpen() {
+    if (isAuthed()) { openPanel(); return; }
+    lockScroll();
+    refs.backdrop.hidden = false;
+    refs.password.value = '';
+    refs.error.textContent = '';
+    setTimeout(function(){ try { refs.password.focus(); } catch(e) {} }, 50);
+  }
+  window.openAdminPanel = requestAdminOpen;
+  window.__openAdminPanel = requestAdminOpen;
   function openPanel() {
     lockScroll();
     refs.backdrop.hidden = true;

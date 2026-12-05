@@ -353,9 +353,13 @@
   function boot() {
     wireModal();
     wireTabs();
-    renderList();
-    autoOpenFromUrl();
-    document.addEventListener('admin:applied', function(){ renderList(); autoOpenFromUrl(); });
+    function renderAll() { renderList(); autoOpenFromUrl(); }
+    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
+      window.STORE_READY.then(renderAll, renderAll);
+    } else {
+      renderAll();
+    }
+    document.addEventListener('admin:applied', function(){ renderAll(); });
     window.addEventListener('orders:cleaned', renderList);
   }
 

@@ -412,7 +412,42 @@ document.addEventListener('DOMContentLoaded', function () {
         })).then(function (rows) { renderRows(localRows.concat(rows)); });
     }
 
-    loadRows();
+    function bootOrders() {
+        loadRows();
+        refreshTracked();
+        // Auto-track after checkout redirect (?ref=...&receipt=...).
+        try {
+            var params = new URLSearchParams(window.location.search);
+            var urlRef = params.get('ref') || params.get('order') || '';
+            if (urlRef && el('trackRef')) {
+                el('trackRef').value = urlRef;
+                var phone = (window.StoreState && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
+                if (el('trackContact') && phone) { el('trackContact').value = phone; }
+                trackedRef = urlRef;
+                var localOrder = findLocalOrder(urlRef, phone);
+                if (localOrder) {
+                    showTrackAlert('تم العثور على الطلب.', false);
+                    var tracked = normalizeLocal(localOrder);
+                    tracked.key = tracked.orderRef;
+                    renderTracked(tracked);
+                } else {
+                    window.ServerFunction.call('track_order', { ref: urlRef, contact: phone }).then(function (result) {
+                        if (result && result.found) {
+                            showTrackAlert('تم العثور على الطلب.', false);
+                            result.order.chatContact = phone;
+                            renderTracked(result.order);
+                        }
+                    }).catch(function () {});
+                }
+            }
+        } catch (e) {}
+    }
+
+    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
+        window.STORE_READY.then(bootOrders, bootOrders);
+    } else {
+        bootOrders();
+    }
 
     // The admin panel writes the approval on this device; refresh the customer
     // view in other open tabs immediately instead of waiting for a reload.
@@ -421,5 +456,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.key !== 'app_admin_orders' && event.key !== 'app_my_orders') { return; }
         loadRows();
         refreshTracked();
+    });
+    document.addEventListener('admin:applied', function () {
+        loadRows();
+        refreshTracked();
+        if (chatOrder) { loadChat(); }
     });
 });

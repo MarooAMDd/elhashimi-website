@@ -451,6 +451,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // page's original packages; it sells at its own base price instead.
     if (customCreated && !adminVariants.length && variantList) { variantList.innerHTML = ''; }
     if (!renderFromAdmin()) { renderFromServer(); }
+    // The real product (title, category, packages, price) is painted now,
+    // so the skeleton guard can be released in the same frame.
+    document.documentElement.classList.remove('pd-pending');
     loadPackages();
 
     /* ---------- Hooks used by the admin panel ---------- */
@@ -458,7 +461,9 @@ document.addEventListener('DOMContentLoaded', function () {
     // the displayed price and the cart payload both use the edited prices.
     window.adminRefreshVariants = function (list) {
         if (!variantList || !Array.isArray(list)) { return; }
-        paint(list.map(function (d) { return buildButton(d, d.uid); }));
+        // Sort exactly like the first paint so package order (and the shown
+        // price) never changes when the fresh Firebase snapshot arrives.
+        paint(dedupeSortButtons(list.map(function (d) { return buildButton(d, d.uid); })));
         packagesPainted = true;
     };
 

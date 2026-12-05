@@ -269,7 +269,9 @@
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
   }
 
+  var didAutoOpen = false;
   function autoOpenFromUrl() {
+    if (didAutoOpen) return;
     try {
       var params = new URLSearchParams(location.search);
       var wanted = params.get('receipt');
@@ -279,7 +281,7 @@
       if (!receipt) {
         try { receipt = JSON.parse(localStorage.getItem('hashemi_last_receipt') || 'null'); } catch (e) { receipt = null; }
       }
-      if (receipt) openModal(receipt);
+      if (receipt) { didAutoOpen = true; openModal(receipt); }
     } catch (e) {}
   }
 

@@ -234,6 +234,34 @@
       if (!Array.isArray(refs)) { refs = []; }
       refs = [order.orderRef].concat(refs.filter(function (ref) { return String(ref) !== order.orderRef; }));
       write(MY_ORDERS_KEY, refs.slice(0, 100));
+      // Save receipt (for customer receipts tab + admin)
+      try {
+        var receipt = {
+          id: order.receiptId || ('EH-R-' + Date.now().toString(36).toUpperCase()),
+          receiptId: order.receiptId || order.orderRef,
+          orderRef: order.orderRef,
+          visitorId: order.visitorId || (window.VisitorProfile ? window.VisitorProfile.getId() : ''),
+          customerId: order.customerId || order.visitorId || '',
+          customerName: order.customer || '',
+          phone: order.phone || '',
+          address: order.address || '',
+          note: order.note || '',
+          items: (order.items || []).map(function (it) { return { name: it.name || '', qty: it.qty || 1, price: it.price || 0, image: it.image || '', variant: it.variant || it.size || '' }; }),
+          itemsSummary: order.itemsSummary || order.product || '',
+          total: order.total || 0,
+          paymentMethod: 'الدفع عند الاستلام',
+          status: order.status || order.statusCode || 'NEW',
+          createdAt: order.createdAt || new Date().toISOString(),
+          storeName: 'الهاشمي للعسل الجبلي',
+          storePhone: '01131327167'
+        };
+        var receipts = read('app_admin_receipts', []);
+        if (!Array.isArray(receipts)) { receipts = []; }
+        receipts.unshift(receipt);
+        write('app_admin_receipts', receipts.slice(0, 500));
+        try { localStorage.setItem('hashemi_last_receipt', JSON.stringify(receipt)); } catch (e) {}
+      } catch (e) { /* never block order */ }
+
 
       write('app_customer_name', order.customer);
       if (window.CustomerProfile) { window.CustomerProfile.set(order.customer); }
@@ -298,7 +326,7 @@
 
         // Both channels end on the tracking page. In local test mode the order
         // itself is appended to the URL so file:// can show it without Realtime Database.
-        var target = 'my-orders.html?ref=' + encodeURIComponent(order.orderRef);
+        var target = 'my-orders.html?ref=' + encodeURIComponent(order.orderRef) + '&receipt=' + encodeURIComponent(order.receiptId || '');
         if (window.StoreBackend && window.StoreBackend.handoffUrl) {
           target = window.StoreBackend.handoffUrl(target, order);
         }

@@ -50,6 +50,8 @@
     { id: 'packages', label: 'العبوات والأسعار', icon: 'box-open' },
     { id: 'images', label: 'مكتبة الصور', icon: 'images' },
     { id: 'orders', label: 'الطلبات', icon: 'receipt' },
+    { id: 'visitors', label: 'الزوار والحسابات', icon: 'users' },
+    { id: 'receipts', label: 'البوليصات', icon: 'file-invoice' },
     { id: 'comments', label: 'التقييمات', icon: 'comments' },
     { id: 'messages', label: 'الرسائل', icon: 'envelope' },
     { id: 'analytics', label: 'التحليلات', icon: 'gauge' },
@@ -1706,9 +1708,57 @@
     });
   }
 
+  function renderVisitors() {
+    var visitors = read('app_admin_visitors', []);
+    if (!Array.isArray(visitors)) { visitors = []; }
+    var registered = visitors.filter(function (v) { return v && (v.registered || v.name || v.phone); });
+    var rows = visitors.slice().sort(function(a,b){ return String(b.lastSeen||b.updatedAt||'').localeCompare(String(a.lastSeen||a.updatedAt||'')); }).slice(0,200).map(function (v) {
+      return '<tr>' +
+        '<td><code>' + esc((v && v.id) || '') + '</code></td>' +
+        '<td>' + esc((v && v.name) || '—') + '</td>' +
+        '<td dir="ltr">' + esc((v && v.phone) || '—') + '</td>' +
+        '<td>' + esc((v && v.browser) || '—') + '</td>' +
+        '<td dir="ltr">' + esc((v && v.ip) || '—') + '</td>' +
+        '<td><code>' + esc((v && v.fingerprint) || '—') + '</code></td>' +
+        '<td>' + esc(((v && (v.lastSeen || v.firstSeen)) || '').slice(0,19).replace('T',' ')) + '</td>' +
+      '</tr>';
+    }).join('');
+    refs.body.innerHTML = '<div class="ad-pane" data-pane="visitors">' +
+      '<div class="ad-head"><div><h2 class="ad-title">الزوار والحسابات</h2><p class="ad-sub">معرّف يُنشأ تلقائيًا عند أول دخول (بصمة جهاز/متصفح + IP عند توفره) لمتابعة عدد الداخلين والمُسجلين.</p></div></div>' +
+      '<div class="ad-cards">' +
+        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-users"></i></div><div><strong>' + visitors.length + '</strong><span>إجمالي الزوار</span></div></div>' +
+        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-user-check"></i></div><div><strong>' + registered.length + '</strong><span>مسجلون بالاسم/الهاتف</span></div></div>' +
+      '</div>' +
+      '<div class="ad-section" style="margin-top:16px"><p class="ad-section-title">سجل الزوار (' + visitors.length + ')</p>' +
+      (visitors.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>ID</th><th>الاسم</th><th>الهاتف</th><th>المتصفح</th><th>IP</th><th>البصمة</th><th>آخر ظهور</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا يوجد زوار مسجلون بعد.</div>') +
+      '</div></div>';
+  }
+
+  function renderReceiptsAdmin() {
+    var receipts = read('app_admin_receipts', []);
+    if (!Array.isArray(receipts)) { receipts = []; }
+    var rows = receipts.slice().sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); }).slice(0,200).map(function (r) {
+      var total = (window.formatMoney ? window.formatMoney(r.total) : (r.total||0));
+      return '<tr>' +
+        '<td><code>' + esc(r.receiptId || r.id || '') + '</code></td>' +
+        '<td><code>' + esc(r.orderRef || '') + '</code></td>' +
+        '<td>' + esc(r.customerName || '—') + '</td>' +
+        '<td dir="ltr">' + esc(r.phone || '—') + '</td>' +
+        '<td>' + esc(String(total)) + '</td>' +
+        '<td>' + esc((r.createdAt || '').slice(0,19).replace('T',' ')) + '</td>' +
+      '</tr>';
+    }).join('');
+    refs.body.innerHTML = '<div class="ad-pane" data-pane="receipts">' +
+      '<div class="ad-head"><div><h2 class="ad-title">البوليصات</h2><p class="ad-sub">سجل بوليصات الطلبات المرتبطة بمعرّف العميل (ID).</p></div></div>' +
+      '<div class="ad-section"><p class="ad-section-title">عدد البوليصات (' + receipts.length + ')</p>' +
+      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا توجد بوليصات بعد.</div>') +
+      '</div></div>';
+  }
+
   var RENDERERS = {
     overview: renderOverview, categories: renderCategories, products: renderProducts,
     packages: renderPackages, images: renderImages, orders: renderOrders,
+    visitors: renderVisitors, receipts: renderReceiptsAdmin,
     comments: renderComments, messages: renderMessages, analytics: renderAnalytics,
     settings: renderSettings, backup: renderBackup
   };

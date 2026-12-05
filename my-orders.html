@@ -50,6 +50,7 @@
 
     <script src="assets/js/app.js?v=20261202h" defer></script>
     <script src="assets/js/my-orders.js?v=20261202h" defer></script>
+    <script src="assets/js/receipts.js?v=20261205a" defer></script>
     <script src="assets/js/admin.js?v=20261202h" defer></script>
     <script src="assets/js/storefront.js?v=20261202h" defer></script>
 <!-- SEO-START -->
@@ -199,6 +200,14 @@
 
         <h2 class="track-title">طلباتي على هذا الجهاز</h2>
         <div class="orders-list" id="myOrdersList"></div>
+        <div class="receipts-block" id="receiptsBlock">
+            <div class="receipts-block-head">
+                <h2 class="track-title" style="margin:0">البوليصات</h2>
+                <p class="page-sub" style="margin:.35rem 0 0">كل بوليصات هذا الحساب محفوظة هنا ويمكنك طباعتها أو حفظها كصورة.</p>
+            </div>
+            <div class="orders-list receipts-list" id="receiptsList"></div>
+            <div class="empty-state" id="receiptsEmpty" hidden><i class="fa-solid fa-file-invoice"></i><h3>لا توجد بوليصات بعد</h3><p>بعد إتمام أول طلب ستظهر البوليصة هنا تلقائيًا.</p></div>
+        </div>
         <div class="empty-state" id="myOrdersEmpty" hidden><i class="fa-solid fa-box-open"></i><h3>لا توجد طلبات محفوظة هنا</h3><p>استخدم رقم الطلب ووسيلة التواصل بالأعلى، أو تصفّح المتجر لبدء طلب جديد.</p><a href="shop.html" class="btn btn-honey">تصفّح المتجر</a></div>
     </div>
 </section>
@@ -210,6 +219,17 @@
         <form class="chat-form" id="customerChatForm"><input type="hidden" name="recaptchaToken" value=""><input id="customerChatInput" class="field" type="text" maxlength="1200" placeholder="اكتب رسالتك لخدمة العملاء..." required><button type="submit" class="btn btn-honey">إرسال</button></form>
     </div>
 </div>    </main>
+<div class="receipt-modal" id="receiptModal" hidden aria-hidden="true">
+  <div class="receipt-modal-backdrop" id="receiptModalBackdrop"></div>
+  <div class="receipt-modal-card" role="dialog" aria-modal="true" aria-label="البوليصة">
+    <div class="receipt-modal-actions">
+      <button type="button" class="btn btn-ghost btn-sm" id="receiptCloseBtn"><i class="fa-solid fa-xmark"></i> إغلاق</button>
+      <button type="button" class="btn btn-olive btn-sm" id="receiptPrintBtn"><i class="fa-solid fa-print"></i> طباعة</button>
+      <button type="button" class="btn btn-honey btn-sm" id="receiptSaveBtn"><i class="fa-solid fa-image"></i> حفظ كصورة</button>
+    </div>
+    <div id="receiptRenderArea" class="receipt-render-area"></div>
+  </div>
+</div>
 <footer class="site-footer">
     <div class="container footer-grid">
         <div>

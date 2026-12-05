@@ -52,8 +52,11 @@
 
   function boot() {
     bindLinks();
-    // Load admin.js on all pages so products/categories/settings always render.
-    load();
+    // Load admin.js on pages that need full admin rendering.
+    // Skip checkout/cart/order flow pages to keep purchase fast.
+    var path = (location.pathname || '').toLowerCase();
+    var skip = /(^|\/)(checkout|cart|my-orders)\.html$/.test(path);
+    if (!skip) { load(); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

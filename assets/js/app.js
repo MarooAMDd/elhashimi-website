@@ -1,7 +1,7 @@
 // App entry point: cart, favorites, toasts, reveal animations, and instant admin refresh.
 (function (global) {
     var KEY = 'hashemi_customer_name';
-    var WELCOME_KEY = 'hashemi_welcome_seen';
+    var WELCOME_KEY = 'hashemi_welcome_seen_v2';
     function clean(value) { return String(value || '').trim().slice(0, 120); }
     function get() {
         var value = '';
@@ -444,7 +444,9 @@ document.addEventListener('DOMContentLoaded', function () {
         var stored = window.CustomerProfile ? window.CustomerProfile.get() : (window.StoreState && window.StoreState.get(NAME_KEY, ''));
         if (stored) {
             applyCustomerName(stored);
-        } else if (!window.CustomerProfile || !window.CustomerProfile.hasSeenWelcome()) {
+        }
+        // Ask once per device (versioned) so visitors can be registered.
+        if (!window.CustomerProfile || !window.CustomerProfile.hasSeenWelcome()) {
             window.setTimeout(function () {
                 if (window.CustomerProfile) { window.CustomerProfile.markWelcomeSeen(); }
                 welcome.classList.add('is-open');
@@ -458,6 +460,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 var v = input ? input.value.trim() : '';
                 if (!v) { if (input) { input.focus(); } return; }
                 if (window.CustomerProfile) { window.CustomerProfile.set(v); }
+                    if (window.VisitorProfile && window.VisitorProfile.register) { window.VisitorProfile.register(v, ''); }
                 applyCustomerName(v);
                 welcome.classList.remove('is-open');
                 window.showToast('أهلاً بك يا ' + v + ' في عالم الهاشمي');

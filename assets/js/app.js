@@ -143,20 +143,33 @@ document.addEventListener('DOMContentLoaded', function () {
     var CART_KEY = 'app_cart';
     window.CART_KEY = CART_KEY;
 
+    function readCartLocal() {
+        try {
+            var a = JSON.parse(localStorage.getItem('app_cart_local') || '[]');
+            if (Array.isArray(a) && a.length) return a;
+        } catch (e) {}
+        try {
+            var b = JSON.parse(sessionStorage.getItem('app_cart_checkout_mirror') || '[]');
+            if (Array.isArray(b) && b.length) return b;
+        } catch (e) {}
+        return [];
+    }
+    function writeCartLocal(list) {
+        var safe = Array.isArray(list) ? list : [];
+        try { localStorage.setItem('app_cart_local', JSON.stringify(safe)); } catch (e) {}
+        try { sessionStorage.setItem('app_cart_checkout_mirror', JSON.stringify(safe)); } catch (e) {}
+    }
     window.readCart = function () {
         var cart = (window.StoreState && window.StoreState.get(CART_KEY, [])) || [];
         if (!Array.isArray(cart) || cart.length === 0) {
-            try {
-                var local = JSON.parse(sessionStorage.getItem('app_cart_checkout_mirror') || '[]');
-                if (Array.isArray(local) && local.length) { cart = local; }
-            } catch (e) {}
+            cart = readCartLocal();
         }
         return Array.isArray(cart) ? cart : [];
     };
     window.writeCart = function (list) {
         var safe = Array.isArray(list) ? list : [];
+        writeCartLocal(safe); // instant local source of truth
         if (window.StoreState) { window.StoreState.set(CART_KEY, safe); }
-        try { sessionStorage.setItem('app_cart_checkout_mirror', JSON.stringify(safe)); } catch (e) {}
         window.updateCartBadge();
     };
     window.cartCount = function () {

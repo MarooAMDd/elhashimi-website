@@ -30,6 +30,111 @@
     }
     global.CustomerProfile = { get: get, set: set, key: KEY, hasSeenWelcome: hasSeenWelcome, markWelcomeSeen: markWelcomeSeen };
 })(window);
+
+/* ---------- Visitor profile / receipts identity ---------- */
+(function (global) {
+    var VID_KEY = 'hashemi_visitor_id';
+    var VDATA_KEY = 'hashemi_visitor_profile';
+    var ADMIN_VISITORS_KEY = 'app_admin_visitors';
+
+    function clean(value, max) { return String(value || '').trim().slice(0, max || 120); }
+    function nowIso() { return new Date().toISOString(); }
+    function randomId() { return 'EH-C-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+    function readLocal(key) { try { return global.localStorage.getItem(key) || ''; } catch (error) { return ''; } }
+    function writeLocal(key, value) { try { global.localStorage.setItem(key, value); } catch (error) {} }
+    function simpleHash(text) {
+        var str = String(text || ''); var hash = 2166136261;
+        for (var i = 0; i < str.length; i++) { hash ^= str.charCodeAt(i); hash += (hash << 1) + (hash << 4) + (hash << 7) + (hash << 8) + (hash << 24); }
+        return (hash >>> 0).toString(16);
+    }
+    function browserName() {
+        var ua = navigator.userAgent || '';
+        if (/Edg\//.test(ua)) return 'Edge';
+        if (/OPR\//.test(ua)) return 'Opera';
+        if (/Chrome\//.test(ua)) return 'Chrome';
+        if (/Firefox\//.test(ua)) return 'Firefox';
+        if (/Safari\//.test(ua)) return 'Safari';
+        return 'Browser';
+    }
+    function fingerprintSource() {
+        var nav = global.navigator || {}; var screenObj = global.screen || {};
+        return [nav.userAgent||'', nav.language||'', (nav.languages||[]).join(','), nav.platform||'', String(nav.hardwareConcurrency||''), String(nav.deviceMemory||''), String(screenObj.width||''), String(screenObj.height||''), String(screenObj.colorDepth||''), String(new Date().getTimezoneOffset()), String(global.devicePixelRatio||1)].join('|');
+    }
+    function loadProfile() { var raw = readLocal(VDATA_KEY); if (!raw) return null; try { return JSON.parse(raw); } catch (error) { return null; } }
+    function saveProfile(profile) { writeLocal(VDATA_KEY, JSON.stringify(profile)); return profile; }
+    function visitorsList() { var list = (global.StoreState && global.StoreState.get(ADMIN_VISITORS_KEY, [])) || []; return Array.isArray(list) ? list : []; }
+    function saveVisitorsList(list) { if (global.StoreState) { global.StoreState.set(ADMIN_VISITORS_KEY, list.slice(-500)); } }
+    function upsertVisitor(record) {
+        if (!record || !record.id) return;
+        var list = visitorsList(); var idx = -1;
+        for (var i = 0; i < list.length; i++) { if (list[i] && list[i].id === record.id) { idx = i; break; } }
+        var next = Object.assign({}, idx >= 0 ? list[idx] : {}, record, { updatedAt: nowIso() });
+        if (idx >= 0) list[idx] = next; else list.push(next);
+        saveVisitorsList(list);
+        return next;
+    }
+    function ensureId() { var id = clean(readLocal(VID_KEY), 80); if (id) return id; id = randomId(); writeLocal(VID_KEY, id); return id; }
+    function createOrLoad() {
+        var id = ensureId(); var profile = loadProfile() || {}; var fp = simpleHash(fingerprintSource());
+        var base = {
+            id: id, visitorId: id,
+            name: clean(profile.name || (global.CustomerProfile && global.CustomerProfile.get()) || '', 120),
+            phone: clean(profile.phone || '', 30),
+            fingerprint: fp,
+            browser: browserName(),
+            userAgent: clean(navigator.userAgent || '', 220),
+            platform: clean(navigator.platform || '', 60),
+            language: clean(navigator.language || '', 20),
+            screen: clean((global.screen && global.screen.width) + 'x' + (global.screen && global.screen.height), 30),
+            timezone: clean(String(new Date().getTimezoneOffset()), 20),
+            ip: clean(profile.ip || '', 80),
+            firstSeen: clean(profile.firstSeen || nowIso(), 40),
+            lastSeen: nowIso(),
+            registered: !!(profile.name || (global.CustomerProfile && global.CustomerProfile.get())),
+            source: clean(location.pathname || '/', 120)
+        };
+        saveProfile(base); upsertVisitor(base); return base;
+    }
+    var current = createOrLoad();
+    function fetchIp() {
+        if (current && current.ip) return Promise.resolve(current.ip);
+        var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = global.setTimeout(function () { if (controller) controller.abort(); }, 3500);
+        return fetch('https://api.ipify.org?format=json', { signal: controller ? controller.signal : undefined, cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                var ip = clean(data && data.ip, 80);
+                if (ip) { current.ip = ip; saveProfile(current); upsertVisitor(current); }
+                return ip;
+            }).catch(function () { return ''; }).finally(function () { global.clearTimeout(timer); });
+    }
+    function registerName(name, phone) {
+        current = current || createOrLoad();
+        var nextName = clean(name || '', 120); var nextPhone = clean(phone || '', 30);
+        if (nextName) current.name = nextName;
+        if (nextPhone) current.phone = nextPhone;
+        current.registered = !!(current.name || current.phone);
+        current.lastSeen = nowIso();
+        if (!current.firstSeen) current.firstSeen = nowIso();
+        saveProfile(current); upsertVisitor(current); return current;
+    }
+    function touch() {
+        current = current || createOrLoad();
+        current.lastSeen = nowIso();
+        saveProfile(current);
+        upsertVisitor({ id: current.id, lastSeen: current.lastSeen, name: current.name, phone: current.phone, ip: current.ip, browser: current.browser, fingerprint: current.fingerprint, registered: current.registered });
+    }
+    global.VisitorProfile = {
+        getId: function () { return (current && current.id) || ensureId(); },
+        get: function () { return Object.assign({}, current || createOrLoad()); },
+        refresh: createOrLoad,
+        register: registerName,
+        touch: touch,
+        fetchIp: fetchIp
+    };
+    fetchIp();
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') touch(); });
+})(window);
 document.addEventListener('DOMContentLoaded', function () {
     var FAV_KEY = 'app_favorites';
     var NAME_KEY = 'app_customer_name';

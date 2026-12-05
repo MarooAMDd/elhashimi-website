@@ -189,9 +189,15 @@
       var qty = cart.reduce(function (sum, item) { return sum + (Number(item.qty) || 0); }, 0);
       var ref = orderRef();
       var now = new Date();
+      var visitor = window.VisitorProfile ? window.VisitorProfile.register(data.name, data.phone) : null;
+      var visitorId = visitor && (visitor.id || visitor.visitorId) ? (visitor.id || visitor.visitorId) : (window.VisitorProfile ? window.VisitorProfile.getId() : '');
+      var receiptId = 'EH-R-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2,6).toUpperCase();
       return {
         id: ref,
         orderRef: ref,
+        receiptId: receiptId,
+        visitorId: visitorId,
+        customerId: visitorId,
         customer: data.name,
         phone: data.phone,
         address: data.address,

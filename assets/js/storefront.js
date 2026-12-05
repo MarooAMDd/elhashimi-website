@@ -399,7 +399,8 @@
 
     var seen = false;
     seen = !!(global.StoreState && global.StoreState.get(flag, ''));
-    if (!seen) { global.setTimeout(open, 900); }
+    // Don't auto-open; it was blocking checkout/cart.
+    if (false && !seen) { global.setTimeout(open, 900); }
   }
 
   function init() {

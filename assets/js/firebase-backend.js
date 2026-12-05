@@ -621,6 +621,9 @@
     for (var i = 0; i < fullOrders.length; i += 1) {
       if (String(fullOrders[i].id) === id || String(fullOrders[i].orderRef) === id) { return fullOrders[i]; }
     }
+    for (var j = 0; j < (fullArchive || []).length; j += 1) {
+      if (String(fullArchive[j].id) === id || String(fullArchive[j].orderRef) === id) { return fullArchive[j]; }
+    }
     return null;
   }
 
@@ -660,6 +663,10 @@
     if (!order) { return Promise.resolve({ success: false }); }
     var phone = digits(contact);
     if (phone !== '' && digits(order.phone) !== phone) { return Promise.resolve({ success: false }); }
+    var currentStatus = String(order.statusCode || order.status || '').toLowerCase();
+    if (/out|delivery|ship|delivered|done|complete|cancel|reject|closed|مع المندوب|خرج|تم التسليم|مكتمل|ملغ|مرفوض/.test(currentStatus)) {
+      return Promise.resolve({ success: false, reason: 'not-cancellable' });
+    }
     var at = new Date().toISOString();
     var updated = clean(order);
     updated.status = 'ملغي';
@@ -839,6 +846,10 @@
         fullOrders.slice().forEach(function (order) {
           var ts = order.createdAt ? new Date(order.createdAt).getTime() : 0;
           if (!ts || ts > cutoff) { return; }
+          // Do not archive/hide active orders (customer still needs tracking).
+          var status = String(order.statusCode || order.status || '').toLowerCase();
+          var isFinal = /cancel|delivered|done|complete|reject|closed|ملغ|تم التسليم|مكتمل|مرفوض/.test(status);
+          if (!isFinal) { return; }
           var id = docId(order.id || order.orderRef);
           chain = chain.then(function () {
             return driver.setDoc('order_archive', id, orderDoc(order))

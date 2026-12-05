@@ -41,10 +41,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (window.StoreState) { window.StoreState.set(key, value); }
     }
     function digits(value) {
-        return String(value || '')
-            .replace(/[٠-٩]/g, function (d) { return String('0123456789'.charCodeAt(0) + d.charCodeAt(0) - 0x0660); })
-            .replace(/[۰-۹]/g, function (d) { return String('0123456789'.charCodeAt(0) + d.charCodeAt(0) - 0x06F0); })
-            .replace(/\D/g, '');
+      return String(value || '')
+        .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+        .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+        .replace(/\D/g, '');
     }
     function parseData(text) {
         try { return JSON.parse(text || '{}') || {}; } catch (error) { return {}; }

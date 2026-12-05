@@ -16,7 +16,15 @@
     function lineTotal(it) { return unit(it) * (Number(it.qty) || 0); }
 
     function render() {
-        var cart = window.readCart();
+        var cart = [];
+        try { cart = window.readCart ? window.readCart() : []; } catch(e) { cart = []; }
+        if (!Array.isArray(cart) || cart.length === 0) {
+          try { var l1 = JSON.parse(localStorage.getItem('app_cart_local')||'[]'); if (Array.isArray(l1) && l1.length) cart = l1; } catch(e) {}
+        }
+        if (!Array.isArray(cart) || cart.length === 0) {
+          try { var l2 = JSON.parse(sessionStorage.getItem('app_cart_checkout_mirror')||'[]'); if (Array.isArray(l2) && l2.length) cart = l2; } catch(e) {}
+        }
+        if (!Array.isArray(cart)) cart = [];
         listEl.innerHTML = '';
         var subtotal = 0;
         var count = 0;

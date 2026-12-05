@@ -578,6 +578,10 @@ document.addEventListener('DOMContentLoaded', function () {
             updateSummary();
         });
     }
+
+    // SEO and other consumers can refine the page once the real product data
+    // is on screen instead of guessing from the generic HTML shell.
+    try { document.dispatchEvent(new CustomEvent('product:ready', { detail: { key: productKey } })); } catch (error) { /* older browsers */ }
     }
 
     if (window.STORE_HAS_CACHE) { boot(); }

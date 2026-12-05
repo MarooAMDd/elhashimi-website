@@ -59,25 +59,82 @@
 <meta property="og:url" content="https://elhashimi.vercel.app/shop.html">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:site" content="@elhashemyelhashemy31">
-<script type="application/ld+json">
+<script type="application/ld+json" id="page-jsonld">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://schema.org/#hashemi-organization",
+      "@id": "https://elhashimi.vercel.app/#organization",
       "name": "الهاشمي للعسل الجبلي",
       "alternateName": [
         "الهاشمي للعسل",
-        "الهاشمي"
+        "الهاشمي",
+        "El Hashimi Honey"
       ],
-      "telephone": "+201131327167",
       "url": "https://elhashimi.vercel.app/",
+      "logo": {
+        "@type": "ImageObject",
+        "@id": "https://elhashimi.vercel.app/#logo",
+        "url": "https://elhashimi.vercel.app/assets/images/logo/logo-og.png",
+        "contentUrl": "https://elhashimi.vercel.app/assets/images/logo/logo-og.png",
+        "width": 600,
+        "height": 600,
+        "caption": "شعار الهاشمي للعسل الجبلي"
+      },
+      "image": {
+        "@id": "https://elhashimi.vercel.app/#logo"
+      },
+      "telephone": "+201131327167",
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "14 شارع العزيزي، مدينة الأحلام، من الزاوية الحمراء، بجوار مكرونة الشيخ تحت، القاهرة، مصر",
         "addressLocality": "القاهرة",
         "addressCountry": "EG"
+      },
+      "contactPoint": [
+        {
+          "@type": "ContactPoint",
+          "telephone": "+201131327167",
+          "contactType": "customer service",
+          "areaServed": "EG",
+          "availableLanguage": [
+            "ar"
+          ]
+        }
+      ],
+      "sameAs": [
+        "https://wa.me/201131327167",
+        "https://www.facebook.com/share/1HFFzH9s1T/",
+        "https://www.instagram.com/elhashemyelhashemy31"
+      ]
+    },
+    {
+      "@type": [
+        "Store",
+        "LocalBusiness"
+      ],
+      "@id": "https://elhashimi.vercel.app/#store",
+      "name": "الهاشمي للعسل الجبلي",
+      "alternateName": "الهاشمي للعسل",
+      "url": "https://elhashimi.vercel.app/",
+      "image": "https://elhashimi.vercel.app/assets/images/logo/logo-og.png",
+      "logo": "https://elhashimi.vercel.app/assets/images/logo/logo-og.png",
+      "telephone": "+201131327167",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "14 شارع العزيزي، مدينة الأحلام، من الزاوية الحمراء، بجوار مكرونة الشيخ تحت، القاهرة، مصر",
+        "addressLocality": "القاهرة",
+        "addressCountry": "EG"
+      },
+      "parentOrganization": {
+        "@id": "https://elhashimi.vercel.app/#organization"
+      },
+      "currenciesAccepted": "EGP",
+      "paymentAccepted": "الدفع عند الاستلام",
+      "areaServed": {
+        "@type": "Country",
+        "name": "مصر"
       },
       "sameAs": [
         "https://wa.me/201131327167",
@@ -87,28 +144,66 @@
     },
     {
       "@type": "WebSite",
+      "@id": "https://elhashimi.vercel.app/#website",
+      "url": "https://elhashimi.vercel.app/",
       "name": "الهاشمي للعسل الجبلي",
       "alternateName": "الهاشمي للعسل",
       "inLanguage": "ar",
-      "url": "https://elhashimi.vercel.app/",
-      "description": "تسوق من متجر الهاشمي للعسل الجبلي أجود أنواع العسل الجبلي الخام الطبيعي. الهاشمي للعسل يوفر عسل سدر وأعشاب ومكسرات بتوصيل سريع لكل مصر والدفع عند الاستلام.",
+      "description": "موقع الهاشمي للعسل الجبلي - الهاشمي للعسل يقدم عسل جبلي خام طبيعي 100% ومنتجات مختارة من أجود المناحل. تسوق من موقع الهاشمي بأفضل سعر مع توصيل لجميع محافظات مصر والدفع عند الاستلام.",
       "publisher": {
-        "@id": "https://schema.org/#hashemi-organization"
+        "@id": "https://elhashimi.vercel.app/#organization"
+      },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "https://elhashimi.vercel.app/shop.html?app_q={search_term_string}"
+        },
+        "query-input": "required name=search_term_string"
       }
     },
     {
       "@type": "WebPage",
+      "@id": "https://elhashimi.vercel.app/shop.html#webpage",
+      "url": "https://elhashimi.vercel.app/shop.html",
       "name": "متجر الهاشمي للعسل الجبلي | تسوق عسل جبلي خام - الهاشمي",
       "description": "تسوق من متجر الهاشمي للعسل الجبلي أجود أنواع العسل الجبلي الخام الطبيعي. الهاشمي للعسل يوفر عسل سدر وأعشاب ومكسرات بتوصيل سريع لكل مصر والدفع عند الاستلام.",
       "inLanguage": "ar",
-      "url": "https://elhashimi.vercel.app/shop.html"
+      "isPartOf": {
+        "@id": "https://elhashimi.vercel.app/#website"
+      },
+      "about": {
+        "@id": "https://elhashimi.vercel.app/#store"
+      },
+      "publisher": {
+        "@id": "https://elhashimi.vercel.app/#organization"
+      },
+      "breadcrumb": {
+        "@id": "https://elhashimi.vercel.app/shop.html#breadcrumb"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "https://elhashimi.vercel.app/shop.html#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "الرئيسية",
+          "item": "https://elhashimi.vercel.app/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "المتجر",
+          "item": "https://elhashimi.vercel.app/shop.html"
+        }
+      ]
     }
   ]
 }
 </script>
-<script>
-(function(){var u=location.href.split('#')[0];var c=document.querySelector('link[rel=canonical][data-seo-self]');if(c){c.href=u;}var o=document.querySelector('meta[property="og:url"]');if(o){o.content=u;}})();
-</script>
+
 <!-- SEO-END -->
 <!-- RESPONSIVE-CSS -->
 <link rel="stylesheet" href="assets/css/responsive.css?v=20261202h">

@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://elhashimi.vercel.app/</loc></url>
-  <url><loc>https://elhashimi.vercel.app/shop.html</loc></url>
-  <url><loc>https://elhashimi.vercel.app/about.html</loc></url>
-  <url><loc>https://elhashimi.vercel.app/contact.html</loc></url>
-  <url><loc>https://elhashimi.vercel.app/privacy.html</loc></url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://elhashimi.vercel.app/sitemap-pages.xml</loc>
+    <lastmod>2026-12-05</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://elhashimi.vercel.app/sitemap-products.xml</loc>
+    <lastmod>2026-12-05</lastmod>
+  </sitemap>
+</sitemapindex>

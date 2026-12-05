@@ -954,8 +954,11 @@
       var sid = sessionId();
       var keys = Object.keys(cache || {});
       var cartKeys = keys.filter(function (k) { return /^app_cart__/.test(k) || /^app_cart::/.test(k); });
-      var myCart = 'app_cart__' + sid;
-      var stale = cartKeys.filter(function (k) { return k !== myCart && k !== 'app_cart'; });
+      var myCarts = {};
+      myCarts['app_cart__' + sid] = true;
+      myCarts['app_cart::' + sid] = true;
+      myCarts['app_cart'] = true;
+      var stale = cartKeys.filter(function (k) { return !myCarts[k]; });
       if (stale.length > maxCarts) {
         stale.sort();
         var toDelete = stale.slice(0, stale.length - maxCarts);

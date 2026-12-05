@@ -105,6 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
         revealIO = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
+                    entry.target.classList.remove('reveal-pending');
                     entry.target.classList.add('is-visible');
                     revealIO.unobserve(entry.target);
                 }
@@ -114,7 +115,16 @@ document.addEventListener('DOMContentLoaded', function () {
     function observeReveal(el) {
         if (!el || el.getAttribute('data-reveal-watched') === '1') { return; }
         el.setAttribute('data-reveal-watched', '1');
-        if (revealIO) { revealIO.observe(el); } else { el.classList.add('is-visible'); }
+        if (!revealIO) { el.classList.add('is-visible'); return; }
+        var rect = el.getBoundingClientRect();
+        var viewport = window.innerHeight || document.documentElement.clientHeight || 0;
+        // Elements already on screen at load appear instantly, so refreshing never flashes.
+        if (rect.top < viewport - 40 && rect.bottom > 0) {
+            el.classList.add('is-visible', 'reveal-instant');
+            return;
+        }
+        el.classList.add('reveal-pending');
+        revealIO.observe(el);
     }
     document.querySelectorAll('.reveal').forEach(observeReveal);
 

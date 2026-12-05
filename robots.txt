@@ -3,4 +3,4 @@ Allow: /
 Disallow: /firebase/
 Disallow: /tools/
 
-Sitemap: https://elhashimi-40b8c.web.app/sitemap.xml
+Sitemap: https://elhashimi.vercel.app/sitemap.xml

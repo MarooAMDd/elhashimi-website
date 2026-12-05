@@ -579,6 +579,38 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    // If admin.js loads after boot (lazy-loaded on public pages), re-apply
+    // saved product data so details/prices are never stuck empty.
+    document.addEventListener('admin:applied', function () {
+        var pk = productKey || root.getAttribute('data-product-key') || requestedKey || ''; var st = window.adminProductState ? window.adminProductState(pk) : null;
+        if (!st) { return; }
+        var o = st.overrides || {};
+        var p = st.product || {};
+        if (p && p._created && window.adminApplyCustomDetail) { window.adminApplyCustomDetail(root, p); }
+        if (o.name) {
+            root.setAttribute('data-product-name', o.name);
+            var bc = document.querySelector('#pdBreadcrumbCurrent'); if (bc) { bc.textContent = o.name; }
+            var h1 = root.querySelector('.product-title'); if (h1) { h1.textContent = o.name; }
+            var nameEl = root.querySelector('[data-product-name-text]'); if (nameEl) { nameEl.textContent = o.name; }
+        }
+        if (o.category) { var cat = root.querySelector('.product-cat'); if (cat) { cat.textContent = o.category; } }
+        if (o.image && mainImg) {
+            if (window.adminImageResolver) {
+                window.adminImageResolver(o.image, function (url) { if (url) { mainImg.removeAttribute('srcset'); mainImg.src = url; } });
+            } else { mainImg.removeAttribute('srcset'); mainImg.src = o.image; }
+            var thumbImg = root.querySelector('.pd-thumb img');
+            if (thumbImg && window.adminImageResolver) { window.adminImageResolver(o.image, function (url) { if (url) { thumbImg.src = url; } }); }
+            else if (thumbImg) { thumbImg.src = o.image; }
+        }
+        if (st.variants && st.variants.length && typeof window.adminRefreshVariants === 'function') {
+            window.adminRefreshVariants(st.variants);
+        } else if (o.price != null && o.price !== '' && typeof window.adminSetBasePrice === 'function') {
+            window.adminSetBasePrice(o.price);
+        } else if (p.price != null && typeof window.adminSetBasePrice === 'function') {
+            window.adminSetBasePrice(p.price);
+        }
+    });
+
     // SEO and other consumers can refine the page once the real product data
     // is on screen instead of guessing from the generic HTML shell.
     try { document.dispatchEvent(new CustomEvent('product:ready', { detail: { key: productKey } })); } catch (error) { /* older browsers */ }

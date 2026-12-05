@@ -38,8 +38,8 @@
 <link rel="stylesheet" href="assets/css/admin.css?v=20261205e">
 <link rel="stylesheet" href="assets/css/storefront.css?v=20261202h">
     <script src="assets/js/app.js?v=20261205k" defer></script>
-    <script src="assets/js/cart.js?v=20261205g" defer></script>
-    <script src="assets/js/checkout.js?v=20261205c" defer></script>
+    <script src="assets/js/cart.js?v=20261205h" defer></script>
+    <script src="assets/js/checkout.js?v=20261205d" defer></script>
     <script src="assets/js/admin-loader.js?v=20261205j" defer></script>
     <script src="assets/js/storefront.js?v=20261205c" defer></script>
 <!-- SEO-START -->
@@ -177,20 +177,22 @@
             <a href="index.html">الرئيسية</a><i class="fa-solid fa-angle-left"></i><a href="cart.html">السلة</a><i class="fa-solid fa-angle-left"></i><span>إتمام الطلب</span>
         </nav>
         <h1 class="page-title">إتمام الطلب</h1>
-        <p class="page-sub">أدخل بيانات التوصيل كاملة، أضف موقعك من GPS إن أردت، ثم اختر إرسال الطلب للموقع ومتابعته أو إرساله على واتساب.</p>
+        <p class="page-sub">راجع منتجاتك ثم اكتب بيانات التوصيل وأكمل الطلب بسرعة.</p>
 
         <div class="cart-layout">
             <div>
-                <div class="cart-list" id="cartList"></div>
+                <div class="cart-list" id="cartList">
+                    <div class="cart-loading-note" id="cartLoadingNote" style="padding:12px 0;opacity:.8">جاري تحميل السلة...</div>
+                </div>
                 <div class="empty-state" id="cartEmpty" hidden>
                     <i class="fa-solid fa-basket-shopping"></i>
-                    <h2>سلتك فارغة</h2>
-                    <p>أضف بعض العسل اللذيذ وابدأ التسوق من متجرنا.</p>
-                    <a href="shop.html" class="btn btn-honey">تصفّح المتجر</a>
+                    <h2>السلة فارغة</h2>
+                    <p>لم يتم العثور على منتجات في السلة. ارجع اختر المنتج ثم اضغط إتمام الشراء.</p>
+                    <a href="shop.html" class="btn btn-honey">اذهب للمتجر</a>
                 </div>
             </div>
 
-            <aside class="cart-summary" id="cartSummary" hidden>
+            <aside class="cart-summary" id="cartSummary">
                 <h2>ملخص الطلب</h2>
                 <div class="summary-row"><span>عدد العبوات</span><strong id="cartItemsCount">0</strong></div>
                 <div class="summary-row"><span>الإجمالي الفرعي</span><strong id="cartSubtotal">0</strong></div>
@@ -200,7 +202,7 @@
                     <h3>بيانات التوصيل</h3>
                     <label class="checkout-field">
                         <span>الاسم الكامل <em>*</em></span>
-                        <input id="coName" name="name" type="text" autocomplete="name" placeholder="اكتب اسمك كما يظهر على الطلب" required>
+                        <input id="coName" name="name" type="text" autocomplete="name" placeholder="اكتب اسمك" required>
                     </label>
                     <label class="checkout-field">
                         <span>رقم الهاتف <em>*</em></span>
@@ -210,9 +212,9 @@
                     <button type="button" class="btn btn-outline btn-block" id="coLocate">
                         <i class="fa-solid fa-location-crosshairs"></i> إضافة موقعي الحالي من GPS
                     </button>
-                    <p class="checkout-hint" id="coLocationStatus" aria-live="polite">اضغط الزر وأتِح للمتصفح الوصول إلى موقعك لإرفاق رابط الخريطة بالطلب.</p>
+                    <p class="checkout-hint" id="coLocationStatus" aria-live="polite">اضغط الزر لإضافة موقعك ورابط الخريطة للطلب.</p>
                     <a id="coMapLink" class="checkout-map-link" href="https://www.google.com/maps" target="_blank" rel="noopener" hidden>
-                        <i class="fa-solid fa-location-dot"></i> عرض الموقع على الخريطة
+                        <i class="fa-solid fa-location-dot"></i> فتح الموقع على الخريطة
                     </a>
                     <input type="hidden" id="coLocationUrl">
                     <input type="hidden" id="coLat">
@@ -220,11 +222,11 @@
 
                     <label class="checkout-field">
                         <span>العنوان بالتفصيل <em>*</em></span>
-                        <textarea id="coAddress" name="address" rows="3" placeholder="الشارع، رقم المبنى، المدينة، المحافظة، أقرب معلم" required></textarea>
+                        <textarea id="coAddress" name="address" rows="3" placeholder="المحافظة، المدينة، الشارع، علامة مميزة" required></textarea>
                     </label>
                     <label class="checkout-field">
                         <span>ملاحظة (اختيارية)</span>
-                        <textarea id="coNote" name="note" rows="2" placeholder="أي تعليمات للتوصيل أو ملاحظة للطلب"></textarea>
+                        <textarea id="coNote" name="note" rows="2" placeholder="أي ملاحظة على الطلب"></textarea>
                     </label>
 
                     <p class="checkout-error" id="checkoutError" role="alert" hidden></p>
@@ -237,10 +239,9 @@
                             <i class="fa-brands fa-whatsapp"></i> إرسال الطلب على واتساب
                         </button>
                     </div>
-                    <p class="summary-note"><i class="fa-solid fa-circle-info"></i> تُحفظ بياناتك جاهزة على هذا الجهاز، والدفع عند الاستلام.</p>
+                    <p class="summary-note"><i class="fa-solid fa-circle-info"></i> يتم حفظ بياناتك على هذا الجهاز، والدفع عند الاستلام.</p>
                 </form>
 
-                <script>(function(){try{var s=document.getElementById('cartSummary'); if(s) s.hidden=false; var e=document.getElementById('cartEmpty'); if(e) e.hidden=true;}catch(e){}})();</script>
                 <button type="button" class="btn btn-outline btn-block" id="cartClear">إفراغ السلة</button>
             </aside>
         </div>

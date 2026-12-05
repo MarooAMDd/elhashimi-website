@@ -256,6 +256,20 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) { revealNow(el); });
     }, 1500);
 
+    /* ---------- Public product data (source of truth = Firebase via StoreState) ---------- */
+    window.adminAllProducts = window.adminAllProducts || function () {
+        var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
+        if (!overrides || typeof overrides !== 'object') { overrides = {}; }
+        var base = (window.STORE_DATA && Array.isArray(window.STORE_DATA.products)) ? window.STORE_DATA.products : [];
+        var list = base.map(function (p) { return Object.assign({}, p, overrides[p.key] || {}, { key: p.key, _created: false }); });
+        Object.keys(overrides).forEach(function (key) {
+            var item = overrides[key];
+            if (!item || !item._created) { return; }
+            list.push(Object.assign({}, item, { key: key, url: item.url || ('product.html?product=' + encodeURIComponent(key)), _created: true }));
+        });
+        return list;
+    };
+
     /* ---------- Homepage category cards (store data, not static fallback) ---------- */
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function categorySrcset(src) {

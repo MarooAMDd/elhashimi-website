@@ -1878,6 +1878,7 @@
     doc.body.style.overflow = '';
   }
 
+  window.openAdminPanel = openPanel; window.__openAdminPanel = openPanel;
   function openPanel() {
     lockScroll();
     refs.backdrop.hidden = true;

@@ -57,7 +57,7 @@
       var p = new URLSearchParams(location.search);
       forceOpen = (p.get('admin') === '1' || p.get('admin') === 'true' || location.hash === '#admin');
     } catch (e) {}
-    if (forceOpen) { openAdmin(); return; }
+    if (forceOpen) { try { sessionStorage.removeItem('app_admin_auth'); } catch(e) {} openAdmin(); return; }
 
     var path = (location.pathname || '').toLowerCase();
     var skip = /(^|\/)(checkout|cart|my-orders)\.html$/.test(path);

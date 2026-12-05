@@ -756,6 +756,13 @@
     var detail = doc.getElementById('productDetail');
     if (detail) {
       var key = detail.getAttribute('data-product-key');
+      if (!key) {
+        try {
+          var params = new URLSearchParams(global.location.search);
+          key = params.get('product') || params.get('app_product') || '';
+          if (key) { detail.setAttribute('data-product-key', key); }
+        } catch (e) { key = ''; }
+      }
       var o = overrides[key] || {};
       var customProduct = productByKey(key);
       if (customProduct && (customProduct._created || customProduct.organic !== undefined || o.description != null || o.short != null || o.specs || o.specVisible)) { applyCustomDetail(detail, customProduct); }

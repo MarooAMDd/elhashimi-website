@@ -294,12 +294,72 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ---------- Homepage product cards (store data, not static fallback) ---------- */
     function storeFlagOn(value) { return value === true || value === 1 || value === '1'; }
     window.renderStoreProducts = function () {
+      var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
+      if (!overrides || typeof overrides !== 'object') { overrides = {}; }
+
+      // Sync admin-created products into shop/favorites grids (public pages).
+      Array.prototype.slice.call(document.querySelectorAll('#productGrid, #favGrid')).forEach(function (grid) {
+        var template = grid.querySelector('.product-card[data-key]');
+        if (!template) { return; }
+        var keys = [];
+        Object.keys(overrides).forEach(function (key) {
+          var o = overrides[key];
+          if (o && o._created === true) { keys.push(key); }
+        });
+        Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-custom-product="1"]'), function (card) {
+          if (keys.indexOf(card.getAttribute('data-key')) === -1 && card.parentNode) { card.parentNode.removeChild(card); }
+        });
+        Object.keys(overrides).forEach(function (key) {
+          var o = overrides[key];
+          if (!o || o._created !== true) { return; }
+          var exists = false;
+          Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (card) {
+            if (card.getAttribute('data-key') === key) { exists = true; }
+          });
+          if (exists) { return; }
+          var card = template.cloneNode(true);
+          card.removeAttribute('hidden');
+          card.setAttribute('aria-hidden', 'false');
+          card.setAttribute('data-custom-product', '1');
+          card.setAttribute('data-key', key);
+          card.setAttribute('data-category', o.category || '');
+          card.setAttribute('data-price', o.price != null ? o.price : 0);
+          card.setAttribute('data-name', o.name || key);
+          card.setAttribute('data-onsale', storeFlagOn(o.sale) ? '1' : '0');
+          card.setAttribute('data-new', storeFlagOn(o.new) ? '1' : '0');
+          card.setAttribute('data-best', storeFlagOn(o.best) ? '1' : '0');
+          card.setAttribute('data-featured', storeFlagOn(o.featured) ? '1' : '0');
+          card.setAttribute('data-rating', o.rating || '0');
+          var purl = o.url || ('product.html?product=' + encodeURIComponent(key));
+          Array.prototype.forEach.call(card.querySelectorAll('a[href]'), function (a) { a.href = purl; a.setAttribute('aria-label', o.name || key); });
+          Array.prototype.forEach.call(card.querySelectorAll('.fav-toggle'), function (b) { b.setAttribute('data-key', key); b.setAttribute('aria-label', 'أضف ' + (o.name || key) + ' إلى المفضلة'); });
+          var nameEl = card.querySelector('.product-name a') || card.querySelector('.product-name');
+          if (nameEl) { nameEl.textContent = o.name || key; }
+          var catEl = card.querySelector('.product-cat');
+          if (catEl) { catEl.textContent = o.category || ''; }
+          var shortEl = card.querySelector('.product-short');
+          if (shortEl) { shortEl.textContent = o.short || o.name || key; }
+          var priceEl = card.querySelector('.price-now');
+          if (priceEl) { var n = o.price != null ? o.price : 0; priceEl.setAttribute('data-mc-price', n); priceEl.textContent = (window.CurrencySystem && window.CurrencySystem.format) ? String(window.CurrencySystem.format(n)).replace(/\.00\b/, '') : String((Number(n)||0).toFixed(2)+' ج.م'); }
+          var img = card.querySelector('.product-media img');
+          if (img) { img.removeAttribute('srcset'); img.setAttribute('src', String(o.image || '') || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); img.alt = o.name || key; }
+          var box = card.querySelector('.product-badges');
+          if (box) {
+            box.innerHTML = '';
+            if (storeFlagOn(o.sale)) { var bs = document.createElement('span'); bs.className = 'badge badge-sale'; bs.textContent = 'عرض'; box.appendChild(bs); }
+            if (storeFlagOn(o.best)) { var bb = document.createElement('span'); bb.className = 'badge badge-gold'; bb.textContent = 'الأكثر مبيعًا'; box.appendChild(bb); }
+            if (storeFlagOn(o.featured)) { var bf = document.createElement('span'); bf.className = 'badge badge-premium'; bf.textContent = 'منتج ذهبي'; box.appendChild(bf); }
+            if (storeFlagOn(o.new)) { var bn = document.createElement('span'); bn.className = 'badge badge-olive'; bn.textContent = 'جديد'; box.appendChild(bn); }
+          }
+          card.classList.add('is-visible');
+          grid.appendChild(card);
+        });
+      });
+
       var tabs = document.querySelector('.tabs');
       if (!tabs) { return; }
       var panels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel[data-panel]'));
       if (!panels.length) { return; }
-      var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
-      if (!overrides || typeof overrides !== 'object') { overrides = {}; }
       var fallback = null;
       var templates = {};
       panels.forEach(function (panel) {

@@ -1772,7 +1772,7 @@
   }
 
   // admin receipt delete handler
-  refs.body.addEventListener('click', function (e) {
+  document.addEventListener('click', function (e) {
     var del = e.target && e.target.closest ? e.target.closest('[data-receipt-delete]') : null;
     if (!del || !del.closest('.ad-pane[data-pane="receipts"]')) return;
     e.preventDefault();

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/css/main.css?v=20261202h">
   <link rel="stylesheet" href="assets/css/components.css?v=20261202h">
   <link rel="stylesheet" href="assets/css/layout.css?v=20261202h">
-  <link rel="stylesheet" href="assets/css/admin.css?v=20261205e">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261206f">
   <link rel="stylesheet" href="assets/css/storefront.css?v=20261202h">
   <script src="assets/js/config.js?v=20261202h" defer></script>
   <script defer src="assets/vendor/firebase/firebase-app-compat.js"></script>
@@ -22,20 +22,27 @@
 <body style="background:#f6f1e8;font-family:Tajawal,Arial,sans-serif">
   <div style="max-width:700px;margin:40px auto;padding:24px;text-align:center">
     <h1 style="margin:0 0 10px;color:#4a2f14">لوحة إدارة الهاشمي</h1>
-    <p style="color:#6b5a45">جاري فتح لوحة الإدارة...</p>
-    <p><a href="index.html" style="color:#6b4a1f">العودة للموقع</a></p>
+    <p style="color:#6b5a45;margin-bottom:16px">اضغط الزر لفتح نافذة كلمة المرور.</p>
+    <button id="openAdminBtn" style="background:#6b4a1f;color:#fff;border:0;border-radius:10px;padding:14px 22px;font:inherit;cursor:pointer">فتح لوحة الإدارة</button>
+    <p style="margin-top:16px"><a href="index.html" style="color:#6b4a1f">العودة للموقع</a></p>
   </div>
   <script>
-    window.addEventListener('load', function(){
-      function open(){
-        var fab = document.querySelector('.ad-fab');
-        if (fab) { fab.click(); return true; }
-        if (window.openAdminPanel) { window.openAdminPanel(); return true; }
-        if (window.__openAdminPanel) { window.__openAdminPanel(); return true; }
-        return false;
-      }
+    function openAdminLogin(){
+      var fab = document.querySelector('.ad-fab');
+      if (fab) { fab.click(); return true; }
+      if (window.openAdminPanel) { window.openAdminPanel(); return true; }
+      if (window.__openAdminPanel) { window.__openAdminPanel(); return true; }
+      return false;
+    }
+    document.getElementById('openAdminBtn').addEventListener('click', function(){
       var tries=0;
-      var t=setInterval(function(){ tries++; if(open() || tries>50){ clearInterval(t); } }, 150);
+      var t=setInterval(function(){ tries++; if(openAdminLogin() || tries>60){ clearInterval(t); if(tries>60) alert('لم يتم تحميل لوحة الإدارة. اعمل تحديث للصفحة.'); } }, 150);
+    });
+    window.addEventListener('load', function(){
+      setTimeout(function(){
+        var tries=0;
+        var t=setInterval(function(){ tries++; if(openAdminLogin() || tries>60){ clearInterval(t); } }, 150);
+      }, 300);
     });
   </script>
 </body>

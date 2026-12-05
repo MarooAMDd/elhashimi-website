@@ -354,12 +354,9 @@
     wireModal();
     wireTabs();
     function renderAll() { renderList(); autoOpenFromUrl(); }
+    renderAll();
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
-      var done=false; var once=function(){ if(done) return; done=true; renderAll(); };
-      window.STORE_READY.then(once, once);
-      window.setTimeout(once, 2500);
-    } else {
-      renderAll();
+      window.STORE_READY.then(function(){ renderAll(); }, function(){ renderAll(); });
     }
     document.addEventListener('admin:applied', function(){ renderAll(); });
     window.addEventListener('orders:cleaned', renderList);

@@ -491,12 +491,15 @@ document.addEventListener('DOMContentLoaded', function () {
       try { document.dispatchEvent(new Event('store:products-rendered')); } catch (e) {}
     };
     window.renderStoreProducts();
-    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderStoreProducts(); } catch (e) {} }).catch(function () {}); }
+    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderCategoryGrid(); window.renderStoreProducts(); } catch (e) {} }).catch(function () {}); }
     // Realtime: when admin data is saved in Firebase, repaint the homepage
     // products automatically for every open visitor without manual action.
     if (window.StoreBackend && typeof window.StoreBackend.realtimeSubscribe === 'function') {
-      window.StoreBackend.realtimeSubscribe(function () { try { window.renderStoreProducts(); } catch (e) {} });
+      window.StoreBackend.realtimeSubscribe(function () { try { window.renderCategoryGrid(); window.renderStoreProducts(); } catch (e) {} });
     }
+    window.setTimeout(function(){ try{ window.renderCategoryGrid(); window.renderStoreProducts(); }catch(e){} }, 800);
+    window.setTimeout(function(){ try{ window.renderCategoryGrid(); window.renderStoreProducts(); }catch(e){} }, 2000);
+    window.setTimeout(function(){ try{ window.renderCategoryGrid(); window.renderStoreProducts(); }catch(e){} }, 4500);
 
     /* ---------- Toast ---------- */
     var toastHost = document.getElementById('toastHost');

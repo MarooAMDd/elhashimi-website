@@ -115,6 +115,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function observeReveal(el) {
         if (!el || el.getAttribute('data-reveal-watched') === '1') { return; }
         el.setAttribute('data-reveal-watched', '1');
+        if (el.classList.contains('is-visible')) { return; }
         if (!revealIO) { el.classList.add('is-visible'); return; }
         var rect = el.getBoundingClientRect();
         var viewport = window.innerHeight || document.documentElement.clientHeight || 0;

@@ -768,7 +768,7 @@
         var src = stored ? '' : sitePath(raw);
         var ss = stored ? '' : srcsetFor(src);
         var link = c.url || ('shop.html?app_cat=' + encodeURIComponent(c.name));
-        return '<a href="' + esc(sitePath(link)) + '" class="category-card reveal is-visible">' +
+        return '<a href="' + esc(sitePath(link)) + '" class="category-card">' +
           '<img alt="' + esc(c.name) + '" src="' + esc(src) + '"' +
           (ss ? ' srcset="' + esc(ss) + '" sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 92vw"' : '') +
           ' loading="lazy">' +

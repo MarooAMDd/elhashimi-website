@@ -466,7 +466,7 @@
   // It reuses a real product page as a shell; this repaints every text field
   // that belongs to the product before the page is revealed.
   function applyCustomDetail(detail, product) {
-    if (!detail || !product || (!product._created && !product.specs && !product.specVisible)) { return; }
+    if (!detail || !product || (!product._created && !product.specs && !product.specVisible && product.organic === undefined)) { return; }
     var name = product.name || 'منتج';
     detail.setAttribute('data-product-name', name);
     detail.setAttribute('data-product-key', product.key || '');
@@ -482,6 +482,10 @@
     }
     text('.pd-title', name);
     text('.product-cat', product.category || '');
+    // "عضوي" is now an explicit per-product choice from the admin form.
+    // Products saved before this option existed keep showing it by default.
+    var organicBadge = detail.querySelector('#pdOrganicBadge') || detail.querySelector('.pd-meta .badge-olive');
+    if (organicBadge) { organicBadge.hidden = product.organic === false; }
     if (Object.prototype.hasOwnProperty.call(product, 'short') || Object.prototype.hasOwnProperty.call(product, 'description')) {
       text('.pd-short', product.short || product.description || '');
     }
@@ -735,7 +739,7 @@
       var key = detail.getAttribute('data-product-key');
       var o = overrides[key] || {};
       var customProduct = productByKey(key);
-      if (customProduct && (customProduct._created || o.description != null || o.short != null || o.specs || o.specVisible)) { applyCustomDetail(detail, customProduct); }
+      if (customProduct && (customProduct._created || customProduct.organic !== undefined || o.description != null || o.short != null || o.specs || o.specVisible)) { applyCustomDetail(detail, customProduct); }
       if (o.name) detail.setAttribute('data-product-name', o.name);
       if (o.category) { var dc = detail.querySelector('.product-cat'); if (dc) dc.textContent = o.category; }
       if (o.image) {
@@ -959,7 +963,6 @@
       '<div class="ad-field"><label class="ad-label">أو اكتب قسماً جديداً</label><input class="ad-input" id="adNewCategoryOther" type="text" placeholder="اتركه فارغاً لاستخدام القسم المختار"></div>' +
       '<div class="ad-field"><label class="ad-label">السعر (ج.م) *</label><input class="ad-input" id="adNewPrice" type="number" min="0" step="1" value="' + esc(p.price != null ? p.price : 0) + '"></div>' +
       '<div class="ad-field"><label class="ad-label">السعر قبل الخصم</label><input class="ad-input" id="adNewOldPrice" type="number" min="0" step="1" value="' + esc(p.oldPrice || 0) + '"></div>' +
-      '<div class="ad-field"><label class="ad-label">التقييم</label><input class="ad-input" id="adNewRating" type="number" min="0" max="5" step="0.1" value="' + esc(p.rating || 0) + '"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">وصف قصير (يظهر في البطاقة)</label><input class="ad-input" id="adNewShort" type="text" value="' + esc(p.short || '') + '" placeholder="جملة واحدة عن المنتج"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">الوصف الكامل</label><textarea class="ad-input" id="adNewDescription" rows="3" placeholder="وصف المنتج وكيفية استخدامه">' + esc(p.description || '') + '</textarea></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">الصورة الرئيسية</label>' + imagePicker(p.image || '', 'ad-np-image') + '</div>' +
@@ -968,6 +971,7 @@
       '<label class="ad-check"><input id="adNewFeatured" type="checkbox"' + (flags.featured ? ' checked' : '') + '> منتج ذهبي</label>' +
       '<label class="ad-check"><input id="adNewIsNew" type="checkbox"' + (flags['new'] ? ' checked' : '') + '> وصل حديثًا</label>' +
       '<label class="ad-check"><input id="adNewSale" type="checkbox"' + (flags.sale ? ' checked' : '') + '> عروض</label>' +
+      '<label class="ad-check"><input id="adNewOrganic" type="checkbox"' + (editing ? (p.organic !== false ? ' checked' : '') : (p.organic ? ' checked' : '')) + '> عضوي</label>' +
       '<label class="ad-check"><input id="adNewVisible" type="checkbox"' + (p.hidden ? '' : ' checked') + '> ظاهر في المتجر</label>' +
       '</div></div>' +
       specDefs.filter(function (definition) { return definition.active !== false; }).map(specField).join('') +
@@ -1886,7 +1890,8 @@
       category: category,
       price: Number(get('adNewPrice') && get('adNewPrice').value) || 0,
       oldPrice: Number(get('adNewOldPrice') && get('adNewOldPrice').value) || 0,
-      rating: Number(get('adNewRating') && get('adNewRating').value) || 0,
+      // Star rating is calculated from customer comments, never entered here.
+      rating: 0,
       short: get('adNewShort') ? get('adNewShort').value.trim() : '',
       description: get('adNewDescription') ? get('adNewDescription').value.trim() : '',
       image: get('adNewName') && refs.body.querySelector('.ad-np-image') ? refs.body.querySelector('.ad-np-image').value.trim() : '',
@@ -1895,6 +1900,7 @@
       featured: flags.featured,
       'new': flags['new'],
       sale: flags.sale,
+      organic: !!(get('adNewOrganic') && get('adNewOrganic').checked),
       specs: specs,
       specVisible: specVisible
     };

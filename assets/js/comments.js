@@ -8,8 +8,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var marquee = document.getElementById('commentMarquee');
     var track = document.getElementById('commentMarqueeTrack');
     var homeReviews = document.getElementById('reviews');
+    var ratingEl = document.getElementById('pdRating');
 
-    if (!listEl && !track && !form && !homeReviews) { return; }
+    var hasCards = !!document.querySelector('.product-card[data-key]');
+    if (!listEl && !track && !form && !homeReviews && !hasCards) { return; }
 
     var store = window.StoreComments || {
         key: 'app_admin_comments',
@@ -20,8 +22,25 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     var productKey = detail ? (detail.getAttribute('data-product-key') || '') : '';
+    // Product pages opened as product.html?product=<key> get their key from
+    // the query until the admin data paints it onto the element.
+    if (!productKey && detail) {
+        try { productKey = new URLSearchParams(window.location.search).get('product') || ''; } catch (error) { productKey = ''; }
+    }
     var productName = detail ? (detail.getAttribute('data-product-name') || '') : '';
     var productURL = detail ? (detail.getAttribute('data-product-url') || '') : '';
+
+    // The admin panel can paint the product after this script runs (cold load
+    // without cache), so re-read the live attributes before every refresh.
+    function syncProductInfo() {
+        if (!detail) { return; }
+        var key = detail.getAttribute('data-product-key');
+        if (key) { productKey = key; }
+        var name = detail.getAttribute('data-product-name');
+        if (name) { productName = name; }
+        var url = detail.getAttribute('data-product-url');
+        if (url) { productURL = url; }
+    }
 
     function starsHtml(n) {
         var v = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
@@ -39,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function () {
             data: {
                 name: c.name || 'عميل',
                 comment: c.text || c.comment || '',
-                rating: c.rating || 5,
+                rating: Number(c.rating) || 0,
                 productKey: c.productKey || '',
                 productName: c.productName || c.product || '',
                 productURL: c.productURL || '',
@@ -56,6 +75,60 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function visible(list) {
         return list.filter(function (c) { return !c.data.hidden; });
+    }
+
+    function productComments(all, key) {
+        return visible(all).filter(function (c) {
+            return c.data.productKey === key && Number(c.data.rating) > 0;
+        });
+    }
+
+    function averageOf(list) {
+        if (!list.length) { return 0; }
+        var total = list.reduce(function (sum, c) { return sum + (Number(c.data.rating) || 0); }, 0);
+        return Math.round((total / list.length) * 10) / 10;
+    }
+
+    function ratingText(value) {
+        return value % 1 === 0 ? String(value) : value.toFixed(1);
+    }
+
+    // The product page starts at 0 and only shows stars once real reviews
+    // exist. The same value is written to product cards for rating sorting.
+    function paintProductRating(all) {
+        if (!ratingEl) { return; }
+        var mine = productKey ? productComments(all, productKey) : [];
+        var avg = averageOf(mine);
+        ratingEl.setAttribute('data-rating', String(avg));
+        ratingEl.setAttribute('data-count', String(mine.length));
+        var valueEl = ratingEl.querySelector('.rating-value');
+        if (valueEl) { valueEl.textContent = ratingText(avg); }
+        var icon = ratingEl.querySelector('i');
+        if (icon) { icon.className = mine.length ? 'fa-solid fa-star' : 'fa-regular fa-star'; }
+        ratingEl.setAttribute('title', mine.length
+            ? 'متوسط ' + ratingText(avg) + ' من ' + mine.length + ' تقييم'
+            : 'لا توجد تقييمات بعد');
+    }
+
+    function paintCardRatings(all) {
+        var groups = {};
+        visible(all).forEach(function (c) {
+            var key = c.data.productKey;
+            var value = Number(c.data.rating) || 0;
+            if (!key || value <= 0) { return; }
+            (groups[key] = groups[key] || []).push(value);
+        });
+        Array.prototype.forEach.call(document.querySelectorAll('.product-card[data-key]'), function (card) {
+            var key = card.getAttribute('data-key');
+            if (!key || key === '__template__') { return; }
+            var values = groups[key];
+            var avg = 0;
+            if (values && values.length) {
+                var total = values.reduce(function (sum, n) { return sum + n; }, 0);
+                avg = Math.round((total / values.length) * 10) / 10;
+            }
+            card.setAttribute('data-rating', String(avg));
+        });
     }
 
     function commentCard(c) {
@@ -195,11 +268,14 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function refresh() {
+        syncProductInfo();
         var all = loadAll();
         var shown = visible(all);
         renderList(shown);
         renderMarquee(shown);
         renderHomeReviews(all);
+        paintProductRating(all);
+        paintCardRatings(all);
     }
 
     var rating = 5;
@@ -223,6 +299,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (form) {
         form.addEventListener('submit', function (e) {
             e.preventDefault();
+            syncProductInfo();
             var nameInput = document.getElementById('commentName');
             var textInput = document.getElementById('commentText');
             var alertEl = document.getElementById('commentAlert');
@@ -269,5 +346,10 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!e.key || e.key === store.key) { refresh(); }
         });
         window.addEventListener('comments:changed', refresh);
+        // Firebase/cache data can arrive after this script runs.
+        document.addEventListener('admin:applied', refresh);
+        if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
+            window.STORE_READY.then(function () { refresh(); }, function () {});
+        }
     }
 });

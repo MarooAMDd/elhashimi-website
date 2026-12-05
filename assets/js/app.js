@@ -291,6 +291,117 @@ document.addEventListener('DOMContentLoaded', function () {
       window.StoreBackend.realtimeSubscribe(function () { try { window.renderCategoryGrid(); } catch (e) {} });
     }
 
+    /* ---------- Homepage product cards (store data, not static fallback) ---------- */
+    function storeFlagOn(value) { return value === true || value === 1 || value === '1'; }
+    window.renderStoreProducts = function () {
+      var tabs = document.querySelector('.tabs');
+      if (!tabs) { return; }
+      var panels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel[data-panel]'));
+      if (!panels.length) { return; }
+      var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
+      if (!overrides || typeof overrides !== 'object') { overrides = {}; }
+      var fallback = null;
+      var templates = {};
+      panels.forEach(function (panel) {
+        Array.prototype.forEach.call(panel.querySelectorAll('.product-card[data-key]'), function (card) {
+          var key = card.getAttribute('data-key');
+          if (!key || key === '__template__') { return; }
+          if (!templates[key]) { templates[key] = card; }
+          if (!fallback) { fallback = card; }
+        });
+      });
+      if (!fallback) { return; }
+      panels.forEach(function (panel) {
+        var panelName = panel.getAttribute('data-panel');
+        var flagName = panelName === 'gold' ? 'featured' : panelName;
+        var grid = panel.querySelector('.product-grid') || panel;
+        Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (card) {
+          if (card.getAttribute('data-key') === '__template__') { return; }
+          if (card.parentNode) { card.parentNode.removeChild(card); }
+        });
+        Object.keys(overrides).forEach(function (key) {
+          var o = overrides[key];
+          if (!o || o._created !== true) { return; }
+          if (o.hidden) { return; }
+          var flags = {
+            best: o.best == null ? false : storeFlagOn(o.best),
+            featured: o.featured == null ? false : storeFlagOn(o.featured),
+            new: o.new == null ? false : storeFlagOn(o.new),
+            sale: o.sale == null ? false : storeFlagOn(o.sale)
+          };
+          if (!flags[flagName]) { return; }
+          var product = Object.assign({}, o, { key: key, url: o.url || ('product.html?product=' + encodeURIComponent(key)) });
+          var card = fallback.cloneNode(true);
+          card.removeAttribute('hidden');
+          card.setAttribute('aria-hidden', 'false');
+          card.setAttribute('data-key', key);
+          card.setAttribute('data-category', o.category || '');
+          card.setAttribute('data-price', o.price != null ? o.price : 0);
+          card.setAttribute('data-name', o.name || key);
+          card.setAttribute('data-onsale', flags.sale ? '1' : '0');
+          card.setAttribute('data-new', flags.new ? '1' : '0');
+          card.setAttribute('data-best', flags.best ? '1' : '0');
+          card.setAttribute('data-featured', flags.featured ? '1' : '0');
+          card.setAttribute('data-rating', o.rating || '0');
+          Array.prototype.forEach.call(card.querySelectorAll('a[href]'), function (a) {
+            a.href = product.url || ('product.html?product=' + encodeURIComponent(key));
+            a.setAttribute('aria-label', o.name || key);
+          });
+          Array.prototype.forEach.call(card.querySelectorAll('.fav-toggle'), function (b) {
+            b.setAttribute('data-key', key);
+            b.setAttribute('aria-label', 'أضف ' + (o.name || key) + ' إلى المفضلة');
+          });
+          var box = card.querySelector('.product-badges');
+          if (box) {
+            box.innerHTML = '';
+            if (flags.sale) {
+              var sale = box.querySelector('.badge-sale');
+              if (sale) { box.appendChild(sale.cloneNode(true)); }
+            }
+            [['best', 'badge badge-gold', 'الأكثر مبيعًا'],
+             ['featured', 'badge badge-premium', 'منتج ذهبي'],
+             ['new', 'badge badge-olive', 'وصل حديثًا']].forEach(function (f) {
+              if (!flags[f[0]]) { return; }
+              var span = document.createElement('span');
+              span.className = f[1];
+              span.textContent = f[0] === 'new' ? 'جديد' : f[2];
+              box.appendChild(span);
+            });
+          }
+          var nameEl = card.querySelector('.product-name a') || card.querySelector('.product-name');
+          if (nameEl) { nameEl.textContent = o.name || key; }
+          var catEl = card.querySelector('.product-cat');
+          if (catEl) { catEl.textContent = o.category || ''; }
+          var shortEl = card.querySelector('.product-short');
+          if (shortEl) { shortEl.textContent = o.short || o.name || key; }
+          var priceEl = card.querySelector('.price-now');
+          if (priceEl) {
+            var n = o.price != null ? o.price : 0;
+            priceEl.setAttribute('data-mc-price', n);
+            priceEl.textContent = (window.CurrencySystem && window.CurrencySystem.format)
+              ? String(window.CurrencySystem.format(n)).replace(/\.00\b/, '')
+              : String((Number(n) || 0).toFixed(2) + ' ج.م');
+          }
+          var img = card.querySelector('.product-media img');
+          if (img) {
+            var src = String(o.image || '');
+            img.removeAttribute('srcset');
+            img.setAttribute('src', src || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+            img.alt = o.name || key;
+          }
+          card.classList.add('is-visible');
+          grid.appendChild(card);
+        });
+      });
+    };
+    window.renderStoreProducts();
+    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderStoreProducts(); } catch (e) {} }).catch(function () {}); }
+    // Realtime: when admin data is saved in Firebase, repaint the homepage
+    // products automatically for every open visitor without manual action.
+    if (window.StoreBackend && typeof window.StoreBackend.realtimeSubscribe === 'function') {
+      window.StoreBackend.realtimeSubscribe(function () { try { window.renderStoreProducts(); } catch (e) {} });
+    }
+
     /* ---------- Toast ---------- */
     var toastHost = document.getElementById('toastHost');
     window.showToast = function (msg, type) {
@@ -653,6 +764,7 @@ document.addEventListener('DOMContentLoaded', function () {
             window.CurrencySystem.refreshPrices();
         }
         if (typeof window.renderCategoryGrid === 'function') { window.renderCategoryGrid(); }
+        if (typeof window.renderStoreProducts === 'function') { window.renderStoreProducts(); }
         // The admin panel can restore a hidden product; re-check the favourite
         // list so restored cards do not appear here unless they are actually
         // in the customer's favourites.

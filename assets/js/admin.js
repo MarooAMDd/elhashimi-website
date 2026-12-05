@@ -1772,9 +1772,34 @@
     openAdminReceipt(t.getAttribute('data-receipt-open'));
   });
 
+  function receiptFromOrder(o) {
+    if (!o) return null;
+    return {
+      id: o.receiptId || ('R-' + (o.orderRef || o.id || '')),
+      receiptId: o.receiptId || ('R-' + (o.orderRef || o.id || '')),
+      orderRef: o.orderRef || o.id || '',
+      visitorId: o.visitorId || o.customerId || '',
+      customerId: o.customerId || o.visitorId || '',
+      customerName: o.customer || o.customerName || '',
+      phone: o.phone || '',
+      address: o.address || '',
+      note: o.note || '',
+      itemsSummary: o.itemsSummary || o.product || '',
+      total: o.total || 0,
+      paymentMethod: 'الدفع عند الاستلام',
+      status: o.status || o.statusCode || 'NEW',
+      createdAt: o.createdAt || ''
+    };
+  }
   function renderReceiptsAdmin() {
     var receipts = read('app_admin_receipts', []);
     if (!Array.isArray(receipts)) { receipts = []; }
+    if (!receipts.length) {
+      var orders = read('app_admin_orders', []);
+      if (Array.isArray(orders)) {
+        receipts = orders.map(receiptFromOrder).filter(Boolean);
+      }
+    }
     var rows = receipts.slice().sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); }).slice(0,200).map(function (r) {
       var total = (window.formatMoney ? window.formatMoney(r.total) : (r.total||0));
       var rid = esc(String(r.receiptId || r.id || r.orderRef || ''));

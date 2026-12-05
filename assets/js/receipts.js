@@ -42,13 +42,25 @@
     if (window.showToast) window.showToast('تم إخفاء البوليصة من حسابك');
   }
 
+  function readLocalList(key) {
+    try { var v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+
   function myReceipts(includeHidden) {
-    var list = read(RECEIPTS_KEY, []);
-    if (!Array.isArray(list)) return [];
+    var shared = read(RECEIPTS_KEY, []);
+    var local = readLocalList('hashemi_my_receipts');
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem('hashemi_last_receipt') || 'null'); } catch (e) { last = null; }
+    var list = [].concat(Array.isArray(local) ? local : [], Array.isArray(shared) ? shared : []);
+    if (last) list.unshift(last);
     var vid = myVisitorId();
+    var seen = {};
     return list.filter(function (r) {
       if (!r) return false;
-      var mine = !vid || r.visitorId === vid || r.customerId === vid;
+      var id = String(r.id || r.receiptId || r.orderRef || '');
+      if (!id || seen[id]) return false;
+      seen[id] = true;
+      var mine = !vid || !r.visitorId || r.visitorId === vid || r.customerId === vid;
       if (!mine) return false;
       if (!includeHidden && isHiddenReceipt(r)) return false;
       return true;

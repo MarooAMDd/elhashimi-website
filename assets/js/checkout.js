@@ -259,7 +259,13 @@
         if (!Array.isArray(receipts)) { receipts = []; }
         receipts.unshift(receipt);
         write('app_admin_receipts', receipts.slice(0, 500));
-        try { localStorage.setItem('hashemi_last_receipt', JSON.stringify(receipt)); } catch (e) {}
+        try {
+          var myReceipts = JSON.parse(localStorage.getItem('hashemi_my_receipts') || '[]');
+          if (!Array.isArray(myReceipts)) { myReceipts = []; }
+          myReceipts.unshift(receipt);
+          localStorage.setItem('hashemi_my_receipts', JSON.stringify(myReceipts.slice(0, 100)));
+          localStorage.setItem('hashemi_last_receipt', JSON.stringify(receipt));
+        } catch (e) {}
       } catch (e) { /* never block order */ }
 
 

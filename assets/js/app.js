@@ -269,18 +269,29 @@ document.addEventListener('DOMContentLoaded', function () {
       var cats = (window.StoreState && window.StoreState.get('app_admin_categories', [])) || [];
       if (!Array.isArray(cats)) { cats = []; }
       grid.innerHTML = cats.map(function (c) {
-        var raw = c.image || '';
-        var stored = /^(?:(?:\.\.\/)*backend\/uploads\/|idb:|data:)/i.test(String(raw || ''));
-        var src = stored ? '' : String(raw || '');
-        var ss = stored ? '' : categorySrcset(src);
+        var raw = String(c.image || '');
+        var isData = /^data:/i.test(raw);
+        var isHttp = /^https?:/i.test(raw);
+        var isIdb = /^idb:/i.test(raw);
+        var isUpload = /^(?:(?:\.\.\/)*backend\/uploads\/)/i.test(raw);
+        var src = (isData || isHttp || (!isIdb && !isUpload && raw)) ? raw : '';
+        var ss = (!isData && !isHttp && !isIdb && !isUpload && src) ? categorySrcset(src) : '';
         var link = c.url || ('shop.html?app_cat=' + encodeURIComponent(c.name));
         return '<a href="' + esc(link) + '" class="category-card">' +
           '<img alt="' + esc(c.name) + '" src="' + esc(src) + '"' +
-          (ss ? ' srcset="' + esc(ss) + '" sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, (min-width: 92vw)"' : '') +
-          ' loading="lazy">' +
+          (ss ? ' srcset="' + esc(ss) + '" sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 92vw"' : '') +
+          ' loading="lazy" data-cat-img="' + esc(raw) + '">' +
           '<span class="category-scrim"></span><span class="category-body">' +
           '<i class="fa-solid fa-' + esc(c.icon || 'jar') + '"></i><strong>' + esc(c.name) + '</strong><small>' + esc(c.desc || '') + '</small></span></a>';
       }).join('');
+      Array.prototype.forEach.call(grid.querySelectorAll('img[data-cat-img]'), function (img) {
+        var raw = img.getAttribute('data-cat-img') || '';
+        if (/^idb:/i.test(raw) && window.adminImageResolver) {
+          window.adminImageResolver(raw, function (url) { if (url) { img.src = url; } });
+        } else if (/^(?:(?:\.\.\/)*backend\/uploads\/)/i.test(raw) && window.adminImageResolver) {
+          window.adminImageResolver(raw, function (url) { if (url) { img.src = url; } });
+        }
+      });
       grid.classList.remove('is-loading');
     };
     window.renderCategoryGrid();
@@ -342,7 +353,13 @@ document.addEventListener('DOMContentLoaded', function () {
           var priceEl = card.querySelector('.price-now');
           if (priceEl) { var n = o.price != null ? o.price : 0; priceEl.setAttribute('data-mc-price', n); priceEl.textContent = (window.CurrencySystem && window.CurrencySystem.format) ? String(window.CurrencySystem.format(n)).replace(/\.00\b/, '') : String((Number(n)||0).toFixed(2)+' ج.م'); }
           var img = card.querySelector('.product-media img');
-          if (img) { img.removeAttribute('srcset'); img.setAttribute('src', String(o.image || '') || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); img.alt = o.name || key; }
+          if (img) {
+            var rawImg = String(o.image || '');
+            img.removeAttribute('srcset');
+            img.alt = o.name || key;
+            if (/^idb:/i.test(rawImg) && window.adminImageResolver) { img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; window.adminImageResolver(rawImg, function(url){ if(url) img.src = url; }); }
+            else { img.setAttribute('src', rawImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); }
+          }
           var box = card.querySelector('.product-badges');
           if (box) {
             box.innerHTML = '';
@@ -444,10 +461,11 @@ document.addEventListener('DOMContentLoaded', function () {
           }
           var img = card.querySelector('.product-media img');
           if (img) {
-            var src = String(o.image || '');
+            var rawImg = String(o.image || '');
             img.removeAttribute('srcset');
-            img.setAttribute('src', src || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
             img.alt = o.name || key;
+            if (/^idb:/i.test(rawImg) && window.adminImageResolver) { img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; window.adminImageResolver(rawImg, function(url){ if(url) img.src = url; }); }
+            else { img.setAttribute('src', rawImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); }
           }
           card.classList.add('is-visible');
           grid.appendChild(card);

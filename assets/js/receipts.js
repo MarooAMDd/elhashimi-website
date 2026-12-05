@@ -355,7 +355,9 @@
     wireTabs();
     function renderAll() { renderList(); autoOpenFromUrl(); }
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
-      window.STORE_READY.then(renderAll, renderAll);
+      var done=false; var once=function(){ if(done) return; done=true; renderAll(); };
+      window.STORE_READY.then(once, once);
+      window.setTimeout(once, 2500);
     } else {
       renderAll();
     }

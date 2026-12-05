@@ -316,39 +316,35 @@
       return url;
     }
 
+        var submitting = false;
     Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (button) {
       button.addEventListener('click', function () {
+        if (submitting) return;
         var channel = button.getAttribute('data-submit-channel') === 'whatsapp' ? 'whatsapp' : 'platform';
         var order = buildOrder(channel);
         if (!order) { return; }
+        submitting = true;
+        Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
         var saved = persistOrder(order);
         saveDraft({ orderRef: order.orderRef, submittedAt: order.createdAt, channel: channel });
-        if (window.writeCart) { window.writeCart([]); }
         var flushed = (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush)
           ? window.StoreBackend.flush() : Promise.resolve();
-        if (window.showToast) { window.showToast('تم حفظ طلبك برقم ' + order.orderRef); }
+        if (window.showToast) { window.showToast('تم استلام الطلب ' + order.orderRef); }
 
-        if (channel === 'whatsapp') {
-          openWhatsapp(order);
-          form.reset();
-          if (mapLink) { mapLink.hidden = true; }
-          if (locationStatus) { locationStatus.textContent = 'تم إرسال الطلب على واتساب. جاري فتح صفحة تتبع الطلب…'; }
-          if (fields.locationUrl) { fields.locationUrl.value = ''; }
-          if (fields.lat) { fields.lat.value = ''; }
-          if (fields.lng) { fields.lng.value = ''; }
-        }
+        if (channel === 'whatsapp') { openWhatsapp(order); }
 
-        // Both channels end on the tracking page. In local test mode the order
-        // itself is appended to the URL so file:// can show it without Realtime Database.
         var target = 'my-orders.html?ref=' + encodeURIComponent(order.orderRef) + '&receipt=' + encodeURIComponent(order.receiptId || '');
         if (window.StoreBackend && window.StoreBackend.handoffUrl) {
           target = window.StoreBackend.handoffUrl(target, order);
         }
-        // Save in background for speed, but give it a short window to complete.
         var done = false;
-        function go(){ if(done) return; done = true; window.location.href = target; }
+        function go(){
+          if(done) return; done = true;
+          if (window.writeCart) { window.writeCart([]); }
+          window.location.href = target;
+        }
         Promise.all([saved, flushed]).catch(function () {}).then(go);
-        setTimeout(go, 1200);
+        setTimeout(go, 1500);
       });
     });
 

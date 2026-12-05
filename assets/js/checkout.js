@@ -16,7 +16,7 @@
   var SETTINGS_KEY = 'app_admin_settings';
   var CART_KEY = 'app_cart';
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootCheckout(){
     var form = document.getElementById('checkoutForm');
     if (!form) { return; }
 
@@ -343,14 +343,15 @@
         if (window.StoreBackend && window.StoreBackend.handoffUrl) {
           target = window.StoreBackend.handoffUrl(target, order);
         }
-        // Do not leave the page before Realtime Database has the order and the cleared
-        // cart, otherwise "طلباتي" can open before the new order is visible.
-        Promise.all([saved, flushed]).catch(function () {}).then(function () {
-          window.location.href = target;
-        });
+        // Save in background for speed, but give it a short window to complete.
+        var done = false;
+        function go(){ if(done) return; done = true; window.location.href = target; }
+        Promise.all([saved, flushed]).catch(function () {}).then(go);
+        setTimeout(go, 1200);
       });
     });
 
     loadDraft();
-  });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootCheckout); else bootCheckout();
 })();

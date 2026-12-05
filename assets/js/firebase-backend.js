@@ -67,7 +67,7 @@
   var CACHE_KEYS = [
     'app_admin_settings', 'app_admin_products', 'app_admin_categories',
     'app_admin_variants', 'app_admin_galleries', 'app_admin_comments',
-    'app_admin_product_fields'
+    'app_admin_product_fields', 'app_cart'
   ];
   // A save is written to localStorage before Firebase confirms it. If the next
   // page loads during that round-trip, the older server snapshot must not

@@ -1,5 +1,6 @@
 // Cart page: render stored items, quantities and totals.
-document.addEventListener('DOMContentLoaded', function () {
+(function(){
+  function boot(){
     var listEl = document.getElementById('cartList');
     if (!listEl) { return; }
 
@@ -131,20 +132,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Wait for the first Firebase snapshot before deciding the cart is empty.
-    // Otherwise checkout.html hides the form on first paint and users can't
-    // enter their details even though the cart exists in the session.
-    var renderedOnce = false;
-    function safeRender() { renderedOnce = true; render(); }
+    // Render immediately (local cache / current memory). Never block checkout form.
+    function safeRender() { render(); }
+    safeRender();
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
-      window.STORE_READY.then(safeRender, safeRender);
-    } else {
-      safeRender();
+      window.STORE_READY.then(function(){ render(); }, function(){ render(); });
     }
-
-    // Realtime Database snapshots can arrive after this first paint. Without a
-    // listener, checkout.html keeps cartSummary hidden and the customer-details
-    // form (name/phone/address + both send buttons) never appears.
+    // Realtime updates
     window.addEventListener('storage', function (event) {
       if (!event || event.key === 'app_cart' || event.key === null) { render(); }
     });
@@ -152,4 +146,6 @@ document.addEventListener('DOMContentLoaded', function () {
       window.StoreBackend.realtimeSubscribe(function () { render(); });
     }
     document.addEventListener('admin:applied', function () { render(); });
-});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

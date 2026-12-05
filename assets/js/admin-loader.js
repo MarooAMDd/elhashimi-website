@@ -52,6 +52,13 @@
 
   function boot() {
     bindLinks();
+    var forceOpen = false;
+    try {
+      var p = new URLSearchParams(location.search);
+      forceOpen = (p.get('admin') === '1' || p.get('admin') === 'true' || location.hash === '#admin');
+    } catch (e) {}
+    if (forceOpen) { openAdmin(); return; }
+
     var path = (location.pathname || '').toLowerCase();
     var skip = /(^|\/)(checkout|cart|my-orders)\.html$/.test(path);
     if (skip) return;

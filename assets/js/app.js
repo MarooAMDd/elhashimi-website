@@ -330,14 +330,17 @@ document.addEventListener('DOMContentLoaded', function () {
         var keys = [];
         Object.keys(overrides).forEach(function (key) {
           var o = overrides[key];
-          if (o && o._created === true) { keys.push(key); }
+          if (o && typeof o === 'object' && ((o._created === true) || o.name || o.price != null || o.category)) { keys.push(key); }
         });
         Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-custom-product="1"]'), function (card) {
           if (keys.indexOf(card.getAttribute('data-key')) === -1 && card.parentNode) { card.parentNode.removeChild(card); }
         });
         Object.keys(overrides).forEach(function (key) {
           var o = overrides[key];
-          if (!o || o._created !== true) { return; }
+          if (!o || typeof o !== 'object') { return; }
+          // Render any saved product record (created or edited) so nothing is hidden.
+          var isProduct = (o._created === true) || o.name || o.price != null || o.category;
+          if (!isProduct) { return; }
           var exists = false;
           Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (card) {
             if (card.getAttribute('data-key') === key) { exists = true; }
@@ -397,9 +400,10 @@ document.addEventListener('DOMContentLoaded', function () {
       panels.forEach(function (panel) {
         Array.prototype.forEach.call(panel.querySelectorAll('.product-card[data-key]'), function (card) {
           var key = card.getAttribute('data-key');
-          if (!key || key === '__template__') { return; }
-          if (!templates[key]) { templates[key] = card; }
+          if (!key) { return; }
           if (!fallback) { fallback = card; }
+          if (key === '__template__') { return; }
+          if (!templates[key]) { templates[key] = card; }
         });
       });
       if (!fallback) { return; }
@@ -413,7 +417,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         Object.keys(overrides).forEach(function (key) {
           var o = overrides[key];
-          if (!o || o._created !== true) { return; }
+          if (!o || typeof o !== 'object') { return; }
+          var isProduct = (o._created === true) || o.name || o.price != null || o.category;
+          if (!isProduct) { return; }
           if (o.hidden) { return; }
           var flags = {
             best: o.best == null ? false : storeFlagOn(o.best),

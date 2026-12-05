@@ -1,10 +1,10 @@
-/* Admin panel loader (simple). Public content renders independently in app.js. */
+/* Admin panel loader. */
 (function () {
   'use strict';
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261205d';
+  var SRC = 'assets/js/admin.js?v=20261205f';
   var loaded = false;
   var loading = null;
 
@@ -32,11 +32,7 @@
         if (typeof window.__openAdminPanel === 'function') { window.__openAdminPanel(); clearInterval(t); return; }
         var panel = document.querySelector('.ad-panel');
         var fab = document.querySelector('.ad-fab');
-        if (panel || fab) {
-          if (fab) { fab.click(); }
-          clearInterval(t);
-          return;
-        }
+        if (panel || fab) { if (fab) { fab.click(); } clearInterval(t); return; }
         if (tries > 40) { clearInterval(t); }
       }, 100);
     }).catch(function () {
@@ -45,19 +41,6 @@
   }
 
   window.openAdminPanel = openAdmin;
-
-  function shouldAutoOpen() {
-    try {
-      var p = new URLSearchParams(location.search);
-      if (p.get('admin') === '1' || p.get('admin') === 'true') return true;
-      if (location.hash === '#admin') return true;
-      if (sessionStorage.getItem('app_admin_auth') === '1') return true;
-      // Product detail pages need full data application.
-      if (document.getElementById('productDetail')) return true;
-      if (p.get('product') || p.get('app_product')) return true;
-    } catch (e) {}
-    return false;
-  }
 
   function bindLinks() {
     document.querySelectorAll('[data-admin-open]').forEach(function (el) {
@@ -69,7 +52,8 @@
 
   function boot() {
     bindLinks();
-    if (shouldAutoOpen()) { load(); }
+    // Load admin.js on all pages so products/categories/settings always render.
+    load();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

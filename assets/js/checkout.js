@@ -234,6 +234,13 @@
       if (!Array.isArray(refs)) { refs = []; }
       refs = [order.orderRef].concat(refs.filter(function (ref) { return String(ref) !== order.orderRef; }));
       write(MY_ORDERS_KEY, refs.slice(0, 100));
+      // Local copy for instant tracking page display.
+      try {
+        var localOrders = JSON.parse(sessionStorage.getItem('app_my_orders_local') || '[]');
+        if (!Array.isArray(localOrders)) { localOrders = []; }
+        localOrders = [order].concat(localOrders.filter(function (o) { return String(o.orderRef || o.id) !== String(order.orderRef); }));
+        sessionStorage.setItem('app_my_orders_local', JSON.stringify(localOrders.slice(0, 30)));
+      } catch (e) {}
       // Save receipt (for customer receipts tab + admin)
       try {
         var receipt = {

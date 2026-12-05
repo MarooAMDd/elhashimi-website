@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>لوحة الإدارة | الهاشمي</title>
+  <link rel="stylesheet" href="assets/css/theme.css?v=20261202h">
+  <link rel="stylesheet" href="assets/css/main.css?v=20261202h">
+  <link rel="stylesheet" href="assets/css/components.css?v=20261202h">
+  <link rel="stylesheet" href="assets/css/layout.css?v=20261202h">
+  <link rel="stylesheet" href="assets/css/admin.css?v=20261205e">
+  <link rel="stylesheet" href="assets/css/storefront.css?v=20261202h">
+  <script src="assets/js/config.js?v=20261202h" defer></script>
+  <script defer src="assets/vendor/firebase/firebase-app-compat.js"></script>
+  <script defer src="assets/vendor/firebase/firebase-database-compat.js"></script>
+  <script src="assets/js/firebase-config.js?v=20261202h" defer></script>
+  <script src="assets/js/firebase-backend.js?v=20261206d" defer></script>
+  <script src="assets/js/runtime.js?v=20261202h" defer></script>
+  <script src="assets/js/admin.js?v=20261206f" defer></script>
+</head>
+<body style="background:#f6f1e8;font-family:Tajawal,Arial,sans-serif">
+  <div style="max-width:700px;margin:40px auto;padding:24px;text-align:center">
+    <h1 style="margin:0 0 10px;color:#4a2f14">لوحة إدارة الهاشمي</h1>
+    <p style="color:#6b5a45">جاري فتح لوحة الإدارة...</p>
+    <p><a href="index.html" style="color:#6b4a1f">العودة للموقع</a></p>
+  </div>
+  <script>
+    window.addEventListener('load', function(){
+      function open(){
+        var fab = document.querySelector('.ad-fab');
+        if (fab) { fab.click(); return true; }
+        if (window.openAdminPanel) { window.openAdminPanel(); return true; }
+        if (window.__openAdminPanel) { window.__openAdminPanel(); return true; }
+        return false;
+      }
+      var tries=0;
+      var t=setInterval(function(){ tries++; if(open() || tries>50){ clearInterval(t); } }, 150);
+    });
+  </script>
+</body>
+</html>

@@ -246,7 +246,7 @@
         </div>
         <div class="footer-col">
             <h3 class="footer-title">الدعم الفني</h3>
-            <a href="tel:+201221327070">01221327070</a><button type="button" data-admin-open class="footer-admin-icon" aria-label="لوحة الإدارة" style="background:none;border:0;color:inherit;cursor:pointer;padding:0;margin-inline-start:8px;font:inherit" onclick="if(window.openAdminPanel){window.openAdminPanel();return false;}"><i class="fa-solid fa-screwdriver-wrench"></i></button>
+            <a href="tel:+201221327070">01221327070</a><button type="button" id="footerAdminBtn" data-admin-open aria-label="لوحة الإدارة" style="background:none;border:0;color:inherit;cursor:pointer;padding:0 0 0 8px;font:inherit;vertical-align:middle" onclick="(function(){if(window.openAdminPanel){window.openAdminPanel();return;} if(window.loadAdminPanel){window.loadAdminPanel().then(function(){if(window.openAdminPanel)window.openAdminPanel(); else if(window.__openAdminPanel)window.__openAdminPanel();});} return false;})();return false;"><i class="fa-solid fa-screwdriver-wrench"></i></button>
             <span class="footer-note">للإبلاغ عن الأعطال والمشكلات التقنية فقط.</span>
         </div>
     </div>

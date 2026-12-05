@@ -193,19 +193,23 @@
             <a class="myorders-tab is-active" href="#myOrdersList" data-myorders-tab="orders"><i class="fa-solid fa-box"></i> طلباتي</a>
             <a class="myorders-tab" href="#receiptsBlock" data-myorders-tab="receipts"><i class="fa-solid fa-receipt"></i> البوليصات</a>
         </div>
+        <div id="ordersTabPanel">
         <div class="track-result" id="trackResult"></div>
-
-        <h2 class="track-title">طلباتي على هذا الجهاز</h2>
+        <h2 class="track-title">طلباتي</h2>
         <div class="orders-list" id="myOrdersList"></div>
+        <div class="empty-state" id="myOrdersEmpty" hidden><i class="fa-solid fa-box-open"></i><h3>لا توجد طلبات محفوظة بعد</h3><p>عند إتمام طلبك سيظهر هنا تلقائيا في هذه الصفحة.</p><a href="shop.html" class="btn btn-honey">اذهب للمتجر</a></div>
+        </div>
+
+        <div id="receiptsTabPanel" hidden>
         <div class="receipts-block" id="receiptsBlock">
             <div class="receipts-block-head">
                 <h2 class="track-title" style="margin:0">البوليصات</h2>
-                <p class="page-sub" style="margin:.35rem 0 0">كل بوليصات هذا الحساب محفوظة هنا ويمكنك طباعتها أو حفظها كصورة.</p>
+                <p class="page-sub" style="margin:.35rem 0 0">كل بوليصة مرتبطة بطلبك تظهر هنا ويمكن طباعتها أو تحميلها.</p>
             </div>
             <div class="orders-list receipts-list" id="receiptsList"></div>
-            <div class="empty-state" id="receiptsEmpty" hidden><i class="fa-solid fa-file-invoice"></i><h3>لا توجد بوليصات بعد</h3><p>بعد إتمام أول طلب ستظهر البوليصة هنا تلقائيًا.</p></div>
+            <div class="empty-state" id="receiptsEmpty" hidden><i class="fa-solid fa-file-invoice"></i><h3>لا توجد بوليصات بعد</h3><p>عند تأكيد أي طلب ستظهر البوليصة هنا تلقائيًا.</p></div>
         </div>
-        <div class="empty-state" id="myOrdersEmpty" hidden><i class="fa-solid fa-box-open"></i><h3>لا توجد طلبات محفوظة هنا</h3><p>استخدم رقم الطلب ووسيلة التواصل بالأعلى، أو تصفّح المتجر لبدء طلب جديد.</p><a href="shop.html" class="btn btn-honey">تصفّح المتجر</a></div>
+        </div>
     </div>
 </section>
 
@@ -216,6 +220,21 @@
         <form class="chat-form" id="customerChatForm"><input type="hidden" name="recaptchaToken" value=""><input id="customerChatInput" class="field" type="text" maxlength="1200" placeholder="اكتب رسالتك لخدمة العملاء..." required><button type="submit" class="btn btn-honey">إرسال</button></form>
     </div>
 </div>    </main>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  var tabs=[].slice.call(document.querySelectorAll("[data-myorders-tab]"));
+  var ordersPanel=document.getElementById("ordersTabPanel");
+  var receiptsPanel=document.getElementById("receiptsTabPanel");
+  function show(which){
+    tabs.forEach(function(t){ t.classList.toggle("is-active", t.getAttribute("data-myorders-tab")===which); });
+    if(ordersPanel) ordersPanel.hidden = (which!=="orders");
+    if(receiptsPanel) receiptsPanel.hidden = (which!=="receipts");
+  }
+  tabs.forEach(function(t){ t.addEventListener("click", function(e){ e.preventDefault(); show(t.getAttribute("data-myorders-tab")); if(history.replaceState) history.replaceState(null,"",t.getAttribute("href")); }); });
+  var hash=(location.hash||"").toLowerCase();
+  if(hash.indexOf("receipt")!==-1) show("receipts"); else show("orders");
+});
+</script>
 <div class="receipt-modal" id="receiptModal" hidden aria-hidden="true">
   <div class="receipt-modal-backdrop" id="receiptModalBackdrop"></div>
   <div class="receipt-modal-card" role="dialog" aria-modal="true" aria-label="البوليصة">

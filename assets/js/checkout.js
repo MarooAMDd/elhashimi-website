@@ -240,6 +240,7 @@
         if (!Array.isArray(localOrders)) { localOrders = []; }
         localOrders = [order].concat(localOrders.filter(function (o) { return String(o.orderRef || o.id) !== String(order.orderRef); }));
         sessionStorage.setItem('app_my_orders_local', JSON.stringify(localOrders.slice(0, 30)));
+        localStorage.setItem('app_my_orders_local', JSON.stringify(localOrders.slice(0, 30)));
       } catch (e) {}
       // Save receipt (for customer receipts tab + admin)
       try {

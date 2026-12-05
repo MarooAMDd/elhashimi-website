@@ -148,8 +148,14 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!Array.isArray(keys)) { keys = []; }
             keys = keys.filter(function (key) { return key !== record.key; });
             writeLocal('app_my_orders', keys);
-            node.remove();
-            if (!listEl.children.length) { emptyEl.hidden = false; }
+            try {
+              var hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden')||'[]');
+              if (!Array.isArray(hidden)) hidden = [];
+              if (hidden.indexOf(String(record.key)) === -1) hidden.push(String(record.key));
+              localStorage.setItem('app_my_orders_hidden', JSON.stringify(hidden.slice(-200)));
+            } catch(e) {}
+            records = (records || []).filter(function(r){ return String(r.key) !== String(record.key); });
+            render();
         });
         actions.appendChild(chat); actions.appendChild(whatsapp);
         var _statusCode = String(data.statusCode || '').toUpperCase();

@@ -285,6 +285,11 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     window.renderCategoryGrid();
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderCategoryGrid(); } catch (e) {} }).catch(function () {}); }
+    // Realtime: when admin data is saved in Firebase, repaint the homepage
+    // categories automatically for every open visitor without manual action.
+    if (window.StoreBackend && typeof window.StoreBackend.realtimeSubscribe === 'function') {
+      window.StoreBackend.realtimeSubscribe(function () { try { window.renderCategoryGrid(); } catch (e) {} });
+    }
 
     /* ---------- Toast ---------- */
     var toastHost = document.getElementById('toastHost');

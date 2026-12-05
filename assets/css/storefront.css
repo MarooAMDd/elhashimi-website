@@ -182,3 +182,8 @@ a[href]{text-underline-offset:3px}
   .receipt-modal-backdrop,.receipt-modal-actions{display:none!important}
   .receipt-modal-card{box-shadow:none;border:0;max-height:none;overflow:visible;padding:0}
 }
+
+/* my orders tabs */
+.myorders-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.myorders-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--border-color,#e7dcc8);background:#fff;color:var(--text-color,#38271f);font-weight:700;text-decoration:none}
+.myorders-tab.is-active,.myorders-tab:hover{background:#faf3e8;border-color:#d8b06a;color:#7a4a1f}

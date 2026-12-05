@@ -283,8 +283,31 @@
     } catch (e) {}
   }
 
+  function wireTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-myorders-tab]'));
+    if (!tabs.length) return;
+    function activate(which) {
+      tabs.forEach(function (t) { t.classList.toggle('is-active', t.getAttribute('data-myorders-tab') === which); });
+    }
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () {
+        var which = t.getAttribute('data-myorders-tab');
+        activate(which);
+        if (which === 'receipts') {
+          var block = document.getElementById('receiptsBlock');
+          if (block) block.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
+    if (location.hash === '#receiptsBlock' || new URLSearchParams(location.search).get('tab') === 'receipts') {
+      activate('receipts');
+      setTimeout(function(){ var b=document.getElementById('receiptsBlock'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'}); }, 250);
+    }
+  }
+
   function boot() {
     wireModal();
+    wireTabs();
     renderList();
     autoOpenFromUrl();
     document.addEventListener('admin:applied', function(){ renderList(); autoOpenFromUrl(); });

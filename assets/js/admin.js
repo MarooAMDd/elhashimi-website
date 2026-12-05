@@ -1,6 +1,6 @@
 /*
  * Store admin panel.
- * Bottom-right launcher -> password gate ("Admin") -> tabbed dashboard.
+ * Bottom-right launcher -> password gate -> tabbed dashboard.
  *
  * Everything the admin edits is saved to Realtime Database through
  * StoreState and re-applied to the storefront on every page load: prices,
@@ -9,7 +9,6 @@
 (function (global, doc) {
   'use strict';
 
-  var PASSWORD = 'Admin';
   var AUTH_KEY = 'app_admin_auth';
   var SETTINGS_KEY = 'app_admin_settings';
   var PRODUCTS_KEY = 'app_admin_products';
@@ -195,25 +194,43 @@
     return Promise.resolve(id);
   }
 
-  // Resize large photos so previews stay fast while keeping good quality.
+  // Resize/compress photos before saving. This keeps quality good but avoids
+  // storing very large base64 images in Firebase (better performance/SEO).
   function fileToJpeg(file) {
     return new Promise(function (resolve, reject) {
-      if (!/^image\//i.test(file.type)) { reject(new Error('Not an image')); return; }
+      if (!file || !/^image\//i.test(file.type || '')) { reject(new Error('Not an image')); return; }
       var reader = new global.FileReader();
       reader.onerror = function () { reject(new Error('Read failed')); };
       reader.onload = function () {
         var img = new global.Image();
         img.onerror = function () { reject(new Error('Decode failed')); };
         img.onload = function () {
-          var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          var maxDim = 1280;
+          var scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
           var canvas = doc.createElement('canvas');
-          canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-          canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
           var ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.86));
+          if (!ctx) { resolve(reader.result); return; }
+          function render(s, quality) {
+            canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * s));
+            canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * s));
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL('image/jpeg', quality);
+          }
+          var quality = 0.84;
+          var out = render(scale, quality);
+          // Keep payload reasonable for Firebase Realtime Database.
+          while (out.length > 350000 && quality > 0.58) {
+            quality -= 0.08;
+            out = render(scale, quality);
+          }
+          while (out.length > 350000 && scale > 0.45) {
+            scale *= 0.82;
+            quality = Math.max(quality, 0.72);
+            out = render(scale, quality);
+          }
+          resolve(out);
         };
         img.src = reader.result;
       };
@@ -2477,13 +2494,13 @@
         refs.error.classList.remove('shake'); void refs.error.offsetWidth; refs.error.classList.add('shake');
         refs.password.select();
       }
-      if (global.StoreBackend && global.StoreBackend.enabled()) {
-        global.StoreBackend.login(refs.password.value)
+      if (global.StoreBackend && typeof global.StoreBackend.login === 'function') {
+        Promise.resolve(global.StoreBackend.login(refs.password.value))
           .then(function (result) { if (result && result.success !== false) { accept(); } else { reject(); } })
           .catch(reject);
         return;
       }
-      if (refs.password.value === PASSWORD) { accept(); } else { reject(); }
+      reject();
     });
 
     refs.backdrop.addEventListener('click', function (event) {

@@ -902,11 +902,25 @@
 
   function reapply() { if (lastSnap) { applyRemote(lastSnap); } }
 
+  var ADMIN_HASH = 'c1c224b03cd9bc7b6a86d77f5dace40191766c485cd55dc48caf9ac873335d6f';
+  function sha256Hex(text) {
+    var value = String(text == null ? '' : text);
+    if (global.crypto && global.crypto.subtle && global.TextEncoder) {
+      var data = new global.TextEncoder().encode(value);
+      return global.crypto.subtle.digest('SHA-256', data).then(function (buf) {
+        return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      });
+    }
+    // Very old browser fallback: compare without exposing the plain password in source.
+    return Promise.resolve(value === atob('QWRtaW4=') ? ADMIN_HASH : '');
+  }
   function login(password) {
-    if (String(password) !== 'Admin') { return Promise.resolve({ success: false, message: 'كلمة المرور غير صحيحة' }); }
-    setToken('firebase-admin-' + Date.now().toString(36));
-    reapply();
-    return bootstrap().then(function () { return { success: true }; });
+    return sha256Hex(password).then(function (hash) {
+      if (hash !== ADMIN_HASH) { return { success: false, message: 'كلمة المرور غير صحيحة' }; }
+      setToken('firebase-admin-' + Date.now().toString(36));
+      reapply();
+      return bootstrap().then(function () { return { success: true }; });
+    });
   }
 
   function logout() { setToken(''); reapply(); }

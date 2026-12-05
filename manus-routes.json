@@ -1,92 +1,16 @@
-{
+﻿{
   "routes": [
-    {
-      "path": "/",
-      "title": "الرئيسية"
-    },
-    {
-      "path": "/index.html",
-      "title": "الرئيسية"
-    },
-    {
-      "path": "/shop.html",
-      "title": "المتجر"
-    },
-    {
-      "path": "/cart.html",
-      "title": "سلة التسوق"
-    },
-    {
-      "path": "/checkout.html",
-      "title": "إتمام الطلب"
-    },
-    {
-      "path": "/my-orders.html",
-      "title": "طلباتي"
-    },
-    {
-      "path": "/favorites.html",
-      "title": "المفضلة"
-    },
-    {
-      "path": "/about.html",
-      "title": "قصتنا"
-    },
-    {
-      "path": "/contact.html",
-      "title": "تواصل معنا"
-    },
-    {
-      "path": "/privacy.html",
-      "title": "الخصوصية"
-    },
-    {
-      "path": "/herbal-honey.html",
-      "title": "عسل الأعشاب"
-    },
-    {
-      "path": "/thyme-honey.html",
-      "title": "عسل الزعتر"
-    },
-    {
-      "path": "/banana-honey.html",
-      "title": "عسل الموز"
-    },
-    {
-      "path": "/nuts-honey.html",
-      "title": "عسل بالمكسرات"
-    },
-    {
-      "path": "/marjoram-honey.html",
-      "title": "عسل بردقوش"
-    },
-    {
-      "path": "/black-seed-honey.html",
-      "title": "عسل حبة البركة"
-    },
-    {
-      "path": "/egyptian-sidr-honey.html",
-      "title": "عسل سدر مصري"
-    },
-    {
-      "path": "/glass-wax-honey.html",
-      "title": "عسل شمع زجاج"
-    },
-    {
-      "path": "/kashmiri-honey.html",
-      "title": "عسل كشميري"
-    },
-    {
-      "path": "/murr-honey.html",
-      "title": "عسل مر حنون"
-    },
-    {
-      "path": "/citrus-honey.html",
-      "title": "عسل موالح"
-    },
-    {
-      "path": "/clover-honey.html",
-      "title": "عسل نوارة البرسيم"
-    }
+    { "path": "/", "title": "الرئيسية" },
+    { "path": "/index.html", "title": "الرئيسية" },
+    { "path": "/shop.html", "title": "المتجر" },
+    { "path": "/product.html", "title": "صفحة المنتج" },
+    { "path": "/cart.html", "title": "سلة التسوق" },
+    { "path": "/checkout.html", "title": "إتمام الطلب" },
+    { "path": "/my-orders.html", "title": "طلباتي" },
+    { "path": "/favorites.html", "title": "المفضلة" },
+    { "path": "/about.html", "title": "قصتنا" },
+    { "path": "/contact.html", "title": "تواصل معنا" },
+    { "path": "/privacy.html", "title": "سياسة الخصوصية" },
+    { "path": "/404.html", "title": "الصفحة غير موجودة" }
   ]
 }

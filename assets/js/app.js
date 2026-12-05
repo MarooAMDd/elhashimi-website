@@ -256,6 +256,36 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.reveal:not(.is-visible)').forEach(function (el) { revealNow(el); });
     }, 1500);
 
+    /* ---------- Homepage category cards (store data, not static fallback) ---------- */
+    function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function categorySrcset(src) {
+      var m = /^(.*)-(\d+)\.(avif|webp|jpg|jpeg|png)$/.exec(String(src || ''));
+      if (!m || m[2] !== '800') { return ''; }
+      return [100, 400, 800, 1200, 1600, 2000].map(function (w) { return String(m[1]) + '-' + w + '.' + m[3] + ' ' + w + 'w'; }).join(', ');
+    }
+    window.renderCategoryGrid = function () {
+      var grid = document.querySelector('#categories .category-grid');
+      if (!grid) { return; }
+      var cats = (window.StoreState && window.StoreState.get('app_admin_categories', [])) || [];
+      if (!Array.isArray(cats)) { cats = []; }
+      grid.innerHTML = cats.map(function (c) {
+        var raw = c.image || '';
+        var stored = /^(?:(?:\.\.\/)*backend\/uploads\/|idb:|data:)/i.test(String(raw || ''));
+        var src = stored ? '' : String(raw || '');
+        var ss = stored ? '' : categorySrcset(src);
+        var link = c.url || ('shop.html?app_cat=' + encodeURIComponent(c.name));
+        return '<a href="' + esc(link) + '" class="category-card">' +
+          '<img alt="' + esc(c.name) + '" src="' + esc(src) + '"' +
+          (ss ? ' srcset="' + esc(ss) + '" sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, (min-width: 92vw)"' : '') +
+          ' loading="lazy">' +
+          '<span class="category-scrim"></span><span class="category-body">' +
+          '<i class="fa-solid fa-' + esc(c.icon || 'jar') + '"></i><strong>' + esc(c.name) + '</strong><small>' + esc(c.desc || '') + '</small></span></a>';
+      }).join('');
+      grid.classList.remove('is-loading');
+    };
+    window.renderCategoryGrid();
+    if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderCategoryGrid(); } catch (e) {} }).catch(function () {}); }
+
     /* ---------- Toast ---------- */
     var toastHost = document.getElementById('toastHost');
     window.showToast = function (msg, type) {
@@ -617,6 +647,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (window.CurrencySystem && typeof window.CurrencySystem.refreshPrices === 'function') {
             window.CurrencySystem.refreshPrices();
         }
+        if (typeof window.renderCategoryGrid === 'function') { window.renderCategoryGrid(); }
         // The admin panel can restore a hidden product; re-check the favourite
         // list so restored cards do not appear here unless they are actually
         // in the customer's favourites.

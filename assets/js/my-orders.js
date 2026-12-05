@@ -146,6 +146,7 @@ document.addEventListener('DOMContentLoaded', function () {
         hide.addEventListener('click', function () {
             var keys = readLocal('app_my_orders', []);
             if (!Array.isArray(keys)) { keys = []; }
+        keys = Array.from(new Set(keys.map(String)));
             keys = keys.filter(function (key) { return key !== record.key; });
             writeLocal('app_my_orders', keys);
             try {

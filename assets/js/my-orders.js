@@ -152,7 +152,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!listEl.children.length) { emptyEl.hidden = false; }
         });
         actions.appendChild(chat); actions.appendChild(whatsapp);
-        if (data.status !== 'CANCELLED' && data.status !== 'DELIVERED') {
+        var _statusCode = String(data.statusCode || '').toUpperCase();
+        var _statusText = String(data.status || '');
+        var _canCancel = (!_statusCode || _statusCode === 'NEW' || _statusCode === 'OPENED' || _statusText === 'جديد' || _statusText === 'تم الاستلام');
+        var _blocked = /OUT_FOR_DELIVERY|APPROVED|DELIVERED|CANCELLED|REJECTED|SHIPPING|مع المندوب|تم التسليم|ملغي|مرفوض|خرج/.test(_statusCode + ' ' + _statusText);
+        if (_canCancel && !_blocked) {
             var cancel = document.createElement('button');
             cancel.type = 'button'; cancel.className = 'btn btn-outline btn-sm';
             cancel.innerHTML = '<i class="fa-solid fa-xmark"></i> إلغاء الطلب';

@@ -281,7 +281,15 @@
       if (!receipt) {
         try { receipt = JSON.parse(localStorage.getItem('hashemi_last_receipt') || 'null'); } catch (e) { receipt = null; }
       }
-      if (receipt) { didAutoOpen = true; openModal(receipt); }
+      if (receipt) {
+        didAutoOpen = true;
+        openModal(receipt);
+        try {
+          var url = new URL(location.href);
+          url.searchParams.delete('receipt');
+          history.replaceState({}, '', url.pathname + (url.search ? url.search : '') + url.hash);
+        } catch (e) {}
+      }
     } catch (e) {}
   }
 

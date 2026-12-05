@@ -144,10 +144,19 @@ document.addEventListener('DOMContentLoaded', function () {
     window.CART_KEY = CART_KEY;
 
     window.readCart = function () {
-        return (window.StoreState && window.StoreState.get(CART_KEY, [])) || [];
+        var cart = (window.StoreState && window.StoreState.get(CART_KEY, [])) || [];
+        if (!Array.isArray(cart) || cart.length === 0) {
+            try {
+                var local = JSON.parse(sessionStorage.getItem('app_cart_checkout_mirror') || '[]');
+                if (Array.isArray(local) && local.length) { cart = local; }
+            } catch (e) {}
+        }
+        return Array.isArray(cart) ? cart : [];
     };
     window.writeCart = function (list) {
-        if (window.StoreState) { window.StoreState.set(CART_KEY, list); }
+        var safe = Array.isArray(list) ? list : [];
+        if (window.StoreState) { window.StoreState.set(CART_KEY, safe); }
+        try { sessionStorage.setItem('app_cart_checkout_mirror', JSON.stringify(safe)); } catch (e) {}
         window.updateCartBadge();
     };
     window.cartCount = function () {

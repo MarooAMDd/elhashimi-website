@@ -187,6 +187,7 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.classList.add('is-active');
         selected = {
             uid: btn.getAttribute('data-uid') || productKey,
+            key: productKey,
             name: btn.getAttribute('data-name') || productName,
             price: Number(btn.getAttribute('data-price')) || 0,
             oldPrice: Number(btn.getAttribute('data-old-price')) || 0,
@@ -227,6 +228,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (basePrice > 0) {
                 selected = {
                     uid: root.getAttribute('data-product-uid') || productKey,
+                    key: productKey,
                     name: productName,
                     price: basePrice,
                     oldPrice: 0,

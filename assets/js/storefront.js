@@ -35,7 +35,10 @@
 
   function productImage(ref, img) {
     ref = resolve(ref);
-    if (!ref) { img.removeAttribute('src'); return; }
+    // Empty refs and the 1x1 placeholder must never be painted as the final
+    // image; callers pass resolveItemImage(item) so basket rows fall back to
+    // the product photo when a package has none of its own.
+    if (!ref || ref === 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') { img.removeAttribute('src'); return; }
     if (isCustom(ref)) {
       img.removeAttribute('srcset');
       img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
@@ -183,7 +186,7 @@
           '</div></div>';
         row.querySelector('.cd-name').textContent = item.name || 'منتج';
         row.querySelector('.cd-unit').textContent = money(item.price) + ' للوحدة';
-        productImage(item.image, row.querySelector('.cd-media img'));
+        productImage(global.resolveItemImage ? global.resolveItemImage(item) : item.image, row.querySelector('.cd-media img'));
         row.querySelector('.cd-minus').addEventListener('click', function () { changeQty(index, -1); });
         row.querySelector('.cd-plus').addEventListener('click', function () { changeQty(index, 1); });
         row.querySelector('.cd-remove').addEventListener('click', function () { remove(index); });

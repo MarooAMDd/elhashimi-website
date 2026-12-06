@@ -185,15 +185,21 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addToCart = function (item, qty) {
         var add = Math.max(1, Math.round(Number(qty) || 1));
         var list = window.readCart();
+        // Packages often have no photo of their own (image:''). Never store a
+        // blank image in the basket: resolve the product photo instead.
+        var resolvedImage = window.resolveItemImage ? window.resolveItemImage(item) : String(item.image || '');
         var found = null;
         for (var i = 0; i < list.length; i++) { if (list[i].uid === item.uid) { found = list[i]; break; } }
         if (found) {
             found.qty = Math.min(99, (Number(found.qty) || 0) + add);
+            if (!found.image && resolvedImage) { found.image = resolvedImage; }
+            if (!found.key && (item.key || item.productKey)) { found.key = item.key || item.productKey; }
         } else {
             list.push({
                 uid: item.uid,
+                key: item.key || item.productKey || '',
                 name: item.name || '',
-                image: String(item.image || '').replace(/^(?:\.\.\/)+/, ''),
+                image: String(resolvedImage || '').replace(/^(?:\.\.\/)+/, ''),
                 size: item.size || '',
                 packaging: item.packaging || '',
                 price: Number(item.price) || 0,
@@ -1071,8 +1077,67 @@ document.addEventListener('DOMContentLoaded', function () {
     var variants = [];
     var ov = vOverrides[key] || {};
     Object.keys(ov).forEach(function(uid){ var row = ov[uid]; if(row) variants.push(Object.assign({uid:uid}, row)); });
+    // Same rule as admin.js variantsForSite(): a product-level photo wins over
+    // the (often empty) package photos, otherwise cart items are saved with
+    // an empty image and every basket view shows a blank thumbnail.
+    if (o.image) {
+      variants.forEach(function (v) { v.image = o.image; });
+    }
     var galleries = (window.StoreState && window.StoreState.get('app_admin_galleries',{})) || {};
     return { product: product, variants: variants, overrides: o, gallery: Array.isArray(galleries[key]) ? galleries[key].slice() : [], galleryOverride: Object.prototype.hasOwnProperty.call(galleries, key) };
+  };
+  // Best available photo for a cart/order item. Items saved before this fix
+  // (and items whose package has no photo of its own) carry image:'' — fall
+  // back to the product photo by key, by variant uid, then by product name.
+  window.resolveItemImage = function (item) {
+    function usable(v) {
+      var s = String(v == null ? '' : v);
+      if (!s || s === 'data:image/gif;base64,R0lGODlhAQABAAAAACw=') { return ''; }
+      if (/^idb:/i.test(s)) { return ''; }
+      return s;
+    }
+    if (!item) { return ''; }
+    if (typeof item === 'string') { return usable(item); }
+    var direct = usable(item.image);
+    if (direct) { return direct; }
+    var products = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
+    var variantsMap = (window.StoreState && window.StoreState.get('app_admin_variants', {})) || {};
+    function productImageFor(key) {
+      var p = products[key];
+      return p ? usable(p.image) : '';
+    }
+    var key = String(item.key || item.productKey || '');
+    if (key) {
+      var byKey = productImageFor(key);
+      if (byKey) { return byKey; }
+    }
+    var uid = String(item.uid || '');
+    if (uid) {
+      var foundKey = '';
+      Object.keys(variantsMap).forEach(function (k) {
+        if (!foundKey && variantsMap[k] && variantsMap[k][uid]) { foundKey = k; }
+      });
+      if (foundKey) {
+        var variantImage = usable(variantsMap[foundKey][uid].image);
+        if (variantImage) { return variantImage; }
+        var byUid = productImageFor(foundKey);
+        if (byUid) { return byUid; }
+      }
+    }
+    var name = String(item.name || '');
+    if (name) {
+      var bestKey = '';
+      var bestLen = 0;
+      Object.keys(products).forEach(function (k) {
+        var p = products[k];
+        if (!p || !p.name || !usable(p.image)) { return; }
+        if (name.indexOf(String(p.name)) === 0 && String(p.name).length > bestLen) {
+          bestKey = k; bestLen = String(p.name).length;
+        }
+      });
+      if (bestKey) { return productImageFor(bestKey); }
+    }
+    return '';
   };
   if (!window.adminApplyCustomDetail) window.adminApplyCustomDetail = function(root, product){
     if(!root || !product) return;

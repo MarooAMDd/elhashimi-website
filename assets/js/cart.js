@@ -43,10 +43,11 @@
             img.alt = it.name || 'منتج';
             img.loading = 'lazy';
             // Uploaded admin images are stored as idb:/data: references.
-            if (it.image && window.adminImageResolver) {
-                window.adminImageResolver(it.image, function (url) { if (url) { img.src = url; } });
+            var cartImage = window.resolveItemImage ? window.resolveItemImage(it) : (it.image || '');
+            if (cartImage && window.adminImageResolver) {
+                window.adminImageResolver(cartImage, function (url) { if (url) { img.src = url; } });
             } else {
-                img.src = it.image || '';
+                img.src = cartImage || '';
             }
             media.appendChild(img);
 

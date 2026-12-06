@@ -254,7 +254,7 @@
           phone: order.phone || '',
           address: order.address || '',
           note: order.note || '',
-          items: (order.items || []).map(function (it) { return { name: it.name || '', qty: it.qty || 1, price: it.price || 0, image: it.image || '', variant: it.variant || it.size || '' }; }),
+          items: (order.items || []).map(function (it) { return { name: it.name || '', qty: it.qty || 1, price: it.price || 0, image: (window.resolveItemImage ? window.resolveItemImage(it) : it.image) || '', variant: it.variant || it.size || '' }; }),
           itemsSummary: order.itemsSummary || order.product || '',
           total: order.total || 0,
           paymentMethod: 'الدفع عند الاستلام',

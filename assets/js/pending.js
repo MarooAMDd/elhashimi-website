@@ -6,7 +6,7 @@
   document.documentElement.classList.remove('admin-pending');
   window.__revealAdminPending = function () { document.documentElement.classList.remove('admin-pending'); };
   try {
-    var BUILD = '20261206d';
+    var BUILD = '20261206e';
     var KEY = 'site_build_id';
     var prev = localStorage.getItem(KEY);
     if (prev !== BUILD) {

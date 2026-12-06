@@ -909,7 +909,16 @@
   function bootstrap() {
     if (!enabled()) { return Promise.resolve(null); }
     if (booted) { return Promise.resolve({ state: fullState, orders: fullOrders, archive: fullArchive, version: version }); }
-    return new Promise(function (resolve) { readyResolvers.push(resolve); });
+    return new Promise(function (resolve) {
+      readyResolvers.push(resolve);
+      // Don't block first paint for slow Firebase/network on new visitors.
+      setTimeout(function () {
+        if (booted) return;
+        var payload = { state: fullState, orders: fullOrders, archive: fullArchive, version: version };
+        var pending = readyResolvers.splice(0);
+        pending.forEach(function (r) { try { r(payload); } catch (e) {} });
+      }, 1200);
+    });
   }
 
   function reapply() { if (lastSnap) { applyRemote(lastSnap); } }

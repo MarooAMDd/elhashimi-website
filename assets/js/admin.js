@@ -1718,7 +1718,12 @@
   function renderVisitors() {
     var visitors = read('app_admin_visitors', []);
     if (!Array.isArray(visitors)) { visitors = []; }
-    var registered = visitors.filter(function (v) { return v && (v.registered || v.name || v.phone); });
+    // Dedupe by id (real unique visitors)
+    var byId = {};
+    visitors.forEach(function(v){ if(!v) return; var id = String(v.id||v.visitorId||'').trim(); if(!id) return; var prev = byId[id] || {}; byId[id] = Object.assign({}, prev, v, { id: id, name: v.name || prev.name || '', phone: v.phone || prev.phone || '', registered: !!(v.registered || v.name || v.phone || prev.name || prev.phone) }); });
+    visitors = Object.keys(byId).map(function(k){ return byId[k]; });
+    var registered = visitors.filter(function (v) { return v && (v.name || v.phone); });
+    var named = visitors.filter(function (v) { return v && v.name; });
     var rows = visitors.slice().sort(function(a,b){ return String(b.lastSeen||b.updatedAt||'').localeCompare(String(a.lastSeen||a.updatedAt||'')); }).slice(0,200).map(function (v) {
       return '<tr>' +
         '<td><code>' + esc((v && v.id) || '') + '</code></td>' +
@@ -1733,8 +1738,9 @@
     refs.body.innerHTML = '<div class="ad-pane" data-pane="visitors">' +
       '<div class="ad-head"><div><h2 class="ad-title">الزوار والحسابات</h2><p class="ad-sub">معرّف يُنشأ تلقائيًا عند أول دخول (بصمة جهاز/متصفح + IP عند توفره) لمتابعة عدد الداخلين والمُسجلين.</p></div></div>' +
       '<div class="ad-cards">' +
-        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-users"></i></div><div><strong>' + visitors.length + '</strong><span>إجمالي الزوار</span></div></div>' +
-        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-user-check"></i></div><div><strong>' + registered.length + '</strong><span>مسجلون بالاسم/الهاتف</span></div></div>' +
+        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-users"></i></div><div><strong>' + visitors.length + '</strong><span>زوار حقيقيون (لهم ID)</span></div></div>' +
+        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-user-check"></i></div><div><strong>' + registered.length + '</strong><span>سجلوا بياناتهم (اسم/هاتف)</span></div></div>' +
+        '<div class="ad-card"><div class="ad-card-icon"><i class="fa-solid fa-id-card"></i></div><div><strong>' + named.length + '</strong><span>كتبوا اسمهم</span></div></div>' +
       '</div>' +
       '<div class="ad-section" style="margin-top:16px"><p class="ad-section-title">سجل الزوار (' + visitors.length + ')</p>' +
       (visitors.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>ID</th><th>الاسم</th><th>الهاتف</th><th>المتصفح</th><th>IP</th><th>البصمة</th><th>آخر ظهور</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا يوجد زوار مسجلون بعد.</div>') +
@@ -2781,12 +2787,16 @@
       if (event.key !== 'Escape') return;
       if (!refs.chat.hidden) { closeAdminChat(); return; }
       if (!refs.backdrop.hidden) { refs.backdrop.hidden = true; unlockScroll(); }
-      else if (!refs.panel.hidden) { refs.panel.hidden = true; unlockScroll(); }
+      else if (!refs.panel.hidden) { try { global.sessionStorage.removeItem('app_admin_panel_open'); } catch(e) {} refs.panel.hidden = true; unlockScroll(); }
     });
   }
 
   function init() {
     build();
+    // Keep admin inside panel after refresh.
+    try {
+      if (isAuthed() && global.sessionStorage.getItem('app_admin_panel_open') === '1') { openPanel(); }
+    } catch (e) {}
     // Paint the last saved snapshot immediately when we have one, so prices,
     // images and admin products never wait for the network. The fresh Firebase
     // snapshot re-applies a moment later and corrects anything that changed.

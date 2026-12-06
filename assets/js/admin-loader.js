@@ -4,7 +4,7 @@
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261206h';
+  var SRC = 'assets/js/admin.js?v=20261206i';
   var loaded = false;
   var loading = null;
 
@@ -57,7 +57,16 @@
       var p = new URLSearchParams(location.search);
       forceOpen = (p.get('admin') === '1' || p.get('admin') === 'true' || location.hash === '#admin');
     } catch (e) {}
-    if (forceOpen) { try { sessionStorage.removeItem('app_admin_auth'); } catch(e) {} openAdmin(); return; }
+    if (forceOpen) {
+      var isReload = false;
+      try {
+        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        isReload = !!(nav && nav.type === 'reload') || (performance.navigation && performance.navigation.type === 1);
+      } catch (e) {}
+      if (!isReload) { try { sessionStorage.removeItem('app_admin_auth'); sessionStorage.removeItem('app_admin_panel_open'); } catch(e) {} }
+      openAdmin();
+      return;
+    }
 
     var path = (location.pathname || '').toLowerCase();
     var skip = /(^|\/)(checkout|cart|my-orders)\.html$/.test(path);

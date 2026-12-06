@@ -209,6 +209,14 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         return String(Number(n) || 0);
     };
+    // Old product records store product.html?product=<key>. Internal links now
+    // use the server-rendered /product/<key> page so crawlers and social
+    // previews always get the product metadata in the first HTML response.
+    window.productHref = function (item, key) {
+        var url = String((item && item.url) || '');
+        if (url && !/^product\.html(?:[?#]|$)/i.test(url)) { return url; }
+        return '/product/' + encodeURIComponent(key);
+    };
     window.randomHex = function (len) {
         var s = '';
         var chars = 'abcdef0123456789';
@@ -287,7 +295,7 @@ document.addEventListener('DOMContentLoaded', function () {
         Object.keys(overrides).forEach(function (key) {
             var item = overrides[key];
             if (!item || !item._created) { return; }
-            list.push(Object.assign({}, item, { key: key, url: item.url || ('product.html?product=' + encodeURIComponent(key)), _created: true }));
+            list.push(Object.assign({}, item, { key: key, url: window.productHref(item, key), _created: true }));
         });
         return list;
     };
@@ -381,7 +389,7 @@ document.addEventListener('DOMContentLoaded', function () {
           card.setAttribute('data-best', storeFlagOn(o.best) ? '1' : '0');
           card.setAttribute('data-featured', storeFlagOn(o.featured) ? '1' : '0');
           card.setAttribute('data-rating', o.rating || '0');
-          var purl = o.url || ('product.html?product=' + encodeURIComponent(key));
+          var purl = window.productHref(o, key);
           Array.prototype.forEach.call(card.querySelectorAll('a[href]'), function (a) { a.href = purl; a.setAttribute('aria-label', o.name || key); });
           Array.prototype.forEach.call(card.querySelectorAll('.fav-toggle'), function (b) { b.setAttribute('data-key', key); b.setAttribute('aria-label', 'أضف ' + (o.name || key) + ' إلى المفضلة'); });
           var nameEl = card.querySelector('.product-name a') || card.querySelector('.product-name');
@@ -452,7 +460,7 @@ document.addEventListener('DOMContentLoaded', function () {
           var anyFlag = flags.best || flags.featured || flags.new || flags.sale;
           if (!anyFlag) { flags.best = true; }
           if (!flags[flagName]) { return; }
-          var product = Object.assign({}, o, { key: key, url: o.url || ('product.html?product=' + encodeURIComponent(key)) });
+          var product = Object.assign({}, o, { key: key, url: window.productHref(o, key) });
           var card = fallback.cloneNode(true);
           card.removeAttribute('hidden');
           card.setAttribute('aria-hidden', 'false');
@@ -466,7 +474,7 @@ document.addEventListener('DOMContentLoaded', function () {
           card.setAttribute('data-featured', flags.featured ? '1' : '0');
           card.setAttribute('data-rating', o.rating || '0');
           Array.prototype.forEach.call(card.querySelectorAll('a[href]'), function (a) {
-            a.href = product.url || ('product.html?product=' + encodeURIComponent(key));
+            a.href = product.url || window.productHref(o, key);
             a.setAttribute('aria-label', o.name || key);
           });
           Array.prototype.forEach.call(card.querySelectorAll('.fav-toggle'), function (b) {
@@ -990,6 +998,57 @@ document.addEventListener('DOMContentLoaded', function () {
 
 /* Public shim for product detail pages (no admin.js needed). */
 (function(){
+  function digits(value) { return String(value == null ? '' : value).replace(/\D/g, ''); }
+  // The admin panel is lazy-loaded now, so the public pages must apply the
+  // few store settings themselves: logo, WhatsApp/phone links and footer note.
+  function applyStorefrontSettings() {
+    var settings = (window.StoreState && window.StoreState.get('app_admin_settings', {})) || {};
+    if (!settings || typeof settings !== 'object') { return; }
+    if (settings.title) {
+      var path = (location.pathname || '').toLowerCase();
+      if (path === '/' || path.endsWith('/index.html') || path === '') { document.title = settings.title; }
+    }
+    if (settings.logo) {
+      Array.prototype.forEach.call(document.querySelectorAll('.brand-logo-img'), function (img) {
+        if (window.adminImageResolver) {
+          window.adminImageResolver(settings.logo, function (url) {
+            if (!url) { return; }
+            img.removeAttribute('srcset'); img.src = url;
+          });
+        } else {
+          img.removeAttribute('srcset'); img.src = settings.logo;
+        }
+      });
+    }
+    var whatsapp = digits(settings.whatsapp);
+    if (whatsapp) {
+      Array.prototype.forEach.call(document.querySelectorAll('a[href*="wa.me/"]'), function (link) {
+        link.href = 'https://wa.me/' + whatsapp;
+      });
+    }
+    var phone = digits(settings.phone);
+    if (phone) {
+      Array.prototype.forEach.call(document.querySelectorAll('a[href^="tel:"]'), function (link) {
+        link.href = 'tel:' + phone;
+      });
+    }
+    if (settings.footerNote) {
+      var notes = document.querySelectorAll('.footer-bottom span');
+      if (notes.length > 1) { notes[1].textContent = settings.footerNote; }
+    }
+  }
+  window.applyStorefrontSettings = applyStorefrontSettings;
+  function scheduleSettings() { window.setTimeout(applyStorefrontSettings, 0); }
+  document.addEventListener('DOMContentLoaded', scheduleSettings);
+  document.addEventListener('admin:applied', scheduleSettings);
+  window.addEventListener('storage', function (event) {
+    if (!event.key || event.key === 'app_admin_settings' || event.key === null) { scheduleSettings(); }
+  });
+  if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
+    window.STORE_READY.then(scheduleSettings, scheduleSettings);
+  }
+  window.setTimeout(applyStorefrontSettings, 1200);
+
   if (!window.adminIsUploadedRef) window.adminIsUploadedRef = function(v){ return /^(?:(?:\.\.\/)*backend\/uploads\/|idb:|data:)/i.test(String(v||'')); };
   if (!window.adminImageResolver) window.adminImageResolver = function(v, cb){ var s=String(v||''); if(!s){cb(''); return;} cb(s); };
   if (!window.adminProductState) window.adminProductState = function(key){

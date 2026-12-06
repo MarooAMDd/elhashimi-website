@@ -21,6 +21,7 @@
     var params = new URLSearchParams(window.location.search);
     requestedKey = params.get('product') || params.get('app_product') || '';
   } catch (error) { requestedKey = ''; }
+  if (!requestedKey) { requestedKey = detail.getAttribute('data-product-key') || ''; }
 
   function store(key, fallback) {
     return window.StoreState ? window.StoreState.get(key, fallback) : fallback;
@@ -84,7 +85,15 @@
   function productImages(product, key) {
     var out = [];
     function add(value) {
-      var url = absoluteImage(value);
+      var text = String(value || '').trim();
+      if (/^data:/i.test(text)) {
+        // Expose the inline photo as a real cached URL so structured data and
+        // social previews get an http(s) image instead of nothing.
+        var api = SITE + '/api/product-image?key=' + encodeURIComponent(key);
+        if (out.indexOf(api) === -1) { out.push(api); }
+        return;
+      }
+      var url = absoluteImage(text);
       if (url && out.indexOf(url) === -1) { out.push(url); }
     }
     add(product.image);
@@ -95,13 +104,18 @@
     return out.length ? out.slice(0, 6) : [OG_IMAGE];
   }
 
-  function priceFor(product, variants) {
+  function priceRange(product, variants) {
     var prices = [Number(product.price) || 0];
     variants.forEach(function (variant) {
       if (variant && variant.available !== false) { prices.push(Number(variant.price) || 0); }
     });
     prices = prices.filter(function (price) { return price > 0; });
-    return prices.length ? Math.min.apply(null, prices) : 0;
+    if (!prices.length) { return null; }
+    return {
+      low: Math.min.apply(null, prices),
+      high: Math.max.apply(null, prices),
+      count: prices.length
+    };
   }
 
   function setMeta(attribute, name, content) {
@@ -187,13 +201,28 @@
     };
     if (!schema.category) { delete schema.category; }
 
-    var price = priceFor(product, variants);
-    if (price > 0) {
+    var range = priceRange(product, variants);
+    if (range && range.high > range.low) {
+      // Different package sizes have different prices, so publish the range
+      // instead of a single price that contradicts the visible page.
+      schema.offers = {
+        '@type': 'AggregateOffer',
+        url: canonical,
+        priceCurrency: 'EGP',
+        lowPrice: range.low,
+        highPrice: range.high,
+        offerCount: range.count,
+        availability: 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@id': ORG_ID },
+        eligibleRegion: { '@type': 'Country', name: 'مصر' }
+      };
+    } else if (range) {
       schema.offers = {
         '@type': 'Offer',
         url: canonical,
         priceCurrency: 'EGP',
-        price: price,
+        price: range.low,
         availability: 'https://schema.org/InStock',
         itemCondition: 'https://schema.org/NewCondition',
         seller: { '@id': ORG_ID },
@@ -285,7 +314,7 @@
       return;
     }
 
-    var canonical = SITE + '/product.html?product=' + encodeURIComponent(key);
+    var canonical = SITE + '/product/' + encodeURIComponent(key);
     var productName = clean(product.name);
     var title = productName + ' | الهاشمي للعسل الجبلي';
     var description = clean(product.short || product.description || '');
@@ -308,7 +337,8 @@
       category: product.category || '',
       short: product.short || '',
       description: product.description || '',
-      price: schema.offers ? schema.offers.price : 0,
+      price: schema.offers ? (schema.offers.price || schema.offers.lowPrice || 0) : 0,
+      highPrice: schema.offers ? (schema.offers.highPrice || 0) : 0,
       images: images,
       reviews: reviewsFor(key).map(function (review) {
         return { rating: review.rating, text: clean(review.text || review.comment), name: clean(review.name) };

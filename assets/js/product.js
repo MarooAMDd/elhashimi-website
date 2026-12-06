@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var params = new URLSearchParams(window.location.search);
         requestedKey = params.get('product') || params.get('app_product') || '';
     } catch (error) { requestedKey = ''; }
+    if (!requestedKey) { requestedKey = root.getAttribute('data-product-key') || ''; }
     if (requestedKey && window.adminProductState && window.adminApplyCustomDetail) {
         var requested = window.adminProductState(requestedKey);
         if (requested && requested.product && requested.product._created) {
@@ -414,6 +415,24 @@ document.addEventListener('DOMContentLoaded', function () {
         productName = adminOverrides.name;
         root.setAttribute('data-product-name', productName);
     }
+    // Without the admin panel script (it is lazy-loaded now), the product page
+    // still has to paint the real name/category/description from Firebase.
+    var titleEl = root.querySelector('.pd-title');
+    if (titleEl && (adminOverrides.name || productName)) { titleEl.textContent = adminOverrides.name || productName; }
+    var catEl = root.querySelector('.product-cat');
+    if (catEl && adminOverrides.category) { catEl.textContent = adminOverrides.category; }
+    var shortEl = root.querySelector('.pd-short');
+    if (shortEl && (adminOverrides.short || adminOverrides.description)) {
+        shortEl.textContent = adminOverrides.short || adminOverrides.description;
+    }
+    var descEl = root.querySelector('.pd-panel[data-panel="desc"] .prose');
+    if (descEl && (adminOverrides.description || adminOverrides.short)) {
+        descEl.textContent = adminOverrides.description || adminOverrides.short;
+    }
+    var breadcrumbEl = document.getElementById('pdBreadcrumbName') || root.querySelector('.breadcrumb span:last-child');
+    if (breadcrumbEl && (adminOverrides.name || productName)) { breadcrumbEl.textContent = adminOverrides.name || productName; }
+    var commentsTitle = document.querySelector('#productComments .section-head .section-title');
+    if (commentsTitle && (adminOverrides.name || productName)) { commentsTitle.textContent = 'تعليقات على ' + (adminOverrides.name || productName); }
     if (adminOverrides.price != null && adminOverrides.price !== '') {
         root.setAttribute('data-product-price', String(adminOverrides.price));
         if (priceEl) { priceEl.textContent = money(adminOverrides.price); }

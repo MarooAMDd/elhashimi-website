@@ -3,8 +3,17 @@
     {
       "source": "/sitemap-products.xml",
       "destination": "/api/sitemap-products"
+    },
+    {
+      "source": "/product/:key",
+      "destination": "/api/product-page?key=:key"
     }
   ],
+  "functions": {
+    "api/product-page.js": {
+      "includeFiles": "product.html"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

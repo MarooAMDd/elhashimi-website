@@ -36,7 +36,7 @@
         if (tries > 40) { clearInterval(t); }
       }, 100);
     }).catch(function () {
-      alert('���� ����� ���� �������. ���� ��� ����.');
+      alert('تعذّر فتح لوحة الإدارة. حاول مرة أخرى.');
     });
   }
 
@@ -68,13 +68,9 @@
       return;
     }
 
-    var path = (location.pathname || '').toLowerCase();
-    var skip = /(^|\/)(checkout|cart|my-orders)\.html$/.test(path);
-    if (skip) return;
-    // Load admin.js in background (idle) so browsing stays fast.
-    var run = function(){ load().catch(function(){}); };
-    if ('requestIdleCallback' in window) { window.requestIdleCallback(run, { timeout: 1500 }); }
-    else { setTimeout(run, 800); }
+    // The panel script is intentionally loaded only when the admin asks for it
+    // (footer link / ?admin=1). Loading 160 KB on every visitor page was pure
+    // waste because normal visitors never open the panel.
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

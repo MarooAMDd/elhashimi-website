@@ -76,7 +76,7 @@ module.exports = async function handler(request, response) {
     Object.keys(products).forEach((key) => {
       const product = products[key] || {};
       if (!key || !product.name || product.hidden) { return; }
-      const location = SITE + '/product.html?product=' + encodeURIComponent(key);
+      const location = SITE + '/product/' + encodeURIComponent(key);
       const modified = lastModified(product);
       lines.push('  <url>');
       lines.push('    <loc>' + escapeXml(location) + '</loc>');

@@ -285,6 +285,9 @@
       },
       watch: function (fn) { listeners.push(fn); notify(); },
       getMeta: function (id) { return Promise.resolve(store.service[id] || {}); },
+      getDoc: function (coll, id) {
+        return Promise.resolve(clean(store[coll] && store[coll][id] ? store[coll][id] : null));
+      },
       setDoc: function (coll, id, data) {
         store[coll][id] = clean(data); persist(); notify(); broadcast();
         return Promise.resolve(true);
@@ -303,6 +306,25 @@
       }
       return Object.keys(value).map(function (id) { return { id: id, data: value[id] || {} }; });
     }
+
+    var stateWatch = null;
+
+    // Only these store_state documents are read by the storefront. The old
+    // code downloaded the whole store_state node, which included the 10 MB
+    // admin archive copy and every visitor's 300 KB base64 cart.
+    function stateDocIds() {
+      var ids = [
+        'app_admin_settings', 'app_admin_products', 'app_admin_categories',
+        'app_admin_variants', 'app_admin_galleries', 'app_admin_comments',
+        'app_admin_product_fields', 'app_admin_visitors', 'app_admin_receipts'
+      ];
+      var sid = sessionId();
+      ['app_cart', 'app_favorites', 'app_customer_name'].forEach(function (key) {
+        ids.push(docId(key + '::' + sid));
+      });
+      return ids;
+    }
+
     return {
       init: function () {
         if (!global.firebase || !global.firebase.database ||
@@ -315,62 +337,121 @@
         var snap = { stateDocs: [], orderDocs: [], archiveDocs: [], messageDocs: [], chatDocs: [] };
         var ready = {};
         snap.ready = ready;
-        var prefetchTimer = null;
+        var stateMap = {};
+        var stateIds = stateDocIds();
+        var stateFirst = {};
+        var pendingState = stateIds.length;
+        var publishTimer = null;
+        var stopped = false;
         var prefetchAbort = null;
-        var stopPrefetch = function () {
-          if (prefetchTimer) { global.clearTimeout(prefetchTimer); prefetchTimer = null; }
-          if (prefetchAbort) { try { prefetchAbort.abort(); } catch (error) { /* ignore */ } prefetchAbort = null; }
-        };
-        var paths = [
-          ['store_state', 'stateDocs'], ['orders', 'orderDocs'],
-          ['order_archive', 'archiveDocs'], ['messages', 'messageDocs'],
-          ['order_messages', 'chatDocs']
-        ];
-        // Products, prices and settings live in store_state, so publish as soon
-        // as that path answers. Orders, archive, messages and chats keep loading
-        // in the background and repaint when they arrive instead of blocking the
-        // first paint (orders can be large and used to add ~1s of delay).
-        paths.forEach(function (pair) {
-          db.ref(pair[0]).on('value', function (snapshot) {
-            snap[pair[1]] = toDocs(snapshot);
-            ready[pair[1]] = true;
-            if (pair[1] === 'stateDocs') { stopPrefetch(); }
-            if (ready.stateDocs) { fn(snap); }
-          }, function () { /* keep the last good snapshot */ });
+
+        function publishState() {
+          if (stopped || !ready.stateDocs) { return; }
+          snap.stateDocs = Object.keys(stateMap).map(function (id) { return stateMap[id]; });
+          fn(snap);
+        }
+        function scheduleState() {
+          if (publishTimer) { return; }
+          publishTimer = global.setTimeout(function () {
+            publishTimer = null;
+            publishState();
+          }, 30);
+        }
+        function markStateReady(id) {
+          if (ready.stateDocs || stateFirst[id]) { return; }
+          stateFirst[id] = true;
+          pendingState -= 1;
+          if (pendingState <= 0) {
+            ready.stateDocs = true;
+            scheduleState();
+          }
+        }
+
+        // Products/prices/settings paint as soon as the first state snapshot
+        // arrives, without waiting for orders or the admin-only collections.
+        stateIds.forEach(function (id) {
+          db.ref('store_state/' + id).on('value', function (snapshot) {
+            var value = snapshot.val();
+            if (value && typeof value === 'object') { stateMap[id] = { id: id, data: value }; }
+            else { delete stateMap[id]; }
+            markStateReady(id);
+            if (ready.stateDocs) { scheduleState(); }
+          }, function () { markStateReady(id); });
         });
 
-        // The websocket handshake can take seconds on a cold connection. When
-        // there is no local cache yet, ask the REST endpoint for the same state
-        // in parallel; the live listener aborts the extra download and corrects
-        // the page as soon as it answers. Repeat visits already paint from the
-        // cache, so they never pay for this second request.
+        // Cold visits still need one network round-trip for the websocket.
+        // Fetch just the small public/session documents over REST in parallel
+        // and paint them while the socket finishes its handshake. Repeat visits
+        // paint from localStorage and skip this entirely.
         if (!global.STORE_HAS_CACHE && typeof global.fetch === 'function' && CONFIG.databaseURL) {
-          prefetchTimer = global.setTimeout(function () {
-            prefetchTimer = null;
-            if (ready.stateDocs) { return; }
-            var stateUrl = String(CONFIG.databaseURL).replace(/\/+$/, '') + '/store_state.json';
-            var options = { cache: 'no-store' };
-            if (typeof global.AbortController === 'function') {
-              prefetchAbort = new global.AbortController();
-              options.signal = prefetchAbort.signal;
-            }
-            global.fetch(stateUrl, options).then(function (response) {
-              return response && response.ok ? response.json() : null;
-            }).then(function (value) {
-              if (!value || ready.stateDocs || typeof value !== 'object') { return; }
-              snap.stateDocs = Object.keys(value).map(function (id) {
-                return { id: id, data: value[id] || {} };
-              });
+          var base = String(CONFIG.databaseURL).replace(/\/+$/, '');
+          var controller = typeof global.AbortController === 'function' ? new global.AbortController() : null;
+          prefetchAbort = controller;
+          global.setTimeout(function () {
+            if (ready.stateDocs || stopped) { return; }
+            var tasks = stateIds.map(function (id) {
+              var options = { cache: 'no-store' };
+              if (controller) { options.signal = controller.signal; }
+              return global.fetch(base + '/store_state/' + encodeURIComponent(id) + '.json', options)
+                .then(function (response) { return response && response.ok ? response.json() : null; })
+                .then(function (data) {
+                  if (data && typeof data === 'object') {
+                    stateMap[id] = { id: id, data: { key: data.key || id, value: data.value } };
+                  }
+                }).catch(function () { /* the live listener still delivers */ });
+            });
+            Promise.all(tasks).then(function () {
+              if (stopped || ready.stateDocs) { return; }
+              // Never publish a partial prefetch: missing documents would look
+              // deleted and wipe cached settings/products from the page.
+              if (Object.keys(stateMap).length !== stateIds.length) { return; }
               ready.stateDocs = true;
-              fn(snap);
-            }).catch(function () { /* the websocket still delivers the snapshot */ })
-              .then(function () { prefetchAbort = null; });
-          }, 300);
+              publishState();
+            });
+          }, 250);
         }
+
+        function watchCollection(path, bucket, adminOnly) {
+          if (adminOnly && !token()) { return false; }
+          if (ready[bucket]) { return true; }
+          db.ref(path).on('value', function (snapshot) {
+            snap[bucket] = toDocs(snapshot);
+            ready[bucket] = true;
+            if (ready.stateDocs) { fn(snap); }
+          }, function () { /* keep the last good snapshot */ });
+          return true;
+        }
+
+        // Orders (24h window) are needed for tracking; order chats are needed
+        // for the customer chat. The archive and contact messages are admin
+        // data and are only downloaded after a successful admin login.
+        watchCollection('orders', 'orderDocs', false);
+        watchCollection('order_messages', 'chatDocs', false);
+        watchCollection('order_archive', 'archiveDocs', true);
+        watchCollection('messages', 'messageDocs', true);
+
+        function adminSync() {
+          watchCollection('order_archive', 'archiveDocs', true);
+          watchCollection('messages', 'messageDocs', true);
+        }
+
+        stateWatch = {
+          stop: function () {
+            stopped = true;
+            if (prefetchAbort) { try { prefetchAbort.abort(); } catch (error) { /* ignore */ } }
+          },
+          adminSync: adminSync
+        };
       },
+      startAdminSync: function () { if (stateWatch && stateWatch.adminSync) { stateWatch.adminSync(); } },
       getMeta: function (id) {
         return db.ref('service/' + docId(id)).once('value').then(function (item) {
           return item.val() || {};
+        });
+      },
+      getDoc: function (coll, id) {
+        return db.ref(coll + '/' + docId(id)).once('value').then(function (item) {
+          return item.val() || null;
         });
       },
       setDoc: function (coll, id, data) {
@@ -628,6 +709,23 @@
     return null;
   }
 
+  function orderFromDoc(doc) {
+    if (!doc) { return null; }
+    return doc.data || doc;
+  }
+
+  // Visitors no longer download the whole order archive. When a customer tracks
+  // or cancels an order that is not in the small live list, fetch that one
+  // record directly instead.
+  function findOrderRemote(ref) {
+    if (!enabled() || !driver || !driver.getDoc) { return Promise.resolve(null); }
+    var id = docId(ref);
+    return driver.getDoc('orders', id).then(function (doc) {
+      if (doc) { return orderFromDoc(doc); }
+      return driver.getDoc('order_archive', id).then(orderFromDoc);
+    }).catch(function () { return null; });
+  }
+
   function orderDoc(order) {
     return clean({
       id: order.id || order.orderRef,
@@ -648,38 +746,41 @@
 
   function trackOrder(ref, contact) {
     if (!enabled()) { return Promise.resolve({ found: false }); }
-    function lookup() {
-      var order = findOrder(ref);
-      var phone = digits(contact);
+    var phone = digits(contact);
+    function lookup(order) {
       if (!order || (phone !== '' && digits(order.phone) !== phone)) { return { found: false }; }
       return { found: true, order: order };
     }
-    if (booted) { return Promise.resolve(lookup()); }
-    return bootstrap().then(lookup).catch(function () { return { found: false }; });
+    var loaded = findOrder(ref);
+    if (loaded) { return Promise.resolve(lookup(loaded)); }
+    return findOrderRemote(ref).then(lookup).catch(function () { return { found: false }; });
   }
 
   function cancelOwnOrder(ref, contact) {
     if (!enabled()) { return Promise.resolve({ success: false }); }
-    var order = findOrder(ref);
-    if (!order) { return Promise.resolve({ success: false }); }
     var phone = digits(contact);
-    if (phone !== '' && digits(order.phone) !== phone) { return Promise.resolve({ success: false }); }
-    var currentStatus = String(order.statusCode || order.status || '').toLowerCase();
-    if (/out|delivery|ship|delivered|done|complete|cancel|reject|closed|مع المندوب|خرج|تم التسليم|مكتمل|ملغ|مرفوض/.test(currentStatus)) {
-      return Promise.resolve({ success: false, reason: 'not-cancellable' });
-    }
-    var at = new Date().toISOString();
-    var updated = clean(order);
-    updated.status = 'ملغي';
-    updated.statusCode = 'CANCELLED';
-    updated.cancelledAt = at;
-    var history = [];
-    try { history = JSON.parse(updated.timelineJson || '[]'); } catch (error) { /* ignore */ }
-    if (!Array.isArray(history)) { history = []; }
-    history.push({ status: 'CANCELLED', at: at, by: 'العميل' });
-    updated.timelineJson = JSON.stringify(history);
-    return driver.setDoc('orders', docId(order.id || order.orderRef), orderDoc(updated))
-      .then(function () { return { success: true }; });
+    var loaded = findOrder(ref);
+    var lookup = loaded ? Promise.resolve(loaded) : findOrderRemote(ref);
+    return lookup.then(function (order) {
+      if (!order) { return { success: false }; }
+      if (phone !== '' && digits(order.phone) !== phone) { return { success: false }; }
+      var currentStatus = String(order.statusCode || order.status || '').toLowerCase();
+      if (/out|delivery|ship|delivered|done|complete|cancel|reject|closed|مع المندوب|خرج|تم التسليم|مكتمل|ملغ|مرفوض/.test(currentStatus)) {
+        return { success: false, reason: 'not-cancellable' };
+      }
+      var at = new Date().toISOString();
+      var updated = clean(order);
+      updated.status = 'ملغي';
+      updated.statusCode = 'CANCELLED';
+      updated.cancelledAt = at;
+      var history = [];
+      try { history = JSON.parse(updated.timelineJson || '[]'); } catch (error) { /* ignore */ }
+      if (!Array.isArray(history)) { history = []; }
+      history.push({ status: 'CANCELLED', at: at, by: 'العميل' });
+      updated.timelineJson = JSON.stringify(history);
+      return driver.setDoc('orders', docId(order.id || order.orderRef), orderDoc(updated))
+        .then(function () { return { success: true }; });
+    }).catch(function () { return { success: false }; });
   }
 
   function adminUpdateOrder(id, patch) {
@@ -939,6 +1040,9 @@
     return sha256Hex(password).then(function (hash) {
       if (hash !== ADMIN_HASH) { return { success: false, message: 'كلمة المرور غير صحيحة' }; }
       setToken('firebase-admin-' + Date.now().toString(36));
+      // Attach the admin-only order archive / contact messages now, instead of
+      // making every visitor download them before they log in.
+      if (driver && typeof driver.startAdminSync === 'function') { driver.startAdminSync(); }
       reapply();
       return bootstrap().then(function () { return { success: true }; });
     });

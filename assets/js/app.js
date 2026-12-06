@@ -371,15 +371,17 @@ document.addEventListener('DOMContentLoaded', function () {
           // Render any saved product record (created or edited) so nothing is hidden.
           var isProduct = (o._created === true) || o.name || o.price != null || o.category;
           if (!isProduct) { return; }
-          var exists = false;
-          Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (card) {
-            if (card.getAttribute('data-key') === key) { exists = true; }
+          var card = null;
+          Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (existing) {
+            if (existing.getAttribute('data-key') === key) { card = existing; }
           });
-          if (exists) { return; }
-          var card = template.cloneNode(true);
-          card.removeAttribute('hidden');
-          card.setAttribute('aria-hidden', 'false');
-          card.setAttribute('data-custom-product', '1');
+          var isNewCard = !card;
+          if (!card) { card = template.cloneNode(true); }
+          if (isNewCard) {
+            card.removeAttribute('hidden');
+            card.setAttribute('aria-hidden', 'false');
+            card.setAttribute('data-custom-product', '1');
+          }
           card.setAttribute('data-key', key);
           card.setAttribute('data-category', o.category || '');
           card.setAttribute('data-price', o.price != null ? o.price : 0);
@@ -406,7 +408,7 @@ document.addEventListener('DOMContentLoaded', function () {
             img.removeAttribute('srcset');
             img.alt = o.name || key;
             if (/^idb:/i.test(rawImg) && window.adminImageResolver) { img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; window.adminImageResolver(rawImg, function(url){ if(url) img.src = url; }); }
-            else { img.setAttribute('src', rawImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); }
+            else if (img.getAttribute('src') !== rawImg) { img.setAttribute('src', rawImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); }
           }
           var box = card.querySelector('.product-badges');
           if (box) {
@@ -417,7 +419,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (storeFlagOn(o.new)) { var bn = document.createElement('span'); bn.className = 'badge badge-olive'; bn.textContent = 'جديد'; box.appendChild(bn); }
           }
           card.classList.add('is-visible');
-          grid.appendChild(card);
+          if (isNewCard) { grid.appendChild(card); }
         });
       });
 
@@ -1050,7 +1052,16 @@ document.addEventListener('DOMContentLoaded', function () {
   window.setTimeout(applyStorefrontSettings, 1200);
 
   if (!window.adminIsUploadedRef) window.adminIsUploadedRef = function(v){ return /^(?:(?:\.\.\/)*backend\/uploads\/|idb:|data:)/i.test(String(v||'')); };
-  if (!window.adminImageResolver) window.adminImageResolver = function(v, cb){ var s=String(v||''); if(!s){cb(''); return;} cb(s); };
+  if (!window.adminImageResolver) window.adminImageResolver = function(v, cb){
+    var s = String(v || '');
+    if (!s) { cb(''); return; }
+    if (s.indexOf('data:') === 0) { cb(s); return; }
+    // idb: uploads only ever existed in the admin panel's own browser; like
+    // admin.js resolveImage(), report them as unresolved instead of handing
+    // the page an invalid idb: URL it would paint as a broken image.
+    if (s.indexOf('idb:') === 0) { cb(''); return; }
+    cb(s);
+  };
   if (!window.adminProductState) window.adminProductState = function(key){
     if(!key) return null;
     var overrides = (window.StoreState && window.StoreState.get('app_admin_products',{})) || {};

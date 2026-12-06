@@ -63,7 +63,9 @@
    * the fresh snapshot arrives. Only public store data is cached here: no
    * orders, chats or customer records.
    */
-  var CACHE_KEY = 'hashemi_store_cache_v2';
+  // v3: the v2 lite fallback stripped base64 photos out of the cached
+  // products, leaving cards painted with empty images on the next visit.
+  var CACHE_KEY = 'hashemi_store_cache_v3';
   var CACHE_KEYS = [
     'app_admin_settings', 'app_admin_products', 'app_admin_categories',
     'app_admin_variants', 'app_admin_galleries', 'app_admin_comments',
@@ -118,9 +120,13 @@
     try {
       global.localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), state: payload, writes: writes }));
       return;
-    } catch (error) { /* quota exceeded: retry without embedded base64 photos */ }
+    } catch (error) { /* quota exceeded: retry without the large product records */ }
+    // Never strip photos out of cached products: the stripped copy paints
+    // blank product images on the next visit. Dropping the key entirely is
+    // safe because the live snapshot repaints it within a second or two.
     var lite = {};
     Object.keys(payload).forEach(function (key) {
+      if (key === 'app_admin_products') { return; }
       lite[key] = payload[key].replace(/data:image\/[a-z0-9.+-]+;base64,[A-Za-z0-9+/=]+/gi, '');
     });
     try {
@@ -128,6 +134,7 @@
     } catch (error) { /* localStorage unavailable: live data still works */ }
   }
 
+  try { global.localStorage.removeItem('hashemi_store_cache_v2'); } catch (error) { /* ignore */ }
   var hasStateCache = readStateCache();
   global.STORE_HAS_CACHE = hasStateCache;
 

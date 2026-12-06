@@ -1777,6 +1777,16 @@
     w.document.close();
   }
 
+  // clear all receipts
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('[data-act="clear-receipts"]') : null;
+    if (!btn) return;
+    e.preventDefault();
+    if (!confirm('هل تريد حذف كل البوليصات؟')) return;
+    write('app_admin_receipts', []);
+    if (typeof renderReceiptsAdmin === 'function') renderReceiptsAdmin();
+    notify('تم حذف كل البوليصات');
+  });
   // admin receipt delete handler
   document.addEventListener('click', function (e) {
     var del = e.target && e.target.closest ? e.target.closest('[data-receipt-delete]') : null;
@@ -1841,9 +1851,10 @@
       '</tr>';
     }).join('');
     refs.body.innerHTML = '<div class="ad-pane" data-pane="receipts">' +
-      '<div class="ad-head"><div><h2 class="ad-title">البوليصات</h2><p class="ad-sub">سجل بوليصات الطلبات المرتبطة بمعرّف العميل (ID). اضغط على أي بوليصة لفتحها.</p></div></div>' +
-      '<div class="ad-section"><p class="ad-section-title">عدد البوليصات (' + receipts.length + ')</p>' +
-      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th><th>فتح</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا توجد بوليصات بعد.</div>') +
+      '<div class="ad-head"><div><h2 class="ad-title">البوليصات</h2><p class="ad-sub">كل بوليصة مرتبطة بطلب. تقدر تعرضها أو تحذفها.</p></div>' +
+      '<div class="ad-actions"><button type="button" class="ad-btn ad-btn-danger" data-act="clear-receipts"' + (receipts.length ? '' : ' disabled') + '>حذف كل البوليصات</button></div></div>' +
+      '<div class="ad-section"><p class="ad-section-title">كل البوليصات (' + receipts.length + ')</p>' +
+      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا توجد بوليصات بعد.</div>') +
       '</div></div>';
   }
 

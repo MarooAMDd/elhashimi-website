@@ -37,7 +37,7 @@ textarea:focus-visible,
 
 /* Minimum 12px for badges and micro-copy. */
 .icon-badge{font-size:12px;min-width:20px;height:20px}
-.brand-sub{font-size:12px}
+.brand-sub{font-size:13px;font-weight:800}
 .product-price small{font-size:12px}
 .badge{font-size:12px}
 .cart-drawer-note{font-size:12px}

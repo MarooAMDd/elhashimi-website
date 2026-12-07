@@ -23,6 +23,9 @@
     var fields = {
       name: document.getElementById('coName'),
       phone: document.getElementById('coPhone'),
+      city: document.getElementById('coCity'),
+      zone: document.getElementById('coZone'),
+      building: document.getElementById('coBuilding'),
       address: document.getElementById('coAddress'),
       note: document.getElementById('coNote'),
       locationUrl: document.getElementById('coLocationUrl'),
@@ -57,10 +60,26 @@
     }
 
     function collect() {
+      var cityCode = fields.city ? fields.city.value.trim() : '';
+      var cityName = '';
+      if (fields.city && fields.city.selectedIndex > 0) {
+        cityName = String(fields.city.options[fields.city.selectedIndex].text || '').trim();
+      }
+      var firstLine = fields.address ? fields.address.value.trim() : '';
+      var zone = fields.zone ? fields.zone.value.trim() : '';
+      var buildingNumber = fields.building ? fields.building.value.trim() : '';
+      // Composed address stays for WhatsApp/admin display and older records.
+      var composed = [firstLine, buildingNumber ? ('عمارة ' + buildingNumber) : '', zone, cityName]
+        .filter(function (part) { return !!part; }).join('، ');
       return {
         name: fields.name ? (fields.name.value.trim() || (window.CustomerProfile ? window.CustomerProfile.get() : '')) : (window.CustomerProfile ? window.CustomerProfile.get() : ''),
         phone: fields.phone ? fields.phone.value.trim() : '',
-        address: fields.address ? fields.address.value.trim() : '',
+        city: cityCode,
+        cityName: cityName,
+        zone: zone,
+        firstLine: firstLine,
+        buildingNumber: buildingNumber,
+        address: composed || firstLine,
         note: fields.note ? fields.note.value.trim() : '',
         locationUrl: fields.locationUrl ? fields.locationUrl.value.trim() : '',
         lat: fields.lat ? fields.lat.value.trim() : '',
@@ -99,7 +118,10 @@
       }
       if (fields.name) { fields.name.value = draft.name || savedName || ''; }
       if (fields.phone) { fields.phone.value = draft.phone || ''; }
-      if (fields.address) { fields.address.value = draft.address || ''; }
+      if (fields.city) { fields.city.value = draft.city || ''; }
+      if (fields.zone) { fields.zone.value = draft.zone || ''; }
+      if (fields.building) { fields.building.value = draft.buildingNumber || ''; }
+      if (fields.address) { fields.address.value = draft.firstLine || draft.address || ''; }
       if (fields.note) { fields.note.value = draft.note || ''; }
       if (fields.locationUrl) { fields.locationUrl.value = draft.locationUrl || ''; }
       if (fields.lat) { fields.lat.value = draft.lat || ''; }
@@ -110,7 +132,7 @@
       }
     }
 
-    Array.prototype.forEach.call(form.querySelectorAll('input, textarea'), function (input) {
+    Array.prototype.forEach.call(form.querySelectorAll('input, textarea, select'), function (input) {
       input.addEventListener('input', function () { saveDraft(); });
       input.addEventListener('change', function () { saveDraft(); });
     });
@@ -155,10 +177,14 @@
     function validate() {
       var name = fields.name ? fields.name.value.trim() : '';
       var phone = digits(fields.phone ? fields.phone.value : '');
-      var address = fields.address ? fields.address.value.trim() : '';
+      var city = fields.city ? fields.city.value.trim() : '';
+      var zone = fields.zone ? fields.zone.value.trim() : '';
+      var firstLine = fields.address ? fields.address.value.trim() : '';
       if (!name) { showError('اكتب الاسم الكامل أولاً.', fields.name); return false; }
       if (phone.length < 9) { showError('اكتب رقم هاتف صحيحًا (9 أرقام على الأقل).', fields.phone); return false; }
-      if (address.length < 8) { showError('اكتب العنوان بالتفصيل: الشارع، المبنى، المدينة، والمحافظة.', fields.address); return false; }
+      if (!city) { showError('اختر المحافظة أولاً.', fields.city); return false; }
+      if (zone.length < 2) { showError('اكتب المنطقة أو الحي (مثال: الدقي، مدينة نصر).', fields.zone); return false; }
+      if (firstLine.length < 5) { showError('اكتب العنوان بالتفصيل: اسم الشارع وعلامة مميزة قريبة.', fields.address); return false; }
       if (!window.readCart || !window.readCart().length) { showError('سلتك فارغة. أضف منتجات أولاً.', null); return false; }
       if (errorEl) { errorEl.hidden = true; }
       return true;
@@ -200,6 +226,11 @@
         customerId: visitorId,
         customer: data.name,
         phone: data.phone,
+        city: data.city,
+        cityName: data.cityName,
+        zone: data.zone,
+        firstLine: data.firstLine,
+        buildingNumber: data.buildingNumber,
         address: data.address,
         note: data.note,
         locationUrl: data.locationUrl,
@@ -252,6 +283,11 @@
           customerId: order.customerId || order.visitorId || '',
           customerName: order.customer || '',
           phone: order.phone || '',
+          city: order.city || '',
+          cityName: order.cityName || '',
+          zone: order.zone || '',
+          firstLine: order.firstLine || '',
+          buildingNumber: order.buildingNumber || '',
           address: order.address || '',
           note: order.note || '',
           items: (order.items || []).map(function (it) { return { name: it.name || '', qty: it.qty || 1, price: it.price || 0, image: (window.resolveItemImage ? window.resolveItemImage(it) : it.image) || '', variant: it.variant || it.size || '' }; }),
@@ -302,7 +338,13 @@
       parts.push('مرحباً الهاشمي، أرغب في تأكيد الطلب رقم ' + order.orderRef + ':');
       parts.push(order.itemsSummary);
       parts.push('الاسم: ' + order.customer + '\nالهاتف: ' + order.phone);
-      parts.push('العنوان بالتفصيل: ' + order.address);
+      var structured = [
+        order.cityName ? ('المحافظة: ' + order.cityName) : '',
+        order.zone ? ('الحي/المنطقة: ' + order.zone) : '',
+        order.firstLine ? ('الشارع: ' + order.firstLine) : '',
+        order.buildingNumber ? ('عمارة: ' + order.buildingNumber) : ''
+      ].filter(function (line) { return !!line; }).join('\n');
+      parts.push(structured ? ('بيانات الشحن:\n' + structured) : ('العنوان بالتفصيل: ' + order.address));
       parts.push('رابط الموقع: ' + (order.locationUrl || 'لم يُرفق'));
       if (order.note) { parts.push('ملاحظة: ' + order.note); }
       parts.push('الإجمالي: ' + money(order.total) + '\nالدفع عند الاستلام.');
@@ -316,6 +358,55 @@
       return url;
     }
 
+    function itemWeightKg(item) {
+      var size = String((item && (item.size || item.variant)) || '');
+      if (/كجم|كيلو|kg/i.test(size)) { return 1; }
+      if (size.indexOf('1000') !== -1) { return 1; }
+      if (size.indexOf('500') !== -1) { return 0.5; }
+      if (size.indexOf('250') !== -1) { return 0.25; }
+      return 0.5;
+    }
+
+    // Hand the order to the shipping platform (Bosta gateway) in the exact
+    // payload shape it expects. Only runs when the admin configured the
+    // gateway URL in store settings, and never blocks or fails the order:
+    // a slow/unreachable gateway is ignored.
+    function sendShippingWebhook(order) {
+      var config = settings();
+      var url = String(config.bostaWebhookUrl || '').trim();
+      if (!url || typeof fetch !== 'function') { return Promise.resolve(null); }
+      var payload = {
+        externalRef: order.orderRef,
+        customerName: order.customer || '',
+        phone: digits(order.phone),
+        address: {
+          firstLine: order.firstLine || order.address || '',
+          buildingNumber: order.buildingNumber || '',
+          city: order.city || order.cityName || '',
+          zone: order.zone || ''
+        },
+        cod: Number(order.total) || 0,
+        notes: order.note || '',
+        items: (order.items || []).map(function (it) {
+          return { name: it.name || '', quantity: Number(it.qty) || 1, weight: itemWeightKg(it) };
+        })
+      };
+      var headers = { 'Content-Type': 'application/json' };
+      var key = String(config.bostaWebhookKey || '').trim();
+      if (key) { headers['x-api-key'] = key; }
+      var options = { method: 'POST', headers: headers, body: JSON.stringify(payload), keepalive: true };
+      try {
+        if (typeof AbortController === 'function') {
+          var controller = new AbortController();
+          options.signal = controller.signal;
+          setTimeout(function () { try { controller.abort(); } catch (e) {} }, 4000);
+        }
+      } catch (e) { /* send without the timeout guard */ }
+      return fetch(url, options)
+        .then(function (r) { return r && typeof r.json === 'function' ? r.json().catch(function () { return null; }) : null; })
+        .catch(function () { return null; });
+    }
+
         var submitting = false;
     Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (button) {
       button.addEventListener('click', function () {
@@ -326,6 +417,7 @@
         submitting = true;
         Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
         var saved = persistOrder(order);
+        var shipped = sendShippingWebhook(order);
         saveDraft({ orderRef: order.orderRef, submittedAt: order.createdAt, channel: channel });
         var flushed = (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush)
           ? window.StoreBackend.flush() : Promise.resolve();
@@ -343,7 +435,7 @@
           if (window.writeCart) { window.writeCart([]); }
           window.location.href = target;
         }
-        Promise.all([saved, flushed]).catch(function () {}).then(go);
+        Promise.all([saved, flushed, shipped]).catch(function () {}).then(go);
         setTimeout(go, 1500);
       });
     });

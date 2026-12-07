@@ -64,7 +64,9 @@
     whatsapp: '201131327167',
     phone: '+201131327167',
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
-    logo: 'assets/images/logo/logo-800.avif'
+    logo: 'assets/images/logo/logo-800.avif',
+    bostaWebhookUrl: '',
+    bostaWebhookKey: ''
   };
 
   var activeTab = 'overview';
@@ -1655,6 +1657,8 @@
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">نصّ طلب واتساب الافتراضي (اختياري)</label><input class="ad-input" id="adSetWaMessage" type="text" value="' + esc(s.whatsappMessage || '') + '" placeholder="اتركه فارغاً لاستخدام الرسالة التلقائية"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مسار الشعار</label>' + imagePicker(s.logo || DEFAULT_SETTINGS.logo, 'ad-set-logo') + '</div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رسالة الفوتر</label><input class="ad-input" id="adSetFooter" type="text" value="' + esc(s.footerNote || DEFAULT_SETTINGS.footerNote) + '"></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رابط Webhook شركة الشحن (Bosta)</label><input class="ad-input" id="adSetBostaUrl" type="text" dir="ltr" value="' + esc(s.bostaWebhookUrl || '') + '" placeholder="https://shipping.example.com/api/webhooks/store"></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مفتاح Webhook الشحن (x-api-key)</label><input class="ad-input" id="adSetBostaKey" type="text" dir="ltr" value="' + esc(s.bostaWebhookKey || '') + '" placeholder="YOUR_STORE_API_KEY"></div>' +
       '</div><div class="ad-row" style="margin-top:.8rem"><button class="ad-btn" type="button" data-act="save-settings"><i class="fa-solid fa-floppy-disk"></i> حفظ وتطبيق</button>' +
       '<button class="ad-btn ghost" type="button" data-act="reset-settings"><i class="fa-solid fa-rotate-left"></i> استعادة الافتراضي</button></div>';
     refs.body.innerHTML = '<div class="ad-pane" data-pane="settings">' + html + '</div>';
@@ -2509,7 +2513,9 @@
         phone: digits(get('adSetPhone').value),
         whatsappMessage: get('adSetWaMessage') ? get('adSetWaMessage').value.trim() : '',
         logo: refs.body.querySelector('.ad-set-logo').value.trim(),
-        footerNote: get('adSetFooter').value.trim()
+        footerNote: get('adSetFooter').value.trim(),
+        bostaWebhookUrl: get('adSetBostaUrl') ? get('adSetBostaUrl').value.trim() : '',
+        bostaWebhookKey: get('adSetBostaKey') ? get('adSetBostaKey').value.trim() : ''
       });
       commit('تم حفظ الإعدادات وتطبيقها'); return;
     }

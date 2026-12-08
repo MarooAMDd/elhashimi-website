@@ -368,13 +368,14 @@
     }
 
     // Hand the order to the shipping platform (Bosta gateway) in the exact
-    // payload shape it expects. Only runs when the admin configured the
-    // gateway URL in store settings, and never blocks or fails the order:
-    // a slow/unreachable gateway is ignored.
+    // payload shape it expects. Runs by default against the local gateway;
+    // the admin can point it at the deployed gateway URL in store settings.
+    // A slow/unreachable gateway must never block or fail the order.
     function sendShippingWebhook(order) {
       var config = settings();
-      var url = String(config.bostaWebhookUrl || '').trim();
-      if (!url || typeof fetch !== 'function') { return Promise.resolve(null); }
+      var url = String(config.bostaWebhookUrl || '').trim() || 'http://localhost:3000/api/webhooks/store';
+      if (typeof fetch !== 'function') { return Promise.resolve(null); }
+      var key = String(config.bostaWebhookKey || '').trim();
       var payload = {
         externalRef: order.orderRef,
         customerName: order.customer || '',
@@ -391,20 +392,41 @@
           return { name: it.name || '', quantity: Number(it.qty) || 1, weight: itemWeightKg(it) };
         })
       };
+      if (key) { payload.apiKey = key; }
+      function post(target, headers, body) {
+        var options = { method: 'POST', headers: headers, body: body, keepalive: true };
+        try {
+          if (typeof AbortController === 'function') {
+            var controller = new AbortController();
+            options.signal = controller.signal;
+            setTimeout(function () { try { controller.abort(); } catch (e) {} }, 4000);
+          }
+        } catch (e) { /* send without the timeout guard */ }
+        return fetch(target, options);
+      }
+      function readJson(response) {
+        return response && response.ok && typeof response.json === 'function'
+          ? response.json().catch(function () { return null; })
+          : null;
+      }
+      // 1) Standard JSON call with the x-api-key header (used when the
+      //    gateway answers CORS preflight, or is same-origin).
       var headers = { 'Content-Type': 'application/json' };
-      var key = String(config.bostaWebhookKey || '').trim();
       if (key) { headers['x-api-key'] = key; }
-      var options = { method: 'POST', headers: headers, body: JSON.stringify(payload), keepalive: true };
-      try {
-        if (typeof AbortController === 'function') {
-          var controller = new AbortController();
-          options.signal = controller.signal;
-          setTimeout(function () { try { controller.abort(); } catch (e) {} }, 4000);
-        }
-      } catch (e) { /* send without the timeout guard */ }
-      return fetch(url, options)
-        .then(function (r) { return r && typeof r.json === 'function' ? r.json().catch(function () { return null; }) : null; })
-        .catch(function () { return null; });
+      return post(url, headers, JSON.stringify(payload))
+        .then(function (response) {
+          if (!response || !response.ok) { throw new Error('shipping gateway ' + (response ? response.status : 'network')); }
+          return readJson(response);
+        })
+        .catch(function () {
+          // 2) Preflight-free fallback: a simple text/plain request carrying
+          //    the key in the URL and body. This still reaches gateways that
+          //    do not answer CORS preflight from browser pages.
+          var fallbackUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + (key ? ('x-api-key=' + encodeURIComponent(key)) : '');
+          return post(fallbackUrl, { 'Content-Type': 'text/plain;charset=UTF-8' }, JSON.stringify(payload))
+            .then(readJson)
+            .catch(function () { return null; });
+        });
     }
 
         var submitting = false;

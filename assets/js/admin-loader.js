@@ -4,7 +4,7 @@
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261206k';
+  var SRC = 'assets/js/admin.js?v=20261206l';
   var loaded = false;
   var loading = null;
 

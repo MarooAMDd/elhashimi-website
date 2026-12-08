@@ -200,6 +200,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         .catch(function () { /* keep the UI responsive */ });
                 }
                 if (!online) { writeLocal('app_admin_orders', stored); }
+                try {
+                  var localCache2 = JSON.parse(localStorage.getItem('app_my_orders_local') || sessionStorage.getItem('app_my_orders_local') || '[]');
+                  if (!Array.isArray(localCache2)) localCache2 = [];
+                  localCache2.forEach(function(o){ if (String(o.orderRef || o.id) === ref) { o.status = 'ملغي'; o.statusCode = 'CANCELLED'; o.cancelledAt = at; } });
+                  localStorage.setItem('app_my_orders_local', JSON.stringify(localCache2.slice(0, 30)));
+                  try { sessionStorage.setItem('app_my_orders_local', JSON.stringify(localCache2.slice(0, 30))); } catch(e){}
+                } catch(e) {}
                 loadRows();
                 refreshTracked();
                 if (window.showToast) { window.showToast('تم إلغاء الطلب'); }
@@ -415,8 +422,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function renderRows(rows) {
         var seen = {};
+        var hidden = [];
+        try { hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { hidden = []; }
+        if (!Array.isArray(hidden)) { hidden = []; }
+        hidden = hidden.map(String);
         var valid = rows.filter(Boolean).filter(function (record) {
-            var ref = String(record.data.orderRef || record.key);
+            var ref = String((record.data && (record.data.orderRef || record.data.id)) || record.key || '');
+            if (!ref) return false;
+            if (hidden.indexOf(ref) !== -1 || hidden.indexOf(String(record.key || '')) !== -1) return false;
             if (seen[ref]) { return false; }
             seen[ref] = true;
             return true;

@@ -373,7 +373,7 @@
     // A slow/unreachable gateway must never block or fail the order.
     function sendShippingWebhook(order) {
       var config = settings();
-      var url = String(config.bostaWebhookUrl || '').trim() || 'http://localhost:3000/api/webhooks/store';
+      var url = String(config.bostaWebhookUrl || '').trim() || 'https://brand-unified-native-integer.trycloudflare.com/api/webhooks/store';
       if (typeof fetch !== 'function') { return Promise.resolve(null); }
       var key = String(config.bostaWebhookKey || '').trim();
       var payload = {

@@ -13,22 +13,24 @@ document.addEventListener('DOMContentLoaded', function () {
         NEW: { label: 'طلب جديد', cls: 'is-flow' },
         OPENED: { label: 'تم استلام الطلب', cls: 'is-on' },
         CONTACTED: { label: 'تم التواصل', cls: 'is-on' },
-        RESERVED: { label: 'طلب محجوز', cls: 'is-flow' },
-        READY: { label: 'جاهز للتنفيذ', cls: 'is-on' },
-        OUT_FOR_DELIVERY: { label: 'مع المندوب', cls: 'is-on' },
-        APPROVED: { label: 'تمت الموافقة على الطلب', cls: 'is-approved' },
+        RESERVED: { label: 'تم الحجز', cls: 'is-on' },
+        PACKING: { label: 'جاري التجهيز', cls: 'is-warn' },
+        OUT_FOR_DELIVERY: { label: 'مع المندوب', cls: 'is-warn' },
+        PAID: { label: 'تم التحصيل', cls: 'is-paid' },
         DELIVERED: { label: 'تم التسليم', cls: 'is-paid' },
         REJECTED: { label: 'مرفوض', cls: 'is-cancel' },
         CANCELLED: { label: 'ملغي', cls: 'is-cancel' }
-    };
+    }
 
     function el(id) { return document.getElementById(id); }
     function money(value) { return window.formatMoney ? window.formatMoney(value) : String(value); }
     function statusInfo(code) { return STATUS[code] || STATUS.NEW; }
     function statusCode(value) {
         var map = {
-            'جديد': 'NEW', 'قيد التجهيز': 'OPENED', 'تم الشحن': 'OUT_FOR_DELIVERY',
-            'مكتمل': 'DELIVERED', 'تمت الموافقة': 'APPROVED', 'ملغي': 'CANCELLED', 'مرفوض': 'REJECTED'
+            'طلب جديد': 'NEW', 'جديد': 'NEW', 'تم استلام الطلب': 'OPENED', 'تم التواصل': 'CONTACTED',
+            'تم الحجز': 'RESERVED', 'جاري التجهيز': 'PACKING', 'مع المندوب': 'OUT_FOR_DELIVERY',
+            'تم التحصيل': 'PAID', 'تم التسليم': 'DELIVERED', 'مرفوض': 'REJECTED', 'ملغي': 'CANCELLED',
+            'تمت الموافقة': 'OPENED', 'قيد التجهيز': 'PACKING', 'تم الشحن': 'OUT_FOR_DELIVERY', 'مكتمل': 'DELIVERED'
         };
         var code = String(value || '');
         return STATUS[code] ? code : (map[code] || 'NEW');
@@ -231,6 +233,10 @@ document.addEventListener('DOMContentLoaded', function () {
     // Tracking by reference is an allowed session action: remember the order so
     // its chat messages are readable on this device.
     function rememberOrder(ref, contact) {
+        try {
+            var hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]');
+            if (Array.isArray(hidden) && hidden.map(String).indexOf(String(ref)) !== -1) return;
+        } catch (e) {}
         var refs = readLocal('app_my_orders', []);
         if (!Array.isArray(refs)) { refs = []; }
         refs = refs.map(String).filter(function (key) { return key !== String(ref); });
@@ -239,6 +245,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (contact) { writeLocal('app_customer_phone', contact); }
     }
     function findLocalOrder(ref, contact) {
+        var hidden = [];
+        try { hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { hidden = []; }
+        if (Array.isArray(hidden) && hidden.map(String).indexOf(String(ref || '')) !== -1) { return null; }
         var orders = readLocal('app_admin_orders', []);
         var wantedRef = String(ref || '').trim().toLowerCase();
         var wantedContact = digits(contact);
@@ -441,6 +450,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function refreshTracked() {
         if (!trackedRef || !el('trackResult')) { return; }
+        var _hiddenR = [];
+        try { _hiddenR = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { _hiddenR = []; }
+        if (Array.isArray(_hiddenR) && _hiddenR.map(String).indexOf(String(trackedRef)) !== -1) { el('trackResult').innerHTML = ''; return; }
         var order = findLocalOrder(trackedRef, '');
         if (!order) { return; }
         var tracked = normalizeLocal(order);
@@ -460,8 +472,23 @@ document.addEventListener('DOMContentLoaded', function () {
             }).catch(function () { return null; });
         })).then(function (rows) {
             var remote = (rows || []).filter(Boolean);
-            if (remote.length) { renderRows(remote.concat(localRows)); }
-            refreshTracked();
+            if (remote.length) {
+              var merged = [];
+              var map = {};
+              localRows.forEach(function(r){ var ref=String((r.data&& (r.data.orderRef||r.data.id))||r.key||''); if(!ref) return; map[ref]=r; });
+              remote.forEach(function(r){
+                var ref=String((r.data&& (r.data.orderRef||r.data.id))||r.key||'');
+                var local = map[ref];
+                if (local && String(local.data && local.data.statusCode || '').toUpperCase() === 'CANCELLED') { merged.push(local); }
+                else { merged.push(r); }
+                if (ref) delete map[ref];
+              });
+              Object.keys(map).forEach(function(ref){ merged.push(map[ref]); });
+              renderRows(merged);
+              refreshTracked();
+            } else {
+              refreshTracked();
+            }
         });
     }
 
@@ -471,12 +498,15 @@ document.addEventListener('DOMContentLoaded', function () {
             var params = new URLSearchParams(window.location.search);
             var urlRef = params.get('ref') || params.get('order') || '';
             if (urlRef) {
-                var _phone = (window.StoreState && window.StoreState.get('app_customer_phone','')) || (el('trackContact') ? el('trackContact').value : '') || '';
-                rememberOrder(urlRef, _phone);
+                var _phone = (window.StoreState && window.StoreState.get && window.StoreState.get('app_customer_phone','')) || (el('trackContact') ? el('trackContact').value : '') || '';
+                var _hidden = [];
+                try { _hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { _hidden = []; }
+                var _isHidden = Array.isArray(_hidden) && _hidden.map(String).indexOf(String(urlRef)) !== -1;
+                if (!_isHidden) { rememberOrder(urlRef, _phone); }
                 keys = readLocal('app_my_orders', []);
                 if (el('trackRef')) el('trackRef').value = urlRef;
                 if (el('trackContact') && _phone) el('trackContact').value = _phone;
-                trackedRef = urlRef;
+                trackedRef = _isHidden ? '' : urlRef;
             }
             loadRows();
             refreshTracked();
@@ -484,7 +514,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 var phone = (window.StoreState && window.StoreState.get && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
                 var localOrder = findLocalOrder(urlRef, phone);
                 if (localOrder) {
-                    showTrackAlert('تم العثور على الطلب.', false);
+                    var warn = '';
+                    try { if (sessionStorage.getItem('hashemi_last_ship_warning') === '1') { sessionStorage.removeItem('hashemi_last_ship_warning'); warn = ' (تم حفظ الطلب، وسيتم شحنه من لوحة الأدمن إذا لم يصل للشحن تلقائياً)'; } } catch (e) {}
+                    showTrackAlert('تم العثور على الطلب.' + warn, false);
                     var tracked = normalizeLocal(localOrder);
                     tracked.key = tracked.orderRef;
                     renderTracked(tracked);
@@ -514,10 +546,13 @@ document.addEventListener('DOMContentLoaded', function () {
         var _params = new URLSearchParams(window.location.search);
         var _urlRef = _params.get('ref') || _params.get('order') || '';
         if (_urlRef) {
-            trackedRef = _urlRef;
+            var _hidden2 = [];
+            try { _hidden2 = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { _hidden2 = []; }
+            var _hiddenRef = Array.isArray(_hidden2) && _hidden2.map(String).indexOf(String(_urlRef)) !== -1;
+            trackedRef = _hiddenRef ? '' : _urlRef;
             if (el('trackRef')) el('trackRef').value = _urlRef;
             keys = readLocal('app_my_orders', []);
-            if (keys.indexOf(String(_urlRef)) === -1) { keys.unshift(String(_urlRef)); }
+            if (!_hiddenRef && keys.indexOf(String(_urlRef)) === -1) { keys.unshift(String(_urlRef)); }
         }
         loadRows();
         refreshTracked();

@@ -542,6 +542,14 @@
         var shipped = sendShippingWebhook(order);
         // Save the order locally immediately so tracking/receipt works even if network fails.
         var saved = persistOrder(order).catch(function () {});
+        // If shipping webhook returns platform IDs/totals, persist the updated order too.
+        shipped.then(function(shipResult){
+          try {
+            if (shipResult && shipResult.ok) {
+              persistOrder(order).catch(function(){});
+            }
+          } catch(e) {}
+        }).catch(function(){});
         saveDraft({ orderRef: order.orderRef, submittedAt: order.createdAt, channel: channel });
         var flushed = (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush)
           ? window.StoreBackend.flush().catch(function(){}) : Promise.resolve();

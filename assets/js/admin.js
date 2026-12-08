@@ -2077,7 +2077,7 @@
       _adminRenderTimer = 0;
       if (!refs.panel || refs.panel.hidden) return;
       if (['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) === -1) return;
-      if (activeTab === 'orders' && hasShippingBusy()) return;
+      if (activeTab === 'orders' && hasShippingBusy()) { scheduleAdminRender(250); return; }
       renderActive();
     }, delay || 120);
   }

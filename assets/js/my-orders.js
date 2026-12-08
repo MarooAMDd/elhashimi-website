@@ -34,11 +34,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return STATUS[code] ? code : (map[code] || 'NEW');
     }
     function readLocal(key, fallback) {
-        if (window.StoreState) { return window.StoreState.get(key, fallback); }
-        return fallback;
+        if (window.StoreState && window.StoreState.get) { return window.StoreState.get(key, fallback); }
+        try { var raw = localStorage.getItem(key); if (raw == null) return fallback; return JSON.parse(raw); } catch (e) { return fallback; }
     }
     function writeLocal(key, value) {
-        if (window.StoreState) { window.StoreState.set(key, value); }
+        if (window.StoreState && window.StoreState.set) { window.StoreState.set(key, value); return; }
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
     }
     function digits(value) {
       return String(value || '')
@@ -436,14 +437,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function loadRows() {
         var localRows = localOrderRows();
-        if (!keys.length) { renderRows(localRows); return; }
+        renderRows(localRows);
+        if (!keys.length) { return; }
+        if (!window.DataSystem || typeof window.DataSystem.get !== 'function') { return; }
         Promise.all(keys.map(function (key) {
             return window.DataSystem.get('orders', key).then(function (result) {
                 if (!result || !result.exists || !result.data_json) { return null; }
                 return { key: key, created_at: result.created_at || '', data: parseData(result.data_json) };
             }).catch(function () { return null; });
         })).then(function (rows) {
-            renderRows((rows || []).filter(Boolean).concat(localRows));
+            var remote = (rows || []).filter(Boolean);
+            if (remote.length) { renderRows(remote.concat(localRows)); }
+            refreshTracked();
         });
     }
 
@@ -483,10 +488,26 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (e) { loadRows(); refreshTracked(); }
     }
 
+    function startBoot() { bootOrders(); }
+
+    // Show local/cached order immediately (don't wait for Firebase).
+    try {
+        var _params = new URLSearchParams(window.location.search);
+        var _urlRef = _params.get('ref') || _params.get('order') || '';
+        if (_urlRef) {
+            trackedRef = _urlRef;
+            if (el('trackRef')) el('trackRef').value = _urlRef;
+            keys = readLocal('app_my_orders', []);
+            if (keys.indexOf(String(_urlRef)) === -1) { keys.unshift(String(_urlRef)); }
+        }
+        loadRows();
+        refreshTracked();
+    } catch (e) {}
+
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {
-        window.STORE_READY.then(bootOrders, bootOrders);
+        window.STORE_READY.then(startBoot, startBoot);
     } else {
-        bootOrders();
+        startBoot();
     }
 
     // The admin panel writes the approval on this device; refresh the customer

@@ -3051,12 +3051,17 @@
     global.addEventListener('storage', function (event) {
       if (!event.key || event.key.indexOf('app_admin_') !== 0) { return; }
       applySite();
-      if (!refs.panel.hidden && ['overview', 'orders', 'comments', 'messages', 'analytics'].indexOf(activeTab) !== -1) {
+      if (!refs.panel.hidden && ['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) !== -1) {
         renderActive();
       }
     });
     global.addEventListener('comments:changed', function () {
       if (!refs.panel.hidden && activeTab === 'comments') { renderActive(); }
+    });
+    // Firebase snapshot applied (orders/receipts/state) — refresh visible admin tab.
+    document.addEventListener('admin:applied', function () {
+      applySite();
+      scheduleAdminRender(80);
     });
   }
 

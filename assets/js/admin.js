@@ -2070,6 +2070,18 @@
   var shippingBusy = {};
   function hasShippingBusy(){ return Object.keys(shippingBusy).some(function(k){ return !!shippingBusy[k]; }); }
 
+  var _adminRenderTimer = 0;
+  function scheduleAdminRender(delay) {
+    if (_adminRenderTimer) return;
+    _adminRenderTimer = global.setTimeout(function () {
+      _adminRenderTimer = 0;
+      if (!refs.panel || refs.panel.hidden) return;
+      if (['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) === -1) return;
+      if (activeTab === 'orders' && hasShippingBusy()) return;
+      renderActive();
+    }, delay || 120);
+  }
+
   /* ---------- actions ---------- */
   // Save handlers already changed the inputs in place. Re-applying the site is
   // enough; re-rendering the whole pane on every save would waste a frame.

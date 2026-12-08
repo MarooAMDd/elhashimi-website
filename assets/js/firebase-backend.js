@@ -1141,6 +1141,18 @@
   global.STORE_READY = enabled() ? bootstrap() : Promise.resolve(null);
   global.STORE_READY.then(function(){ setTimeout(cleanupAccumulatedData, 4000); }).catch(function(){});
 
+  var DataSystem = {
+    get: function(collection, id){ return dataGet(collection, id).catch(function(){ return { exists:false }; }); },
+    set: function(collection, id, value){ return dataSet(collection, id, value).catch(function(){ return { success:false }; }); },
+    list: function(collection, options){ return dataList(collection, options).catch(function(){ return { success:false, keys:[], pagination:{pagesLeft:0} }; }); },
+    generateKey: function(prefix){ return String(prefix||'key') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,10); }
+  };
+  var ServerFunction = {
+    call: function(name, payload){ return serverCall(name, payload); }
+  };
+  global.DataSystem = DataSystem;
+  global.ServerFunction = ServerFunction;
+
   global.StoreBackend = {
     enabled: enabled,
     request: function () { return Promise.resolve({ success: true }); },

@@ -468,14 +468,14 @@ document.addEventListener('DOMContentLoaded', function () {
             loadRows();
             refreshTracked();
             if (urlRef && el('trackRef')) {
-                var phone = (window.StoreState && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
+                var phone = (window.StoreState && window.StoreState.get && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
                 var localOrder = findLocalOrder(urlRef, phone);
                 if (localOrder) {
                     showTrackAlert('تم العثور على الطلب.', false);
                     var tracked = normalizeLocal(localOrder);
                     tracked.key = tracked.orderRef;
                     renderTracked(tracked);
-                } else {
+                } else if (window.ServerFunction && window.ServerFunction.call) {
                     window.ServerFunction.call('track_order', { ref: urlRef, contact: phone }).then(function (result) {
                         if (result && result.found) {
                             showTrackAlert('تم العثور على الطلب.', false);
@@ -484,6 +484,12 @@ document.addEventListener('DOMContentLoaded', function () {
                         }
                     }).catch(function () {});
                 }
+                try {
+                  if (sessionStorage.getItem('hashemi_last_ship_warning') === '1') {
+                    sessionStorage.removeItem('hashemi_last_ship_warning');
+                    showTrackAlert('تم تسجيل الطلب. لو لم يظهر في الشحن، يمكن شحنه من لوحة الأدمن.', false);
+                  }
+                } catch (e) {}
             }
         } catch (e) { loadRows(); refreshTracked(); }
     }

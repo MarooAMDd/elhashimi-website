@@ -518,15 +518,16 @@
           return readJson(response);
         })
         .catch(function () {
-          // 2) Preflight-free fallback: a simple text/plain request carrying
-          //    the key in the URL and body. This still reaches gateways that
-          //    do not answer CORS preflight from browser pages.
           var fallbackUrl = url + (url.indexOf('?') === -1 ? '?' : '&') + (key ? ('x-api-key=' + encodeURIComponent(key)) : '');
           return post(fallbackUrl, { 'Content-Type': 'text/plain;charset=UTF-8' }, JSON.stringify(payload))
-            .then(readJson)
-            .catch(function () { return null; });
+            .then(function (response) {
+              if (!response || !response.ok) { throw new Error('shipping gateway ' + (response ? response.status : 'network')); }
+              return readJson(response);
+            });
         })
-        .then(applyResponse);
+        .then(applyResponse)
+        .then(function (j) { return { ok: !!(j && j.success), response: j || null }; })
+        .catch(function (err) { console.warn('Shipping webhook failed', err); return { ok: false, error: err && err.message ? err.message : String(err || 'network') }; });
     }
 
         var submitting = false;
@@ -539,12 +540,12 @@
         submitting = true;
         Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
         var shipped = sendShippingWebhook(order);
-        // الحفظ بعد رد منصة الشحن عشان الإجمالي النهائي (أوردر + شحن) هو اللي يتحفظ
-        var saved = shipped.then(function () { return persistOrder(order); }, function () { return persistOrder(order); });
+        // Save the order locally immediately so tracking/receipt works even if network fails.
+        var saved = persistOrder(order).catch(function () {});
         saveDraft({ orderRef: order.orderRef, submittedAt: order.createdAt, channel: channel });
         var flushed = (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush)
-          ? window.StoreBackend.flush() : Promise.resolve();
-        if (window.showToast) { window.showToast('تم استلام الطلب ' + order.orderRef); }
+          ? window.StoreBackend.flush().catch(function(){}) : Promise.resolve();
+        if (window.showToast) { window.showToast('تم تسجيل الطلب ' + order.orderRef); }
 
         if (channel === 'whatsapp') { openWhatsapp(order); }
 
@@ -558,8 +559,16 @@
           if (window.writeCart) { window.writeCart([]); }
           window.location.href = target;
         }
-        Promise.all([saved, flushed, shipped]).catch(function () {}).then(go);
-        setTimeout(go, 1500);
+        Promise.race([
+          Promise.all([saved, flushed, shipped]).then(function(results){
+            var shipResult = results && results[2];
+            if (shipResult && shipResult.ok === false) {
+              try { sessionStorage.setItem('hashemi_last_ship_warning', '1'); } catch (e) {}
+            }
+          }).catch(function(){}),
+          new Promise(function(resolve){ setTimeout(resolve, 4500); })
+        ]).then(go);
+        setTimeout(go, 5000);
       });
     });
 

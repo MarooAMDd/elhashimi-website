@@ -2549,7 +2549,13 @@
     }
     if (action === 'ship-order') {
       var shipBtn = e.target.closest('[data-act="ship-order"]');
-      if (shipBtn) { shipBtn.classList.add('is-loading'); shipBtn.disabled = true; shipBtn.setAttribute('aria-busy', 'true'); }
+      if (shipBtn) {
+        shipBtn.classList.add('is-loading');
+        shipBtn.disabled = true;
+        shipBtn.setAttribute('aria-busy', 'true');
+        var shipTxt = shipBtn.querySelector('.ship-btn-text');
+        if (shipTxt) shipTxt.textContent = '\u062C\u0627\u0631\u064A \u0627\u0644\u0634\u062D\u0646...';
+      }
       var shipOrders = read(ORDERS_KEY, []);
       if (!Array.isArray(shipOrders)) { shipOrders = []; }
       var shipTarget = findOrderById(shipOrders, target);
@@ -2584,8 +2590,14 @@
           commit('تم شحن الطلب في Bosta' + (patch.bostaTrackingNumber ? ' برقم تتبع ' + patch.bostaTrackingNumber : ''), true);
         }
       }).catch(function (err) {
-        if (shipBtn) { shipBtn.classList.remove('is-loading'); shipBtn.disabled = false; shipBtn.removeAttribute('aria-busy'); }
-        notify('فشل شحن الطلب: ' + gatewayError(err));
+        if (shipBtn) {
+          shipBtn.classList.remove('is-loading');
+          shipBtn.disabled = false;
+          shipBtn.removeAttribute('aria-busy');
+          var shipTxt = shipBtn.querySelector('.ship-btn-text');
+          if (shipTxt) shipTxt.textContent = '\u0634\u062D\u0646 \u0627\u0644\u0637\u0644\u0628';
+        }
+        notify('فشل شحن ا\u0644\u0637\u0644\u0628: ' + gatewayError(err));
       });
       return;
     }

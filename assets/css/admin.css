@@ -28,29 +28,42 @@ html.pd-pending #productDetail .product-detail::after{content:"";position:absolu
 .ad-fab,#adPeek,.edge-peek--right{display:none !important;}
 .footer-admin-link{display:inline-block;margin-top:8px;font-size:12px;opacity:.7;text-decoration:underline;color:inherit;} .footer-admin-link:hover{opacity:1;}
 
-/* Ship button loading state */
+/* Ship button loading/click state */
+.ad-btn.tiny.ship-order-btn {
+  transition: background 0.18s ease, color 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+.ad-btn.tiny.ship-order-btn:hover:not(.is-loading):not(:disabled) {
+  filter: brightness(1.06);
+}
+.ad-btn.tiny.ship-order-btn:active:not(.is-loading):not(:disabled),
+.ad-btn.tiny.ship-order-btn:focus-visible {
+  background: linear-gradient(145deg, #1e6fbf, #0f4f8f) !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 3px rgba(30,111,191,.18);
+}
 .ad-btn.tiny.is-loading {
-  background: linear-gradient(145deg, #b8860b, #7a5410);
-  opacity: 0.85;
+  background: linear-gradient(145deg, #1e6fbf, #0f4f8f) !important;
+  color: #fff !important;
+  opacity: 1;
   cursor: wait;
   position: relative;
-  color: transparent;
+  padding-inline-end: 34px;
 }
 .ad-btn.tiny.is-loading::after {
   content: '';
   position: absolute;
-  left: 50%;
+  inset-inline-end: 10px;
   top: 50%;
   width: 14px;
   height: 14px;
-  margin: -7px 0 0 -7px;
+  margin-top: -7px;
   border: 2px solid rgba(255,255,255,0.35);
   border-top-color: #fff;
   border-radius: 50%;
   animation: adSpin 0.7s linear infinite;
 }
 .ad-btn.tiny.is-loading .ship-btn-text {
-  opacity: 0;
+  color: #fff;
 }
 .ad-btn.tiny.ship-order-btn {
   transition: background 0.15s ease, opacity 0.15s ease;

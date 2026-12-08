@@ -128,6 +128,8 @@ var dbg='';
         if (countEl) { countEl.textContent = String(count); }
         if (subEl) { subEl.textContent = money(subtotal); }
         if (totEl) { totEl.textContent = money(subtotal); }
+        // تنبيه صفحة إتمام الطلب لإعادة حساب الشحن حسب السلة الجديدة
+        try { window.dispatchEvent(new CustomEvent('cart:rendered', { detail: { subtotal: subtotal, count: count } })); } catch (e) { /* متصفح قديم */ }
 
         if (emptyEl) { emptyEl.hidden = has || isCheckout; }
         if (summaryEl) { summaryEl.hidden = !has && !isCheckout; }

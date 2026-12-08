@@ -16,6 +16,11 @@
   var SETTINGS_KEY = 'app_admin_settings';
   var CART_KEY = 'app_cart';
 
+  // منصة الشحن على Vercel — الرابط الدائم ومفتاح ويب هوك المتجر (إنشاء بوليصات فقط؛
+  // عمليات الشحن والإلغاء محمية بتوكن لوحة المنصة غير الموجود هنا)
+  var SHIPPING_API = 'https://bosta-shipping-platform.vercel.app';
+  var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
+
   function bootCheckout(){
     var form = document.getElementById('checkoutForm');
     if (!form) { return; }
@@ -133,8 +138,8 @@
     }
 
     Array.prototype.forEach.call(form.querySelectorAll('input, textarea, select'), function (input) {
-      input.addEventListener('input', function () { saveDraft(); });
-      input.addEventListener('change', function () { saveDraft(); });
+      input.addEventListener('input', function () { saveDraft(); scheduleQuote(); });
+      input.addEventListener('change', function () { saveDraft(); scheduleQuote(); });
     });
 
     function setLocationError(message) {
@@ -174,17 +179,24 @@
       if (focusEl) { focusEl.focus(); }
     }
 
+    function cleanPhone(value) {
+      var p = digits(value);
+      if (p.length >= 12 && p.indexOf('20') === 0) { p = '0' + p.slice(2); }
+      return p;
+    }
+
     function validate() {
       var name = fields.name ? fields.name.value.trim() : '';
-      var phone = digits(fields.phone ? fields.phone.value : '');
+      var phone = cleanPhone(fields.phone ? fields.phone.value : '');
       var city = fields.city ? fields.city.value.trim() : '';
       var zone = fields.zone ? fields.zone.value.trim() : '';
       var firstLine = fields.address ? fields.address.value.trim() : '';
       if (!name) { showError('اكتب الاسم الكامل أولاً.', fields.name); return false; }
-      if (phone.length < 9) { showError('اكتب رقم هاتف صحيحًا (9 أرقام على الأقل).', fields.phone); return false; }
+      if (name.split(/\s+/).filter(Boolean).length < 2) { showError('اكتب الاسم الأول واسم العائلة على الأقل (مثال: أحمد محمد).', fields.name); return false; }
+      if (!/^01[0125][0-9]{8}$/.test(phone)) { showError('اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).', fields.phone); return false; }
       if (!city) { showError('اختر المحافظة أولاً.', fields.city); return false; }
       if (zone.length < 2) { showError('اكتب المنطقة أو الحي (مثال: الدقي، مدينة نصر).', fields.zone); return false; }
-      if (firstLine.length < 5) { showError('اكتب العنوان بالتفصيل: اسم الشارع وعلامة مميزة قريبة.', fields.address); return false; }
+      if (firstLine.length < 10) { showError('اكتب العنوان بالتفصيل: اسم الشارع، رقم الشقة، وعلامة مميزة قريبة.', fields.address); return false; }
       if (!window.readCart || !window.readCart().length) { showError('سلتك فارغة. أضف منتجات أولاً.', null); return false; }
       if (errorEl) { errorEl.hidden = true; }
       return true;
@@ -213,6 +225,8 @@
         return sum + (Number(item.price) || 0) * (Number(item.qty) || 0);
       }, 0);
       var qty = cart.reduce(function (sum, item) { return sum + (Number(item.qty) || 0); }, 0);
+      var shippingCost = quoteState.shippingCost;
+      var finalTotal = quoteState.totalDue !== null && quoteState.totalDue !== undefined ? quoteState.totalDue : total;
       var ref = orderRef();
       var now = new Date();
       var visitor = window.VisitorProfile ? window.VisitorProfile.register(data.name, data.phone) : null;
@@ -240,7 +254,9 @@
         itemsSummary: lines.join('\n'),
         product: cart.map(function (item) { return item.name || 'منتج'; }).join('، '),
         qty: qty,
-        total: total,
+        subtotal: total,
+        shippingCost: shippingCost,
+        total: finalTotal,
         status: 'جديد',
         statusCode: 'NEW',
         channel: channel,
@@ -292,6 +308,8 @@
           note: order.note || '',
           items: (order.items || []).map(function (it) { return { name: it.name || '', qty: it.qty || 1, price: it.price || 0, image: (window.resolveItemImage ? window.resolveItemImage(it) : it.image) || '', variant: it.variant || it.size || '' }; }),
           itemsSummary: order.itemsSummary || order.product || '',
+          subtotal: order.subtotal || 0,
+          shippingCost: (order.shippingCost !== undefined && order.shippingCost !== null) ? order.shippingCost : null,
           total: order.total || 0,
           paymentMethod: 'الدفع عند الاستلام',
           status: order.status || order.statusCode || 'NEW',
@@ -347,7 +365,11 @@
       parts.push(structured ? ('بيانات الشحن:\n' + structured) : ('العنوان بالتفصيل: ' + order.address));
       parts.push('رابط الموقع: ' + (order.locationUrl || 'لم يُرفق'));
       if (order.note) { parts.push('ملاحظة: ' + order.note); }
-      parts.push('الإجمالي: ' + money(order.total) + '\nالدفع عند الاستلام.');
+      if (order.shippingCost !== null && order.shippingCost !== undefined) {
+        parts.push('المنتجات: ' + money(order.subtotal) + '\nالشحن: ' + money(order.shippingCost) + '\nالإجمالي النهائي: ' + money(order.total) + '\nالدفع عند الاستلام.');
+      } else {
+        parts.push('الإجمالي: ' + money(order.total) + '\nالدفع عند الاستلام.');
+      }
       return parts.join('\n\n');
     }
 
@@ -359,13 +381,82 @@
     }
 
     function itemWeightKg(item) {
-      var size = String((item && (item.size || item.variant)) || '');
-      if (/كجم|كيلو|kg/i.test(size)) { return 1; }
-      if (size.indexOf('1000') !== -1) { return 1; }
-      if (size.indexOf('500') !== -1) { return 0.5; }
-      if (size.indexOf('250') !== -1) { return 0.25; }
+      if (!item) { return 0; }
+      if (Number(item.weightKg) > 0) { return Number(item.weightKg); }
+      if (Number(item.weight) > 0) { var w0 = Number(item.weight); return w0 > 10 ? w0 / 1000 : w0; }
+      var text = String(item.size || item.variant || '') + ' ' + String(item.packaging || '') + ' ' + String(item.name || '');
+      if (/نصف كيلو|نص كيلو/.test(text)) { return 0.5; }
+      if (/ربع كيلو/.test(text)) { return 0.25; }
+      var kilo = text.match(/([0-9]+(?:[.,][0-9]+)?)\s*(كجم|كيلو|kg)/i);
+      if (kilo) { return parseFloat(kilo[1].replace(',', '.')); }
+      var gram = text.match(/([0-9]+(?:[.,][0-9]+)?)\s*(جم|جرام|g\b)/i);
+      if (gram) { return parseFloat(gram[1].replace(',', '.')) / 1000; }
+      var lone = text.match(/([0-9]+(?:[.,][0-9]+)?)/);
+      if (lone) { var n = parseFloat(lone[1].replace(',', '.')); return n >= 100 ? n / 1000 : (n > 0 ? n : 0.5); }
       return 0.5;
     }
+
+    function platformItems(cart) {
+      return (cart || []).map(function (item) {
+        return {
+          name: ((item.name || 'منتج') + (item.size ? ' — ' + item.size : '') + (item.packaging ? ' ' + item.packaging : '')).trim(),
+          quantity: Number(item.qty) || 1,
+          weight: itemWeightKg(item)
+        };
+      });
+    }
+
+    function cartSubtotal(cart) {
+      return (cart || []).reduce(function (sum, item) {
+        return sum + (Number(item.price) || 0) * (Number(item.qty) || 0);
+      }, 0);
+    }
+
+    // حساب الشحن الحي من منصة الشحن حسب المحافظة وأوزان السلة
+    var quoteState = { shippingCost: null, totalDue: null, zoneLabel: '' };
+    var quoteTimer = null;
+
+    function updateQuote() {
+      var gov = fields.city ? fields.city.value : '';
+      var shipEl = document.getElementById('cartShipping');
+      var rowEl = document.getElementById('shippingRow');
+      var totEl = document.getElementById('cartTotal');
+      var cart = window.readCart ? window.readCart() : [];
+      if (!gov || !cart.length) {
+        quoteState = { shippingCost: null, totalDue: null, zoneLabel: '' };
+        if (rowEl) { rowEl.hidden = true; }
+        if (totEl) { totEl.textContent = money(cartSubtotal(cart)); }
+        return;
+      }
+      fetch(SHIPPING_API + '/api/pricing/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city: gov,
+          zone: fields.zone ? fields.zone.value.trim() : '',
+          items: platformItems(cart),
+          cod: cartSubtotal(cart)
+        })
+      }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j && j.success && j.data) {
+          quoteState.shippingCost = j.data.shippingCost;
+          quoteState.totalDue = j.data.totalDue;
+          quoteState.zoneLabel = j.data.zoneLabel || '';
+          if (shipEl) { shipEl.textContent = money(j.data.shippingCost); }
+          if (rowEl) { rowEl.hidden = false; }
+          if (totEl) { totEl.textContent = money(j.data.totalDue); }
+        }
+      }).catch(function () {
+        // فشل الاتصال بالمنصة: الإجمالي يفضل من غير شحن لحد ما يتواصل السيرفر
+      });
+    }
+
+    function scheduleQuote() {
+      if (quoteTimer) { clearTimeout(quoteTimer); }
+      quoteTimer = setTimeout(updateQuote, 350);
+    }
+
+    window.addEventListener('cart:rendered', scheduleQuote);
 
     // Hand the order to the shipping platform (Bosta gateway) in the exact
     // payload shape it expects. Runs by default against the local gateway;
@@ -373,24 +464,22 @@
     // A slow/unreachable gateway must never block or fail the order.
     function sendShippingWebhook(order) {
       var config = settings();
-      var url = String(config.bostaWebhookUrl || '').trim() || 'https://brand-unified-native-integer.trycloudflare.com/api/webhooks/store';
+      var url = String(config.bostaWebhookUrl || '').trim() || (SHIPPING_API + '/api/webhooks/store');
       if (typeof fetch !== 'function') { return Promise.resolve(null); }
-      var key = String(config.bostaWebhookKey || '').trim();
+      var key = String(config.bostaWebhookKey || '').trim() || DEFAULT_STORE_KEY;
       var payload = {
         externalRef: order.orderRef,
         customerName: order.customer || '',
-        phone: digits(order.phone),
+        phone: cleanPhone(order.phone),
         address: {
           firstLine: order.firstLine || order.address || '',
           buildingNumber: order.buildingNumber || '',
           city: order.city || order.cityName || '',
           zone: order.zone || ''
         },
-        cod: Number(order.total) || 0,
-        notes: order.note || '',
-        items: (order.items || []).map(function (it) {
-          return { name: it.name || '', quantity: Number(it.qty) || 1, weight: itemWeightKg(it) };
-        })
+        cod: Number(order.subtotal !== undefined && order.subtotal !== null ? order.subtotal : order.total) || 0,
+        notes: [order.note, order.locationUrl ? 'الموقع: ' + order.locationUrl : ''].filter(Boolean).join(' — '),
+        items: platformItems(order.items || [])
       };
       if (key) { payload.apiKey = key; }
       function post(target, headers, body) {
@@ -413,6 +502,16 @@
       //    gateway answers CORS preflight, or is same-origin).
       var headers = { 'Content-Type': 'application/json' };
       if (key) { headers['x-api-key'] = key; }
+      function applyResponse(j) {
+        if (j && j.success && j.data) {
+          if (j.shippingCost !== undefined) { order.shippingCost = j.shippingCost; }
+          else if (j.data.shippingCost !== undefined) { order.shippingCost = j.data.shippingCost; }
+          if (j.totalDue !== undefined) { order.total = j.totalDue; }
+          else if (j.data.totalDue !== undefined) { order.total = j.data.totalDue; }
+          order.platformShipmentId = j.data.id;
+        }
+        return j;
+      }
       return post(url, headers, JSON.stringify(payload))
         .then(function (response) {
           if (!response || !response.ok) { throw new Error('shipping gateway ' + (response ? response.status : 'network')); }
@@ -426,7 +525,8 @@
           return post(fallbackUrl, { 'Content-Type': 'text/plain;charset=UTF-8' }, JSON.stringify(payload))
             .then(readJson)
             .catch(function () { return null; });
-        });
+        })
+        .then(applyResponse);
     }
 
         var submitting = false;
@@ -438,8 +538,9 @@
         if (!order) { return; }
         submitting = true;
         Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
-        var saved = persistOrder(order);
         var shipped = sendShippingWebhook(order);
+        // الحفظ بعد رد منصة الشحن عشان الإجمالي النهائي (أوردر + شحن) هو اللي يتحفظ
+        var saved = shipped.then(function () { return persistOrder(order); }, function () { return persistOrder(order); });
         saveDraft({ orderRef: order.orderRef, submittedAt: order.createdAt, channel: channel });
         var flushed = (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.flush)
           ? window.StoreBackend.flush() : Promise.resolve();
@@ -463,6 +564,7 @@
     });
 
     loadDraft();
+    scheduleQuote();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootCheckout); else bootCheckout();
 })();

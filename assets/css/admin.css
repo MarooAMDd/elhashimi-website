@@ -27,3 +27,41 @@ html.pd-pending #productDetail .product-detail::after{content:"";position:absolu
 /* admin entry hidden - opened via footer link */
 .ad-fab,#adPeek,.edge-peek--right{display:none !important;}
 .footer-admin-link{display:inline-block;margin-top:8px;font-size:12px;opacity:.7;text-decoration:underline;color:inherit;} .footer-admin-link:hover{opacity:1;}
+
+/* Ship button loading state */
+.ad-btn.tiny.is-loading {
+  background: linear-gradient(145deg, #b8860b, #7a5410);
+  opacity: 0.85;
+  cursor: wait;
+  position: relative;
+  color: transparent;
+}
+.ad-btn.tiny.is-loading::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: adSpin 0.7s linear infinite;
+}
+.ad-btn.tiny.is-loading .ship-btn-text {
+  opacity: 0;
+}
+.ad-btn.tiny.ship-order-btn {
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.ad-btn.tiny.ship-order-btn:hover:not(.is-loading):not(:disabled) {
+  filter: brightness(1.1);
+}
+.ad-btn.tiny.ship-order-btn:disabled:not(.is-loading) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+@keyframes adSpin {
+  to { transform: rotate(360deg); }
+}

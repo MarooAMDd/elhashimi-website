@@ -127,6 +127,9 @@
 
         '<div style="display:flex;justify-content:flex-end;margin-bottom:16px">' +
           '<div style="min-width:280px;background:#faf7f1;border:1px solid #efe3cc;border-radius:14px;padding:14px 16px">' +
+            ((r.shippingCost !== null && r.shippingCost !== undefined)
+              ? rowLine('المنتجات', money(r.subtotal !== null && r.subtotal !== undefined ? r.subtotal : total)) + rowLine('الشحن', money(r.shippingCost))
+              : '') +
             rowLine('طريقة الدفع', r.paymentMethod || 'الدفع عند الاستلام') +
             '<div style="display:flex;justify-content:space-between;gap:12px;font-size:20px;font-weight:800;color:#8a5a22;margin-top:8px;padding-top:10px;border-top:1px dashed #dccaa8"><span>الإجمالي النهائي</span><span>' + esc(money(total)) + '</span></div>' +
           '</div>' +

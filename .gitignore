@@ -6,3 +6,5 @@ Thumbs.db
 .env.*
 firebase-debug.log
 .firebase/
+.vercel
+.env*

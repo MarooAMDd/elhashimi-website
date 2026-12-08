@@ -2555,6 +2555,17 @@
       notify('جاري شحن الطلب عبر Bosta...');
       gatewayRequest('/api/shipments-and-ship', 'POST', orderShipPayload(shipTarget), true).then(function (json) {
         var data = (json && json.data) || {};
+        // The gateway deduplicates by order ref: when the checkout webhook
+        // already created this shipment (still pending), ship that existing
+        // record instead of expecting a brand-new AWB from the create call.
+        if (json && json.duplicate && data.id && data.status !== 'shipped') {
+          return gatewayRequest('/api/shipments/' + encodeURIComponent(data.id) + '/ship-to-bosta', 'POST', {}, true).then(function (shipJson) {
+            return { data: (shipJson && shipJson.data) || data, opaque: !!(shipJson && shipJson.opaque) };
+          });
+        }
+        return json;
+      }).then(function (json) {
+        var data = (json && json.data) || {};
         var at = new Date().toISOString();
         var patch = {
           status: 'تم الشحن',

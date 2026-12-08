@@ -2067,6 +2067,9 @@
     try { return global.sessionStorage.getItem(AUTH_KEY) === '1'; } catch (error) { return false; }
   }
 
+  var shippingBusy = {};
+  function hasShippingBusy(){ return Object.keys(shippingBusy).some(function(k){ return !!shippingBusy[k]; }); }
+
   /* ---------- actions ---------- */
   // Save handlers already changed the inputs in place. Re-applying the site is
   // enough; re-rendering the whole pane on every save would waste a frame.
@@ -2548,6 +2551,8 @@
       return;
     }
     if (action === 'ship-order') {
+      if (shippingBusy[target]) { return; }
+      shippingBusy[target] = true;
       var shipBtn = e.target.closest('[data-act="ship-order"]');
       if (shipBtn) {
         shipBtn.classList.add('is-loading');
@@ -2559,13 +2564,15 @@
       var shipOrders = read(ORDERS_KEY, []);
       if (!Array.isArray(shipOrders)) { shipOrders = []; }
       var shipTarget = findOrderById(shipOrders, target);
-      if (!shipTarget) { if (shipBtn) { shipBtn.classList.remove('is-loading'); shipBtn.disabled = false; shipBtn.removeAttribute('aria-busy'); } return; }
+      if (!shipTarget) {
+        delete shippingBusy[target];
+        if (shipBtn) { shipBtn.classList.remove('is-loading'); shipBtn.disabled = false; shipBtn.removeAttribute('aria-busy'); var st=shipBtn.querySelector('.ship-btn-text'); if(st) st.textContent='شحن الطلب'; }
+        notify('لم يتم العثور على الطلب');
+        return;
+      }
       notify('جاري شحن الطلب عبر Bosta...');
       gatewayRequest('/api/shipments-and-ship', 'POST', orderShipPayload(shipTarget), true).then(function (json) {
         var data = (json && json.data) || {};
-        // The gateway deduplicates by order ref: when the checkout webhook
-        // already created this shipment (still pending), ship that existing
-        // record instead of expecting a brand-new AWB from the create call.
         if (json && json.duplicate && data.id && data.status !== 'shipped') {
           return gatewayRequest('/api/shipments/' + encodeURIComponent(data.id) + '/ship-to-bosta', 'POST', {}, true).then(function (shipJson) {
             return { data: (shipJson && shipJson.data) || data, opaque: !!(shipJson && shipJson.opaque) };
@@ -2583,15 +2590,7 @@
           bostaTrackingNumber: data.trackingNumber || data.tracking_number || '',
           timelineJson: timelineWith(shipTarget, 'OUT_FOR_DELIVERY')
         };
-        if (shipBtn) {
-          shipBtn.classList.remove('is-loading');
-          shipBtn.classList.add('shipped-done');
-          shipBtn.disabled = true;
-          var shipTxtDone = shipBtn.querySelector('.ship-btn-text');
-          if (shipTxtDone) shipTxtDone.textContent = 'تم الشحن';
-          var shipIcon = shipBtn.querySelector('i');
-          if (shipIcon) shipIcon.className = 'fa-solid fa-circle-check';
-        }
+        delete shippingBusy[target];
         patchOrder(target, patch);
         if (json && json.opaque) {
           commit('تم إرسال الشحنة إلى Bosta — رقم التتبع سيظهر في منصة الشحن', true);
@@ -2599,14 +2598,11 @@
           commit('تم شحن الطلب في Bosta' + (patch.bostaTrackingNumber ? ' برقم تتبع ' + patch.bostaTrackingNumber : ''), true);
         }
       }).catch(function (err) {
-        if (shipBtn) {
-          shipBtn.classList.remove('is-loading');
-          shipBtn.disabled = false;
-          shipBtn.removeAttribute('aria-busy');
-          var shipTxt = shipBtn.querySelector('.ship-btn-text');
-          if (shipTxt) shipTxt.textContent = '\u0634\u062D\u0646 \u0627\u0644\u0637\u0644\u0628';
-        }
-        notify('فشل شحن ا\u0644\u0637\u0644\u0628: ' + gatewayError(err));
+        delete shippingBusy[target];
+        var errText = gatewayError(err);
+        console.error('Bosta ship failed', err);
+        notify('فشل شحن الطلب: ' + errText);
+        if (!refs.panel.hidden && activeTab === 'orders') { renderActive(); }
       });
       return;
     }

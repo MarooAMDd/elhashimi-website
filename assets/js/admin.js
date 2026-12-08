@@ -190,8 +190,8 @@
   function bostaSettings() { return read(SETTINGS_KEY, {}) || {}; }
 
   function shippingOrigin() {
-    var url = String(bostaSettings().bostaWebhookUrl || '').trim() || 'https://brand-unified-native-integer.trycloudflare.com/api/webhooks/store';
-    try { return new global.URL(url).origin; } catch (error) { return 'https://brand-unified-native-integer.trycloudflare.com'; }
+    var url = String(bostaSettings().bostaWebhookUrl || '').trim() || 'https://bosta-shipping-platform.vercel.app/api/webhooks/store';
+    try { return new global.URL(url).origin; } catch (error) { return 'https://bosta-shipping-platform.vercel.app'; }
   }
 
   function bostaToken() { return String(bostaSettings().bostaAdminToken || '').trim(); }

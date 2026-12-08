@@ -448,8 +448,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function bootOrders() {
-        loadRows();
-        refreshTracked();
         // Auto-track after checkout redirect (?ref=...&receipt=...).
         try {
             var params = new URLSearchParams(window.location.search);
@@ -462,6 +460,8 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (el('trackContact') && _phone) el('trackContact').value = _phone;
                 trackedRef = urlRef;
             }
+            loadRows();
+            refreshTracked();
             if (urlRef && el('trackRef')) {
                 var phone = (window.StoreState && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
                 var localOrder = findLocalOrder(urlRef, phone);
@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     }).catch(function () {});
                 }
             }
-        } catch (e) {}
+        } catch (e) { loadRows(); refreshTracked(); }
     }
 
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') {

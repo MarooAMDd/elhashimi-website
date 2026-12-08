@@ -234,12 +234,21 @@ document.addEventListener('DOMContentLoaded', function () {
         var orders = readLocal('app_admin_orders', []);
         var wantedRef = String(ref || '').trim().toLowerCase();
         var wantedContact = digits(contact);
-        if (!Array.isArray(orders)) { return null; }
+        if (!Array.isArray(orders)) { orders = []; }
         for (var i = 0; i < orders.length; i++) {
             var order = orders[i];
             var sameRef = String(order.orderRef || order.id || '').toLowerCase() === wantedRef;
             var sameContact = !wantedContact || digits(order.phone).indexOf(wantedContact) !== -1;
             if (sameRef && sameContact) { return order; }
+        }
+        var localCache = [];
+        try { localCache = JSON.parse(localStorage.getItem('app_my_orders_local') || sessionStorage.getItem('app_my_orders_local') || '[]'); } catch (e) { localCache = []; }
+        if (!Array.isArray(localCache)) { localCache = []; }
+        for (var j = 0; j < localCache.length; j++) {
+            var cached = localCache[j];
+            var sameRef2 = String(cached.orderRef || cached.id || '').toLowerCase() === wantedRef;
+            var sameContact2 = !wantedContact || digits(cached.phone).indexOf(wantedContact) !== -1;
+            if (sameRef2 && sameContact2) { return cached; }
         }
         return null;
     }
@@ -378,12 +387,25 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!Array.isArray(keys)) { keys = []; }
         var adminOrders = readLocal('app_admin_orders', []);
         if (!Array.isArray(adminOrders)) { adminOrders = []; }
+        var localCache = [];
+        try { localCache = JSON.parse(localStorage.getItem('app_my_orders_local') || sessionStorage.getItem('app_my_orders_local') || '[]'); } catch (e) { localCache = []; }
+        if (!Array.isArray(localCache)) { localCache = []; }
+        try {
+            localCache.forEach(function(o){ var r = String((o && (o.orderRef||o.id)) || ''); if (r && keys.indexOf(r) === -1) keys.push(r); });
+            var lastReceipt = JSON.parse(localStorage.getItem('hashemi_last_receipt') || 'null');
+            if (lastReceipt && lastReceipt.orderRef && keys.indexOf(String(lastReceipt.orderRef)) === -1) keys.push(String(lastReceipt.orderRef));
+        } catch (e) {}
         return keys.map(function (key) {
             var order = null;
             for (var i = 0; i < adminOrders.length; i++) {
                 if (String(adminOrders[i].orderRef || adminOrders[i].id) === String(key)) { order = adminOrders[i]; break; }
             }
-            if (!order) { return null; }
+            if (!order) {
+                for (var j = 0; j < localCache.length; j++) {
+                    if (String(localCache[j].orderRef || localCache[j].id) === String(key)) { order = localCache[j]; break; }
+                }
+            }
+            if (!order) { return { key: String(key), created_at: '', data: { orderRef: String(key), status: 'NEW', statusAt: '', itemsSummary: '', total: 0 } }; }
             var data = normalizeLocal(order);
             data.key = String(key);
             return { key: String(key), created_at: order.date || order.createdAt || '', data: data };
@@ -420,7 +442,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (!result || !result.exists || !result.data_json) { return null; }
                 return { key: key, created_at: result.created_at || '', data: parseData(result.data_json) };
             }).catch(function () { return null; });
-        })).then(function (rows) { renderRows(localRows.concat(rows)); });
+        })).then(function (rows) {
+            renderRows((rows || []).filter(Boolean).concat(localRows));
+        });
     }
 
     function bootOrders() {
@@ -430,11 +454,16 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             var params = new URLSearchParams(window.location.search);
             var urlRef = params.get('ref') || params.get('order') || '';
-            if (urlRef && el('trackRef')) {
-                el('trackRef').value = urlRef;
-                var phone = (window.StoreState && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
-                if (el('trackContact') && phone) { el('trackContact').value = phone; }
+            if (urlRef) {
+                var _phone = (window.StoreState && window.StoreState.get('app_customer_phone','')) || (el('trackContact') ? el('trackContact').value : '') || '';
+                rememberOrder(urlRef, _phone);
+                keys = readLocal('app_my_orders', []);
+                if (el('trackRef')) el('trackRef').value = urlRef;
+                if (el('trackContact') && _phone) el('trackContact').value = _phone;
                 trackedRef = urlRef;
+            }
+            if (urlRef && el('trackRef')) {
+                var phone = (window.StoreState && window.StoreState.get('app_customer_phone', '')) || (el('trackContact') ? el('trackContact').value : '') || '';
                 var localOrder = findLocalOrder(urlRef, phone);
                 if (localOrder) {
                     showTrackAlert('تم العثور على الطلب.', false);

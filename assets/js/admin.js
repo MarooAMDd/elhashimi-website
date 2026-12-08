@@ -1397,7 +1397,7 @@
           '</select></td>' +
           '<td>' +
           (shipped
-            ? '<button class="ad-btn approved tiny" type="button" disabled><i class="fa-solid fa-truck-fast"></i> تم الشحن' + (o.bostaTrackingNumber ? ' • ' + esc(o.bostaTrackingNumber) : '') + '</button> '
+            ? '<button class="ad-btn approved shipped-done tiny" type="button" disabled><i class="fa-solid fa-circle-check"></i> تم الشحن' + (o.bostaTrackingNumber ? ' • ' + esc(o.bostaTrackingNumber) : '') + '</button> '
             : (cancelled ? '' : '<button class="ad-btn tiny ship-order-btn" type="button" data-act="ship-order" data-id="' + esc(o.id) + '"><i class="fa-solid fa-truck-fast"></i> <span class="ship-btn-text">شحن الطلب</span></button> ')) +
           (o.bostaShipmentId
             ? '<button class="ad-btn ghost tiny" type="button" data-act="cancel-shipment" data-id="' + esc(o.id) + '"><i class="fa-solid fa-ban"></i> إلغاء الشحنة</button> ' +
@@ -2583,6 +2583,15 @@
           bostaTrackingNumber: data.trackingNumber || data.tracking_number || '',
           timelineJson: timelineWith(shipTarget, 'OUT_FOR_DELIVERY')
         };
+        if (shipBtn) {
+          shipBtn.classList.remove('is-loading');
+          shipBtn.classList.add('shipped-done');
+          shipBtn.disabled = true;
+          var shipTxtDone = shipBtn.querySelector('.ship-btn-text');
+          if (shipTxtDone) shipTxtDone.textContent = 'تم الشحن';
+          var shipIcon = shipBtn.querySelector('i');
+          if (shipIcon) shipIcon.className = 'fa-solid fa-circle-check';
+        }
         patchOrder(target, patch);
         if (json && json.opaque) {
           commit('تم إرسال الشحنة إلى Bosta — رقم التتبع سيظهر في منصة الشحن', true);

@@ -225,8 +225,17 @@ document.addEventListener('DOMContentLoaded', function () {
         node.classList.toggle('is-error', !!isError);
         node.classList.toggle('is-success', !isError);
     }
+    // Normalized identity used to dedupe the same order across the tracked
+    // panel and the saved-orders list (case/space tolerant).
+    function refKey(value) { return String(value || '').trim().toLowerCase(); }
+    // Refs currently rendered in the "طلباتي" list. Used so the tracked panel
+    // never shows a second copy of an order that is already listed below.
+    var shownRefs = {};
     function renderTracked(order) {
         var wrap = el('trackResult');
+        if (!wrap) { return; }
+        var ref = refKey(order && (order.orderRef || order.id || order.key));
+        if (ref && shownRefs[ref]) { wrap.innerHTML = ''; return; }
         wrap.innerHTML = '';
         wrap.appendChild(card({ key: order.key, created_at: order.createdAt || '', data: order }));
     }
@@ -402,6 +411,11 @@ document.addEventListener('DOMContentLoaded', function () {
     function localOrderRows() {
         keys = readLocal('app_my_orders', []);
         if (!Array.isArray(keys)) { keys = []; }
+        // Normalize + dedupe the saved refs so a duplicated entry in storage can
+        // never produce two cards (or two remote fetches) for the same order.
+        keys = keys.map(String).filter(function (k) { return !!k; });
+        var _seenKey = {};
+        keys = keys.filter(function (k) { if (_seenKey[k]) { return false; } _seenKey[k] = true; return true; });
         var adminOrders = readLocal('app_admin_orders', []);
         if (!Array.isArray(adminOrders)) { adminOrders = []; }
         var localCache = [];
@@ -436,15 +450,22 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!Array.isArray(hidden)) { hidden = []; }
         hidden = hidden.map(String);
         var valid = rows.filter(Boolean).filter(function (record) {
-            var ref = String((record.data && (record.data.orderRef || record.data.id)) || record.key || '');
+            var rawRef = String((record.data && (record.data.orderRef || record.data.id)) || record.key || '');
+            var ref = refKey(rawRef);
             if (!ref) return false;
-            if (hidden.indexOf(ref) !== -1 || hidden.indexOf(String(record.key || '')) !== -1) return false;
+            if (hidden.indexOf(rawRef) !== -1 || hidden.indexOf(String(record.key || '')) !== -1) return false;
             if (seen[ref]) { return false; }
             seen[ref] = true;
             return true;
         });
         listEl.innerHTML = '';
-        valid.forEach(function (record) { listEl.appendChild(card(record)); });
+        shownRefs = {};
+        valid.forEach(function (record) {
+            var rawRef = String((record.data && (record.data.orderRef || record.data.id)) || record.key || '');
+            if (rawRef) { shownRefs[refKey(rawRef)] = true; }
+            if (record.key) { shownRefs[refKey(record.key)] = true; }
+            listEl.appendChild(card(record));
+        });
         emptyEl.hidden = valid.length !== 0;
     }
 

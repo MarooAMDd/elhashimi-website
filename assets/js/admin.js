@@ -2565,7 +2565,7 @@
     if (action === 'ship-order') {
       if (shippingBusy[target]) { return; }
       shippingBusy[target] = true;
-      var shipBtn = e.target.closest('[data-act="ship-order"]');
+      var shipBtn = document.querySelector('[data-act="ship-order"][data-id="' + target + '"]');
       if (shipBtn) {
         shipBtn.classList.add('is-loading');
         shipBtn.disabled = true;

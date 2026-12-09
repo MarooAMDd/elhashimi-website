@@ -462,9 +462,17 @@
     // payload shape it expects. Runs by default against the local gateway;
     // the admin can point it at the deployed gateway URL in store settings.
     // A slow/unreachable gateway must never block or fail the order.
+    function shippingWebhookUrl() {
+      var config = settings() || {};
+      var url = String(config.bostaWebhookUrl || '').trim();
+      // روابط trycloudflare مؤقتة ومنتهية — نرجع دايمًا للرابط الدائم للمنصة
+      if (!url || /trycloudflare\.com/i.test(url)) { url = SHIPPING_API + '/api/webhooks/store'; }
+      return url;
+    }
+
     function sendShippingWebhook(order) {
       var config = settings();
-      var url = String(config.bostaWebhookUrl || '').trim() || (SHIPPING_API + '/api/webhooks/store');
+      var url = shippingWebhookUrl();
       if (typeof fetch !== 'function') { return Promise.resolve(null); }
       var key = String(config.bostaWebhookKey || '').trim() || DEFAULT_STORE_KEY;
       var payload = {
@@ -509,6 +517,8 @@
           if (j.totalDue !== undefined) { order.total = j.totalDue; }
           else if (j.data.totalDue !== undefined) { order.total = j.data.totalDue; }
           order.platformShipmentId = j.data.id;
+          order.platformShipmentAt = new Date().toISOString();
+          order.platformShipmentOk = true;
         }
         return j;
       }

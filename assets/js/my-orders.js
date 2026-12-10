@@ -605,4 +605,11 @@ document.addEventListener('DOMContentLoaded', function () {
         refreshTracked();
         if (chatOrder) { loadChat(); }
     });
+    // تحديث فوري عند استلام platformShipmentId من منصة الشحن
+    window.addEventListener('order:updated', function (e) {
+      if (e && e.detail && e.detail.orderRef) {
+        loadRows();
+        refreshTracked();
+      }
+    });
 });

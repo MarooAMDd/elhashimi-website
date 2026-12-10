@@ -2556,6 +2556,7 @@
     }
     if (action === 'add-order') return addOrder();
     if (action === 'del-order') {
+      if (!global.confirm('هل أنت متأكد من حذف هذا الطلب؟ لا يمكن التراجع عن الحذف.')) return;
       var allOrders = read(ORDERS_KEY, []);
       if (Array.isArray(allOrders)) {
         allOrders.forEach(function (o) {

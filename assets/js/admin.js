@@ -2363,7 +2363,8 @@
     var orders = read(ORDERS_KEY, []);
     if (!Array.isArray(orders)) { orders = []; }
     var status = refs.body.querySelector('#adOrderStatus').value;
-    var ref = 'HS-' + Date.now().toString(36).toUpperCase();
+    // منع تكرار orderRef: نضيف جزء عشوائي صغير
+    var ref = 'HS-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
     var order = {
       id: ref, orderRef: ref, customer: customer,
       phone: refs.body.querySelector('#adOrderPhone').value.trim(),
@@ -2626,6 +2627,8 @@
             pushPatch.shippingCost = json.shippingCost;
           }
           patchOrder(target, pushPatch);
+          // إخطار أي تبويب مفتوح لتحديث الطلب فورًا
+          try { window.dispatchEvent(new CustomEvent('order:updated', { detail: { orderRef: pushTarget.orderRef || pushTarget.id, platformShipmentId: data.id } })); } catch (e) {}
           commit('تم إرسال الطلب لمنصة الشحن ✓', true);
         })
         .catch(function (err) {
@@ -3080,6 +3083,12 @@
     document.addEventListener('admin:applied', function () {
       applySite();
       scheduleAdminRender(80);
+    });
+    // Order updated from checkout (platformShipmentId received) — refresh orders tab.
+    window.addEventListener('order:updated', function (e) {
+      if (e && e.detail && e.detail.orderRef) {
+        scheduleAdminRender(50);
+      }
     });
   }
 

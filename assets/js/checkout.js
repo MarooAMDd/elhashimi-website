@@ -227,7 +227,8 @@
       var qty = cart.reduce(function (sum, item) { return sum + (Number(item.qty) || 0); }, 0);
       var shippingCost = quoteState.shippingCost;
       var finalTotal = quoteState.totalDue !== null && quoteState.totalDue !== undefined ? quoteState.totalDue : total;
-      var ref = orderRef();
+      // منع تكرار orderRef: نضيف جزء عشوائي صغير + timestamp دقيق
+      var ref = orderRef() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
       var now = new Date();
       var visitor = window.VisitorProfile ? window.VisitorProfile.register(data.name, data.phone) : null;
       var visitorId = visitor && (visitor.id || visitor.visitorId) ? (visitor.id || visitor.visitorId) : (window.VisitorProfile ? window.VisitorProfile.getId() : '');
@@ -519,6 +520,8 @@
           order.platformShipmentId = j.data.id;
           order.platformShipmentAt = new Date().toISOString();
           order.platformShipmentOk = true;
+          // إخطار لوحة الأدمن (إن كانت مفتوحة) لتحديث الطلب فورًا
+          try { window.dispatchEvent(new CustomEvent('order:updated', { detail: { orderRef: order.orderRef, platformShipmentId: j.data.id } })); } catch (e) {}
         }
         return j;
       }
@@ -582,6 +585,9 @@
             var shipResult = results && results[2];
             if (shipResult && shipResult.ok === false) {
               try { sessionStorage.setItem('hashemi_last_ship_warning', '1'); } catch (e) {}
+              // رسالة واضحة للعميل لو فشلت منصة الشحن
+              var errMsg = shipResult.error || 'تعذر الاتصال بمنصة الشحن';
+              if (window.showToast) { window.showToast('تنبيه: ' + errMsg + ' — سيتم متابعة الطلب يدوياً', 'warn'); }
             }
           }).catch(function(){}),
           new Promise(function(resolve){ setTimeout(resolve, 4500); })
@@ -592,6 +598,22 @@
 
     loadDraft();
     scheduleQuote();
+    // تحديث النسخة المحلية للطلب عند استلام platformShipmentId
+    window.addEventListener('order:updated', function (e) {
+      if (e && e.detail && e.detail.orderRef) {
+        try {
+          var localOrders = JSON.parse(sessionStorage.getItem('app_my_orders_local') || '[]');
+          var idx = localOrders.findIndex(function (o) { return String(o.orderRef) === String(e.detail.orderRef); });
+          if (idx !== -1) {
+            localOrders[idx].platformShipmentId = e.detail.platformShipmentId;
+            localOrders[idx].platformShipmentAt = new Date().toISOString();
+            localOrders[idx].platformShipmentOk = true;
+            sessionStorage.setItem('app_my_orders_local', JSON.stringify(localOrders.slice(0, 30)));
+            localStorage.setItem('app_my_orders_local', JSON.stringify(localOrders.slice(0, 30)));
+          }
+        } catch (err) { /* ignore */ }
+      }
+    });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootCheckout); else bootCheckout();
 })();

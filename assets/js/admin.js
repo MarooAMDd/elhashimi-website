@@ -65,13 +65,13 @@
     phone: '+201131327167',
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
     logo: 'assets/images/logo/logo-800.avif',
-    bostaWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
-    bostaWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
-    bostaAdminToken: ''
+    shipbluWebhookUrl: 'https://ShipBlu-shipping-platform-production.up.railway.app/api/webhooks/store',
+    shipbluWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
+    shipbluAdminToken: ''
   };
 
   // منصة إدارة الشحن — كل الشحن الفعلي بيتم من هنا (مش من لوحة المتجر)
-  var SHIPPING_PANEL_URL = 'https://bosta-shipping-platform.vercel.app';
+  var SHIPPING_PANEL_URL = 'https://ShipBlu-shipping-platform-production.up.railway.app';
   // مفتاح الـ webhook بين المتجر والمنصة (نفس STORE_API_KEY في المنصة)
   var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
 
@@ -188,18 +188,22 @@
     if (global.showToast) global.showToast(message); else global.alert(message);
   }
 
-  /* ---------- Shipping platform (Bosta gateway) ---------- */
+  /* ---------- Shipping platform (ShipBlu gateway) ---------- */
   // Orders are shipped from here instead of being "approved": the click
   // creates a real AWB through the linked shipping platform, and the
-  // shipment can be cancelled at Bosta or deleted from the panel again.
-  function bostaSettings() { return read(SETTINGS_KEY, {}) || {}; }
+  // shipment can be cancelled at ShipBlu or deleted from the panel again.
+  function shipbluSettings() { return read(SETTINGS_KEY, {}) || {}; }
 
   function shippingOrigin() {
-    var url = String(bostaSettings().bostaWebhookUrl || '').trim() || 'https://bosta-shipping-platform.vercel.app/api/webhooks/store';
-    try { return new global.URL(url).origin; } catch (error) { return 'https://bosta-shipping-platform.vercel.app'; }
+    var url = String(shipbluSettings().shipbluWebhookUrl || '').trim() || 'https://ShipBlu-shipping-platform-production.up.railway.app/api/webhooks/store';
+    try { return new global.URL(url).origin; } catch (error) { return 'https://ShipBlu-shipping-platform-production.up.railway.app'; }
   }
 
-  function bostaToken() { return String(bostaSettings().bostaAdminToken || '').trim(); }
+  function shipbluToken() { return String(shipbluSettings().shipbluAdminToken || '').trim(); }
+
+  // Legacy compatibility
+  function shipbluToken() { return shipbluToken(); }
+  function shipbluSettings() { return shipbluSettings(); }
 
   function gatewayError(err) {
     if (err && err.payload && err.payload.errors && err.payload.errors.length) {
@@ -214,7 +218,7 @@
   // gateway without CORS handling still receives ship/cancel requests.
   function gatewayRequest(path, method, body, useFallback) {
     var headers = {};
-    var token = bostaToken();
+    var token = shipbluToken();
     if (method !== 'GET') { headers['Content-Type'] = 'application/json'; }
     if (token) { headers['x-admin-token'] = token; }
     var options = { method: method, headers: headers, keepalive: true };
@@ -306,7 +310,7 @@
     return JSON.stringify(timeline);
   }
 
-  // After a Bosta cancel/delete the AWB no longer exists, so the order goes
+  // After a ShipBlu cancel/delete the AWB no longer exists, so the order goes
   // back to "being prepared" and can be shipped again.
   function revertShipment(orderId, mode) {
     var orders = read(ORDERS_KEY, []);
@@ -316,14 +320,14 @@
     var patch = {
       status: 'قيد التجهيز',
       statusCode: 'OPENED',
-      bostaPrevTrackingNumber: current.bostaTrackingNumber || '',
-      bostaShipmentId: '',
-      bostaTrackingNumber: '',
+      ShipBluPrevTrackingNumber: current.ShipBluTrackingNumber || '',
+      ShipBluShipmentId: '',
+      ShipBluTrackingNumber: '',
       timelineJson: timelineWith(current, 'OPENED')
     };
-    if (mode === 'cancelled') { patch.bostaCancelledAt = new Date().toISOString(); }
-    if (mode === 'deleted') { patch.bostaDeletedAt = new Date().toISOString(); }
-    patchOrder(orderId, patch, mode === 'cancelled' ? 'تم إلغاء الشحنة في Bosta ورجع الطلب لقيد التجهيز' : 'تم حذف الشحنة ورجع الطلب لقيد التجهيز');
+    if (mode === 'cancelled') { patch.ShipBluCancelledAt = new Date().toISOString(); }
+    if (mode === 'deleted') { patch.ShipBluDeletedAt = new Date().toISOString(); }
+    patchOrder(orderId, patch, mode === 'cancelled' ? 'تم إلغاء الشحنة في ShipBlu ورجع الطلب لقيد التجهيز' : 'تم حذف الشحنة ورجع الطلب لقيد التجهيز');
   }
 
   /* ---------- Dropped images ---------- */
@@ -1385,7 +1389,7 @@
         if (o.address) { details.push('العنوان: ' + o.address); }
         if (o.locationUrl) { details.push('<a href="' + esc(o.locationUrl) + '" target="_blank" rel="noopener">رابط الموقع على الخريطة</a>'); }
         if (o.note) { details.push('ملاحظة: ' + o.note); }
-        if (o.bostaTrackingNumber) { details.push('رقم تتبع Bosta: <span dir="ltr">' + esc(o.bostaTrackingNumber) + '</span>'); }
+        if (o.ShipBluTrackingNumber) { details.push('رقم تتبع ShipBlu: <span dir="ltr">' + esc(o.ShipBluTrackingNumber) + '</span>'); }
         var items = o.itemsSummary || (String(o.product || '') + ' × ' + (Number(o.qty) || 1));
         var shipped = o.statusCode === 'OUT_FOR_DELIVERY' || o.status === 'تم الشحن';
         var cancelled = o.statusCode === 'CANCELLED' || o.status === 'ملغي';
@@ -1406,8 +1410,8 @@
               '<a class="ad-btn ghost tiny" href="' + SHIPPING_PANEL_URL + '/?ref=' + encodeURIComponent(o.orderRef || o.id || '') + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح في المنصة</a> '
             : (cancelled ? '' : '<span class="ad-tag warn" title="الطلب لسه ما وصلش منصة الشحن">⚠️ لم يصل للمنصة</span> ' +
               '<button class="ad-btn ghost tiny" type="button" data-act="push-to-platform" data-id="' + esc(o.id) + '"><i class="fa-solid fa-rotate"></i> إرسال للمنصة</button> ')) +
-          (shipped && o.bostaTrackingNumber
-            ? '<span class="ad-tag ok" title="رقم التتبع من Bosta">رقم تتبع: <span dir="ltr">' + esc(o.bostaTrackingNumber) + '</span></span> '
+          (shipped && o.ShipBluTrackingNumber
+            ? '<span class="ad-tag ok" title="رقم التتبع من ShipBlu">رقم تتبع: <span dir="ltr">' + esc(o.ShipBluTrackingNumber) + '</span></span> '
             : '') +
           (!cancelled && !shipped ? '<button class="ad-btn ghost tiny" type="button" data-act="cancel-order" data-id="' + esc(o.id) + '"><i class="fa-solid fa-xmark"></i> إلغاء الطلب</button> ' : '') +
           '<button class="ad-btn danger tiny" type="button" data-act="del-order" data-id="' + esc(o.id) + '"><i class="fa-solid fa-trash-can"></i></button></td>' +
@@ -1809,14 +1813,14 @@
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">نصّ طلب واتساب الافتراضي (اختياري)</label><input class="ad-input" id="adSetWaMessage" type="text" value="' + esc(s.whatsappMessage || '') + '" placeholder="اتركه فارغاً لاستخدام الرسالة التلقائية"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مسار الشعار</label>' + imagePicker(s.logo || DEFAULT_SETTINGS.logo, 'ad-set-logo') + '</div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رسالة الفوتر</label><input class="ad-input" id="adSetFooter" type="text" value="' + esc(s.footerNote || DEFAULT_SETTINGS.footerNote) + '"></div>' +
-      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رابط Webhook شركة الشحن (Bosta)</label><input class="ad-input" id="adSetBostaUrl" type="text" dir="ltr" value="' + esc(s.bostaWebhookUrl || DEFAULT_SETTINGS.bostaWebhookUrl) + '" placeholder="' + esc(DEFAULT_SETTINGS.bostaWebhookUrl) + '"></div>' +
-      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مفتاح Webhook الشحن (x-api-key)</label><input class="ad-input" id="adSetBostaKey" type="text" dir="ltr" value="' + esc(s.bostaWebhookKey || '') + '" placeholder="STORE_API_KEY من ملف .env في المنصة"></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رابط Webhook شركة الشحن (ShipBlu)</label><input class="ad-input" id="adSetShipBluUrl" type="text" dir="ltr" value="' + esc(s.shipbluWebhookUrl || DEFAULT_SETTINGS.shipbluWebhookUrl) + '" placeholder="' + esc(DEFAULT_SETTINGS.shipbluWebhookUrl) + '"></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مفتاح Webhook الشحن (x-api-key)</label><input class="ad-input" id="adSetShipBluKey" type="text" dir="ltr" value="' + esc(s.shipbluWebhookKey || '') + '" placeholder="STORE_API_KEY من ملف .env في المنصة"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">منصة إدارة الشحن</label>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
       '<a class="ad-btn ghost" href="' + SHIPPING_PANEL_URL + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح منصة الشحن</a>' +
       '<button class="ad-btn ghost" type="button" data-act="test-shipping-platform"><i class="fa-solid fa-plug-circle-check"></i> اختبار الاتصال بالمنصة</button>' +
       '<span id="adShippingStatus" class="ad-hint"></span>' +
-      '</div><p class="ad-hint">كل الشحن الفعلي (إنشاء بوليصة Bosta، الإلغاء، AWB) بيتم من منصة الشحن — مش من لوحة المتجر.</p></div>' +
+      '</div><p class="ad-hint">كل الشحن الفعلي (إنشاء بوليصة ShipBlu، الإلغاء، AWB) بيتم من منصة الشحن — مش من لوحة المتجر.</p></div>' +
       '</div><div class="ad-row" style="margin-top:.8rem"><button class="ad-btn" type="button" data-act="save-settings"><i class="fa-solid fa-floppy-disk"></i> حفظ وتطبيق</button>' +
       '<button class="ad-btn ghost" type="button" data-act="reset-settings"><i class="fa-solid fa-rotate-left"></i> استعادة الافتراضي</button></div>';
     refs.body.innerHTML = '<div class="ad-pane" data-pane="settings">' + html + '</div>';
@@ -2584,8 +2588,8 @@
       var pushTarget = findOrderById(pushOrders, target);
       if (!pushTarget) { delete shippingBusy[target]; notify('لم يتم العثور على الطلب'); return; }
       notify('جاري إرسال الطلب لمنصة الشحن...');
-      var pushUrl = String((bostaSettings().bostaWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
-      var pushKey = String((bostaSettings().bostaWebhookKey || '').trim() || DEFAULT_STORE_KEY);
+      var pushUrl = String((shipbluSettings().shipbluWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
+      var pushKey = String((shipbluSettings().shipbluWebhookKey || '').trim() || DEFAULT_STORE_KEY);
       var pushPayload = {
         externalRef: pushTarget.orderRef || pushTarget.id || '',
         customerName: pushTarget.customer || '',
@@ -2719,7 +2723,7 @@
     }
     if (action === 'save-settings') {
       var get = function (id) { return refs.body.querySelector('#' + id); };
-      var currentSettings = bostaSettings();
+      var currentSettings = shipbluSettings();
       write(SETTINGS_KEY, {
         title: get('adSetTitle').value.trim(),
         whatsapp: digits(get('adSetWhatsapp').value),
@@ -2727,15 +2731,15 @@
         whatsappMessage: get('adSetWaMessage') ? get('adSetWaMessage').value.trim() : '',
         logo: refs.body.querySelector('.ad-set-logo').value.trim(),
         footerNote: get('adSetFooter').value.trim(),
-        bostaWebhookUrl: get('adSetBostaUrl') ? get('adSetBostaUrl').value.trim() : (currentSettings.bostaWebhookUrl || DEFAULT_SETTINGS.bostaWebhookUrl),
-        bostaWebhookKey: get('adSetBostaKey') ? get('adSetBostaKey').value.trim() : (currentSettings.bostaWebhookKey || ''),
-        bostaAdminToken: currentSettings.bostaAdminToken || ''
+        shipbluWebhookUrl: get('adSetShipBluUrl') ? get('adSetShipBluUrl').value.trim() : (currentSettings.shipbluWebhookUrl || DEFAULT_SETTINGS.shipbluWebhookUrl),
+        shipbluWebhookKey: get('adSetShipBluKey') ? get('adSetShipBluKey').value.trim() : (currentSettings.shipbluWebhookKey || ''),
+        shipbluAdminToken: currentSettings.shipbluAdminToken || ''
       });
       commit('تم حفظ الإعدادات وتطبيقها'); return;
     }
     if (action === 'test-shipping-platform') {
       var statusEl = refs.body.querySelector('#adShippingStatus');
-      var testUrl = String((bostaSettings().bostaWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
+      var testUrl = String((shipbluSettings().shipbluWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
       try {
         var origin = new global.URL(testUrl).origin;
       } catch (error) {
@@ -2745,11 +2749,11 @@
       fetch(origin + '/api/health').then(function (response) {
         return response.json().then(function (json) {
           if (statusEl) {
-            statusEl.textContent = json && json.bostaConfigured
-              ? '✅ المنصة متصلة ومفتاح Bosta مضبوط'
-              : '⚠️ المنصة شغالة بس مفتاح Bosta مش مضبوط';
+            statusEl.textContent = json && json.shipbluConfigured
+              ? '✅ المنصة متصلة ومفتاح ShipBlu مضبوط'
+              : '⚠️ المنصة شغالة بس مفتاح ShipBlu مش مضبوط';
           }
-          notify(json && json.bostaConfigured ? 'منصة الشحن متصلة ✓' : 'منصة الشحن شغالة — المفتاح مش مضبوط');
+          notify(json && json.shipbluConfigured ? 'منصة الشحن متصلة ✓' : 'منصة الشحن شغالة — المفتاح مش مضبوط');
         });
       }).catch(function () {
         if (statusEl) { statusEl.textContent = '❌ مفيش اتصال بالمنصة — راجع الرابط'; }

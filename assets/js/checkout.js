@@ -465,7 +465,7 @@
     // A slow/unreachable gateway must never block or fail the order.
     function shippingWebhookUrl() {
       var config = settings() || {};
-      var url = String(config.bostaWebhookUrl || '').trim();
+      var url = String(config.shipbluWebhookUrl || '').trim();
       // روابط trycloudflare مؤقتة ومنتهية — نرجع دايمًا للرابط الدائم للمنصة
       if (!url || /trycloudflare\.com/i.test(url)) { url = SHIPPING_API + '/api/webhooks/store'; }
       return url;
@@ -475,7 +475,7 @@
       var config = settings();
       var url = shippingWebhookUrl();
       if (typeof fetch !== 'function') { return Promise.resolve(null); }
-      var key = String(config.bostaWebhookKey || '').trim() || DEFAULT_STORE_KEY;
+      var key = String(config.shipbluWebhookKey || '').trim() || DEFAULT_STORE_KEY;
       var payload = {
         externalRef: order.orderRef,
         customerName: order.customer || '',

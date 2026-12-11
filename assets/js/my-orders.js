@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var items = document.createElement('div'); items.className = 'order-items'; items.textContent = data.itemsSummary || '';
         node.appendChild(head); node.appendChild(chips); node.appendChild(items);
 
-        if (data.phone || data.address || data.note || data.locationUrl || data.bostaTrackingNumber) {
+        if (data.phone || data.address || data.note || data.locationUrl || data.carrierTrackingNumber) {
             var deliveryInfo = document.createElement('div'); deliveryInfo.className = 'order-meta';
             function metaRow(iconClass, text, link) {
                 var line = document.createElement('div'); line.className = 'row';
@@ -129,8 +129,8 @@ document.addEventListener('DOMContentLoaded', function () {
             if (data.locationUrl) { deliveryInfo.appendChild(metaRow('fa-route', 'رابط الموقع على الخريطة', true)); }
             if (data.note) { deliveryInfo.appendChild(metaRow('fa-comment-dots', 'ملاحظة: ' + data.note)); }
             // رقم تتبع الشحنة (بييجي من منصة الشحن بعد ما تشحن الطلب)
-            if (data.bostaTrackingNumber) {
-                var trackRow = metaRow('fa-truck-fast', 'رقم تتبع الشحنة: ' + data.bostaTrackingNumber);
+            if (data.carrierTrackingNumber) {
+                var trackRow = metaRow('fa-truck-fast', 'رقم تتبع الشحنة: ' + data.carrierTrackingNumber);
                 var trackLink = trackRow.querySelector('span');
                 if (trackLink) { trackLink.setAttribute('dir', 'ltr'); }
                 deliveryInfo.appendChild(trackRow);

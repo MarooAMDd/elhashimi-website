@@ -16,9 +16,9 @@
   var SETTINGS_KEY = 'app_admin_settings';
   var CART_KEY = 'app_cart';
 
-  // منصة الشحن على Vercel — الرابط الدائم ومفتاح ويب هوك المتجر (إنشاء بوليصات فقط؛
+  // منصة الشحن على Railway — الرابط الدائم ومفتاح ويب هوك المتجر (إنشاء بوليصات فقط؛
   // عمليات الشحن والإلغاء محمية بتوكن لوحة المنصة غير الموجود هنا)
-  var SHIPPING_API = 'https://bosta-shipping-platform.vercel.app';
+  var SHIPPING_API = 'https://bosta-shipping-platform-production.up.railway.app';
   var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
 
   function bootCheckout(){

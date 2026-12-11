@@ -65,8 +65,8 @@
     phone: '+201131327167',
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
     logo: 'assets/images/logo/logo-800.avif',
-    bostaWebhookUrl: 'https://bosta-shipping-platform.vercel.app/api/webhooks/store',
-    bostaWebhookKey: '',
+    bostaWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
+    bostaWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
     bostaAdminToken: ''
   };
 

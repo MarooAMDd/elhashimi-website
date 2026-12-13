@@ -25,6 +25,22 @@ document.addEventListener('DOMContentLoaded', function () {
     function el(id) { return document.getElementById(id); }
     function money(value) { return window.formatMoney ? window.formatMoney(value) : String(value); }
     function statusInfo(code) { return STATUS[code] || STATUS.NEW; }
+    // حالات الشحن القادمة من منصة الشحن (وصلة)
+    var SHIPMENT_STATUS = {
+      pending: { label: 'جديدة', cls: 'is-new' },
+      created: { label: 'تم الإنشاء', cls: 'is-shipped' },
+      'in-transit': { label: 'في الطريق', cls: 'is-shipped' },
+      'out-for-delivery': { label: 'خارج للتسليم', cls: 'is-shipped' },
+      delivered: { label: 'تم التسليم', cls: 'is-done' },
+      failed: { label: 'فشل التسليم', cls: 'is-error' },
+      returned: { label: 'مرتجعة', cls: 'is-error' },
+      cancelled: { label: 'ملغي', cls: 'is-cancelled' }
+    };
+    function shipmentInfo(status, label) {
+      var key = String(status || '').toLowerCase();
+      var base = SHIPMENT_STATUS[key] || null;
+      return { label: label || (base && base.label) || '', cls: (base && base.cls) || 'is-shipped' };
+    }
     function statusCode(value) {
         var map = {
             'طلب جديد': 'NEW', 'جديد': 'NEW', 'تم استلام الطلب': 'OPENED', 'تم التواصل': 'CONTACTED',
@@ -110,6 +126,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (data.paid === true) {
             var paid = document.createElement('span'); paid.className = 'status-chip is-paid'; paid.textContent = 'مدفوع'; chips.appendChild(paid);
         }
+        // حالة الشحنة من منصة الشحن (تُحدَّث تلقائياً كل 5 ثوانٍ)
+        var shipInfo = shipmentInfo(data.shipmentStatus, data.shipmentStatusLabel);
+        if (data.shipmentStatus && shipInfo.label) {
+            var shipChip = document.createElement('span');
+            shipChip.className = 'status-chip ' + shipInfo.cls;
+            shipChip.textContent = 'الشحن: ' + shipInfo.label;
+            chips.appendChild(shipChip);
+        }
 
         var items = document.createElement('div'); items.className = 'order-items'; items.textContent = data.itemsSummary || '';
         node.appendChild(head); node.appendChild(chips); node.appendChild(items);
@@ -133,7 +157,20 @@ document.addEventListener('DOMContentLoaded', function () {
                 var trackRow = metaRow('fa-truck-fast', 'رقم تتبع الشحنة: ' + data.carrierTrackingNumber);
                 var trackLink = trackRow.querySelector('span');
                 if (trackLink) { trackLink.setAttribute('dir', 'ltr'); }
+                if (data.trackingUrl) {
+                    var link = document.createElement('a');
+                    link.href = data.trackingUrl; link.target = '_blank'; link.rel = 'noopener';
+                    link.setAttribute('dir', 'ltr');
+                    link.textContent = 'تتبع الشحنة ↗';
+                    var linkRow = document.createElement('div'); linkRow.className = 'row';
+                    var linkIcon = document.createElement('i'); linkIcon.className = 'fa-solid fa-location-dot';
+                    linkRow.appendChild(linkIcon); linkRow.appendChild(link);
+                    deliveryInfo.appendChild(linkRow);
+                }
                 deliveryInfo.appendChild(trackRow);
+            }
+            if (data.shippingCost) {
+                deliveryInfo.appendChild(metaRow('fa-truck', 'قيمة الشحن: ' + money(data.shippingCost)));
             }
             node.appendChild(deliveryInfo);
         }
@@ -567,7 +604,14 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (e) { loadRows(); refreshTracked(); }
     }
 
-    function startBoot() { bootOrders(); }
+    function startBoot() {
+        bootOrders();
+        // تحديث حالة الشحنة من منصة الشحن كل 5 ثوانٍ (المصة بتبعت الحالة لحظياً)
+        setInterval(function () {
+            if (document.hidden) { return; }
+            loadRows();
+        }, 5000);
+    }
 
     // Show local/cached order immediately (don't wait for Firebase).
     try {

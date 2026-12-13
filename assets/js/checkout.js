@@ -417,6 +417,13 @@
     var quoteState = { shippingCost: null, totalDue: null, zoneLabel: '' };
     var quoteTimer = null;
 
+    function selectedCityName() {
+      if (fields.city && fields.city.selectedIndex > 0) {
+        return String(fields.city.options[fields.city.selectedIndex].text || '').trim();
+      }
+      return '';
+    }
+
     function updateQuote() {
       var gov = fields.city ? fields.city.value : '';
       var shipEl = document.getElementById('cartShipping');
@@ -429,11 +436,14 @@
         if (totEl) { totEl.textContent = money(cartSubtotal(cart)); }
         return;
       }
+      if (shipEl) { shipEl.textContent = 'جاري الحساب…'; }
       fetch(SHIPPING_API + '/api/pricing/quote', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           city: gov,
+          governorate: gov,
+          cityName: selectedCityName(),
           zone: fields.zone ? fields.zone.value.trim() : '',
           items: platformItems(cart),
           cod: cartSubtotal(cart)
@@ -443,12 +453,18 @@
           quoteState.shippingCost = j.data.shippingCost;
           quoteState.totalDue = j.data.totalDue;
           quoteState.zoneLabel = j.data.zoneLabel || '';
+          quoteState.governorate = j.data.governorate || '';
+          quoteState.deliverable = j.data.deliverable !== false;
           if (shipEl) { shipEl.textContent = money(j.data.shippingCost); }
           if (rowEl) { rowEl.hidden = false; }
           if (totEl) { totEl.textContent = money(j.data.totalDue); }
+          if (!quoteState.deliverable && shipEl) {
+            shipEl.textContent = 'غير متاح حالياً';
+          }
         }
       }).catch(function () {
         // فشل الاتصال بالمنصة: الإجمالي يفضل من غير شحن لحد ما يتواصل السيرفر
+        if (shipEl) { shipEl.textContent = 'تعذر حساب الشحن'; }
       });
     }
 
@@ -465,9 +481,12 @@
     // A slow/unreachable gateway must never block or fail the order.
     function shippingWebhookUrl() {
       var config = settings() || {};
-      var url = String(config.shipbluWebhookUrl || '').trim();
+      var url = String(config.shipbluWebhookUrl || config.bostaWebhookUrl || '').trim();
       // روابط trycloudflare مؤقتة ومنتهية — نرجع دايمًا للرابط الدائم للمنصة
-      if (!url || /trycloudflare\.com/i.test(url)) { url = SHIPPING_API + '/api/webhooks/store'; }
+      // وروابط الدومين القديم (ShipBlu / نسخة Vercel القديمة) بقت مش شغالة
+      if (!url || /trycloudflare\.com/i.test(url) || /ShipBlu-shipping-platform/i.test(url) || /bosta-shipping-platform\.vercel\.app/i.test(url)) {
+        url = SHIPPING_API + '/api/webhooks/store';
+      }
       return url;
     }
 
@@ -475,7 +494,7 @@
       var config = settings();
       var url = shippingWebhookUrl();
       if (typeof fetch !== 'function') { return Promise.resolve(null); }
-      var key = String(config.shipbluWebhookKey || '').trim() || DEFAULT_STORE_KEY;
+      var key = String(config.shipbluWebhookKey || config.bostaWebhookKey || '').trim() || DEFAULT_STORE_KEY;
       var payload = {
         externalRef: order.orderRef,
         customerName: order.customer || '',
@@ -484,6 +503,7 @@
           firstLine: order.firstLine || order.address || '',
           buildingNumber: order.buildingNumber || '',
           city: order.city || order.cityName || '',
+          cityName: order.cityName || order.city || '',
           zone: order.zone || ''
         },
         cod: Number(order.subtotal !== undefined && order.subtotal !== null ? order.subtotal : order.total) || 0,

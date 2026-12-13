@@ -65,13 +65,13 @@
     phone: '+201131327167',
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
     logo: 'assets/images/logo/logo-800.avif',
-    shipbluWebhookUrl: 'https://ShipBlu-shipping-platform-production.up.railway.app/api/webhooks/store',
+    shipbluWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
     shipbluWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
     shipbluAdminToken: ''
   };
 
   // منصة إدارة الشحن — كل الشحن الفعلي بيتم من هنا (مش من لوحة المتجر)
-  var SHIPPING_PANEL_URL = 'https://ShipBlu-shipping-platform-production.up.railway.app';
+  var SHIPPING_PANEL_URL = 'https://bosta-shipping-platform-production.up.railway.app';
   // مفتاح الـ webhook بين المتجر والمنصة (نفس STORE_API_KEY في المنصة)
   var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
 
@@ -195,8 +195,8 @@
   function shipbluSettings() { return read(SETTINGS_KEY, {}) || {}; }
 
   function shippingOrigin() {
-    var url = String(shipbluSettings().shipbluWebhookUrl || '').trim() || 'https://ShipBlu-shipping-platform-production.up.railway.app/api/webhooks/store';
-    try { return new global.URL(url).origin; } catch (error) { return 'https://ShipBlu-shipping-platform-production.up.railway.app'; }
+    var url = String(shipbluSettings().shipbluWebhookUrl || '').trim() || 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store';
+    try { return new global.URL(url).origin; } catch (error) { return 'https://bosta-shipping-platform-production.up.railway.app'; }
   }
 
   function shipbluToken() { return String(shipbluSettings().shipbluAdminToken || '').trim(); }
@@ -1389,7 +1389,7 @@
         if (o.address) { details.push('العنوان: ' + o.address); }
         if (o.locationUrl) { details.push('<a href="' + esc(o.locationUrl) + '" target="_blank" rel="noopener">رابط الموقع على الخريطة</a>'); }
         if (o.note) { details.push('ملاحظة: ' + o.note); }
-        if (o.ShipBluTrackingNumber) { details.push('رقم تتبع ShipBlu: <span dir="ltr">' + esc(o.ShipBluTrackingNumber) + '</span>'); }
+        var _trackNo = o.carrierTrackingNumber || o.trackingNumber || o.ShipBluTrackingNumber || ''; if (_trackNo) { details.push('رقم تتبع الشحنة: <span dir="ltr">' + esc(_trackNo) + '</span>'); }
         var items = o.itemsSummary || (String(o.product || '') + ' × ' + (Number(o.qty) || 1));
         var shipped = o.statusCode === 'OUT_FOR_DELIVERY' || o.status === 'تم الشحن';
         var cancelled = o.statusCode === 'CANCELLED' || o.status === 'ملغي';
@@ -1405,13 +1405,13 @@
           statuses.map(function (s) { return '<option' + (s === o.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
           '</select></td>' +
           '<td>' +
-          (o.platformShipmentId
-            ? '<span class="ad-tag ok" title="الطلب وصل منصة الشحن">✅ في منصة الشحن</span> ' +
+          (o.platformShipmentId || o.shipmentId || o.carrierTrackingNumber
+            ? '<span class="ad-tag ok" title="الطلب وصل منصة الشحن">✅ في منصة الشحن' + (o.shipmentStatusLabel ? ' — ' + esc(o.shipmentStatusLabel) : '') + '</span> ' +
               '<a class="ad-btn ghost tiny" href="' + SHIPPING_PANEL_URL + '/?ref=' + encodeURIComponent(o.orderRef || o.id || '') + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح في المنصة</a> '
             : (cancelled ? '' : '<span class="ad-tag warn" title="الطلب لسه ما وصلش منصة الشحن">⚠️ لم يصل للمنصة</span> ' +
               '<button class="ad-btn ghost tiny" type="button" data-act="push-to-platform" data-id="' + esc(o.id) + '"><i class="fa-solid fa-rotate"></i> إرسال للمنصة</button> ')) +
-          (shipped && o.ShipBluTrackingNumber
-            ? '<span class="ad-tag ok" title="رقم التتبع من ShipBlu">رقم تتبع: <span dir="ltr">' + esc(o.ShipBluTrackingNumber) + '</span></span> '
+          (_trackNo
+            ? '<span class="ad-tag ok" title="رقم التتبع من ShipBlu">رقم تتبع: <span dir="ltr">' + esc(_trackNo) + '</span></span> '
             : '') +
           (!cancelled && !shipped ? '<button class="ad-btn ghost tiny" type="button" data-act="cancel-order" data-id="' + esc(o.id) + '"><i class="fa-solid fa-xmark"></i> إلغاء الطلب</button> ' : '') +
           '<button class="ad-btn danger tiny" type="button" data-act="del-order" data-id="' + esc(o.id) + '"><i class="fa-solid fa-trash-can"></i></button></td>' +

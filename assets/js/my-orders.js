@@ -458,7 +458,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // A small fingerprint of the rendered rows: when nothing changed we keep
     // the current DOM instead of rebuilding it (that was causing a flicker).
-    var lastRenderedSignature = '';
+    var lastLocalSignature = '';
+    var lastMergedSignature = '';
     var lastTrackedSignature = '';
     function rowsSignature(rows) {
         return (rows || []).map(function (r) {
@@ -548,9 +549,9 @@ document.addEventListener('DOMContentLoaded', function () {
     function loadRows() {
         var localRows = localOrderRows();
         var localSig = rowsSignature(localRows);
-        if (localSig !== lastRenderedSignature) {
+        if (localSig !== lastLocalSignature) {
             renderRows(localRows);
-            lastRenderedSignature = localSig;
+            lastLocalSignature = localSig;
         }
         if (!keys.length) { return; }
         if (!window.DataSystem || typeof window.DataSystem.get !== 'function') { return; }
@@ -574,9 +575,9 @@ document.addEventListener('DOMContentLoaded', function () {
               });
               Object.keys(map).forEach(function(ref){ merged.push(map[ref]); });
               var mergedSig = rowsSignature(merged);
-              if (mergedSig !== lastRenderedSignature) {
+              if (mergedSig !== lastMergedSignature) {
                   renderRows(merged);
-                  lastRenderedSignature = mergedSig;
+                  lastMergedSignature = mergedSig;
               }
               refreshTracked();
             } else {

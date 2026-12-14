@@ -336,7 +336,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 rememberOrder(ref, contact);
                 var tracked = normalizeLocal(localOrder);
                 tracked.key = tracked.orderRef;
-                renderTracked(tracked);
+                var trackedSig = rowsSignature([tracked]);
+                if (trackedSig !== lastTrackedSignature) {
+                    renderTracked(tracked);
+                    lastTrackedSignature = trackedSig;
+                }
                 return;
             }
             var button = el('trackBtn'); button.disabled = true;
@@ -452,6 +456,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
     var keys = readLocal('app_my_orders', []);
 
+    // A small fingerprint of the rendered rows: when nothing changed we keep
+    // the current DOM instead of rebuilding it (that was causing a flicker).
+    var lastRenderedSignature = '';
+    var lastTrackedSignature = '';
+    function rowsSignature(rows) {
+        return (rows || []).map(function (r) {
+            var d = (r && r.data) || {};
+            return [r && r.key, d.status, d.statusCode, d.shipmentStatus,
+                d.carrierTrackingNumber, d.total, d.shippingCost].join('|');
+        }).join(';');
+    }
+
     function localOrderRows() {
         keys = readLocal('app_my_orders', []);
         if (!Array.isArray(keys)) { keys = []; }
@@ -522,12 +538,20 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!order) { return; }
         var tracked = normalizeLocal(order);
         tracked.key = tracked.orderRef;
-        renderTracked(tracked);
+        var trackedSig = rowsSignature([tracked]);
+        if (trackedSig !== lastTrackedSignature) {
+            renderTracked(tracked);
+            lastTrackedSignature = trackedSig;
+        }
     }
 
     function loadRows() {
         var localRows = localOrderRows();
-        renderRows(localRows);
+        var localSig = rowsSignature(localRows);
+        if (localSig !== lastRenderedSignature) {
+            renderRows(localRows);
+            lastRenderedSignature = localSig;
+        }
         if (!keys.length) { return; }
         if (!window.DataSystem || typeof window.DataSystem.get !== 'function') { return; }
         Promise.all(keys.map(function (key) {
@@ -549,7 +573,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 if (ref) delete map[ref];
               });
               Object.keys(map).forEach(function(ref){ merged.push(map[ref]); });
-              renderRows(merged);
+              var mergedSig = rowsSignature(merged);
+              if (mergedSig !== lastRenderedSignature) {
+                  renderRows(merged);
+                  lastRenderedSignature = mergedSig;
+              }
               refreshTracked();
             } else {
               refreshTracked();
@@ -584,7 +612,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     showTrackAlert('تم العثور على الطلب.' + warn, false);
                     var tracked = normalizeLocal(localOrder);
                     tracked.key = tracked.orderRef;
-                    renderTracked(tracked);
+                    var trackedSig = rowsSignature([tracked]);
+                    if (trackedSig !== lastTrackedSignature) {
+                        renderTracked(tracked);
+                        lastTrackedSignature = trackedSig;
+                    }
                 } else if (window.ServerFunction && window.ServerFunction.call) {
                     window.ServerFunction.call('track_order', { ref: urlRef, contact: phone }).then(function (result) {
                         if (result && result.found) {

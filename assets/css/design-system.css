@@ -505,18 +505,49 @@ select.field:focus, input.field:focus, textarea.field:focus,
 
 /* ---------- 13. Responsive polish ---------- */
 @media (max-width: 719px) {
+  /* Denser, desktop-like rhythm on phones: everything a step smaller so more
+     of the page shows at once, while tap targets stay comfortable (≥44px). */
+  :root { --space-section: 2.4rem; --header-h: 64px; }
+  body { font-size: .96rem; line-height: 1.75; }
+  .section--tight { padding-block: 1.6rem; }
+  .section-title { font-size: clamp(1.35rem, 5.6vw, 1.75rem); }
+  .section-sub { font-size: .92rem; }
+  .section-head { margin-bottom: 1.25rem; }
+  .eyebrow { font-size: .76rem; }
+  .btn-lg { padding: .65rem 1.3rem; font-size: .95rem; }
+  .page-hero { padding-block: 2.25rem; }
+
   .hero { min-height: auto; }
-  .hero-inner { padding-block: 2.25rem 2.5rem; }
-  .hero-title { font-size: clamp(2rem, 10.5vw, 2.75rem); line-height: 1.28; }
-  .hero-text { font-size: 1rem; }
+  .hero-inner { padding-block: 1.75rem 2rem; }
+  .hero-title { font-size: clamp(1.8rem, 9vw, 2.4rem); line-height: 1.28; }
+  .hero-text { font-size: .95rem; }
   .hero-greet {
     display: block; background: transparent; border: 0; padding: .25rem 0;
-    backdrop-filter: none; font-size: .9rem;
+    backdrop-filter: none; font-size: .88rem;
   }
-  .hero-stats li { flex: 1 1 30%; min-width: 0; padding: .55rem .6rem; }
-  .brand-logo-img { height: 50px; }
+  .hero-stats li { flex: 1 1 30%; min-width: 0; padding: .5rem .55rem; }
+  .hero-stats strong { font-size: 1.05rem; }
+  .hero-stats span { font-size: .72rem; }
+  .brand-logo-img { height: 46px; }
+
+  /* Two compact product columns on phones, like the desktop grid density */
+  .product-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: .75rem;
+  }
   .product-media { aspect-ratio: 4 / 3.2; }
-  .pd-buy-actions .btn, form .btn-block { min-height: 50px; }
+  .product-body { padding: .8rem .85rem .95rem; }
+  .product-name { font-size: .98rem; }
+  .product-short { font-size: .8rem; line-height: 1.6; }
+  .price-now { font-size: 1.05rem; }
+  .product-foot .btn { padding: .5rem .9rem; font-size: .85rem; }
+  .category-body { padding: .7rem .8rem; }
+
+  .pd-title { font-size: clamp(1.35rem, 6vw, 1.7rem); }
+  .pd-price { font-size: 1.45rem; }
+  .pd-buy-actions .btn, form .btn-block { min-height: 48px; }
+  .contact-cta { padding: 1.4rem; }
+  .newsletter-card { padding: 1.6rem 1.2rem; }
   .newsletter-form { flex-direction: column; align-items: stretch; }
   /* flex-basis is the WIDTH on desktop (row) but becomes HEIGHT in column
      layout — reset it so the field is a normal 50px-tall input on mobile. */
@@ -524,7 +555,6 @@ select.field:focus, input.field:focus, textarea.field:focus,
     flex: 0 0 auto; flex-basis: auto; height: 50px; min-height: 50px; max-width: none;
   }
   .newsletter-form .btn { min-height: 50px; }
-  .section-head { margin-bottom: 1.5rem; }
 }
 /* Very small phones: keep the header inside the viewport */
 @media (max-width: 430px) {

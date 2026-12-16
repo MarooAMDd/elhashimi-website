@@ -216,6 +216,8 @@ body { overflow-x: clip; }
    actual number of categories (inline style) so more categories = smaller
    cards within the same section height. This is the no-JS fallback. */
 #categories { padding-block: clamp(2rem, 4vw, 3rem); }
+/* Category tile icon: compact (smaller still on phones, see mobile block) */
+#categories .category-body > i { font-size: 15px; line-height: 1; margin-bottom: .15rem; }
 .category-grid {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: clamp(.75rem, 2vw, 1.25rem);
@@ -582,13 +584,17 @@ select.field:focus, input.field:focus, textarea.field:focus,
   .pd-buy-actions .btn, form .btn-block { min-height: 48px; }
   .contact-cta { padding: 1.4rem; }
   .newsletter-card { padding: 1.6rem 1.2rem; }
-  .newsletter-form { flex-direction: column; align-items: stretch; }
+  /* Category icon one more step smaller on phones */
+  #categories .category-body > i { font-size: 12px; }
+  /* Compact newsletter form hugging the left edge on phones */
+  .newsletter-form { flex-direction: column; align-items: flex-end; }
   /* flex-basis is the WIDTH on desktop (row) but becomes HEIGHT in column
      layout — reset it so the field is a normal 50px-tall input on mobile. */
   .newsletter-form input[type="email"] {
-    flex: 0 0 auto; flex-basis: auto; height: 50px; min-height: 50px; max-width: none;
+    flex: 0 0 auto; flex-basis: auto; height: 50px; min-height: 50px;
+    width: 85%; max-width: 260px;
   }
-  .newsletter-form .btn { min-height: 50px; }
+  .newsletter-form .btn { min-height: 50px; width: 85%; max-width: 260px; justify-content: flex-end; }
 }
 /* Very small phones: keep the header inside the viewport */
 @media (max-width: 430px) {

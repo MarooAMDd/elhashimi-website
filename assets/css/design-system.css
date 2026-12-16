@@ -88,10 +88,11 @@ body { overflow-x: clip; }
 @media (min-width: 1600px) { .container { max-width: 1360px; } }
 
 /* ---------- 3. Header ---------- */
+/* Smoothness: no backdrop blur on the sticky header (it repaints the whole
+   strip every scroll frame on weak GPUs); a near-opaque background looks the
+   same and scrolls at 60fps. */
 .site-header {
-  background: rgba(255, 253, 248, .88);
-  backdrop-filter: saturate(1.4) blur(14px);
-  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  background: rgba(255, 253, 248, .97);
   border-bottom: 1px solid rgba(234, 217, 189, .75);
   transition: box-shadow .35s var(--ease-soft), background .35s;
 }
@@ -179,8 +180,8 @@ body { overflow-x: clip; }
 .hero-stats li {
   display: flex; flex-direction: column; align-items: center; gap: 0;
   padding: .7rem 1.15rem; border-radius: 1rem;
-  background: rgba(255, 253, 248, .1); border: 1px solid rgba(255, 255, 255, .22);
-  backdrop-filter: blur(8px); color: #fff; min-width: 104px;
+  background: rgba(48, 32, 22, .35); border: 1px solid rgba(255, 255, 255, .22);
+  color: #fff; min-width: 104px;
 }
 .hero-stats strong { font-family: var(--font-heading); font-size: 1.3rem; color: var(--honey); line-height: 1.3; }
 .hero-stats span { font-size: .78rem; color: rgba(255, 251, 240, .85); }
@@ -228,6 +229,8 @@ body { overflow-x: clip; }
   border: 1px solid rgba(234, 217, 189, .9);
   box-shadow: 0 6px 20px -14px rgba(48, 32, 22, .25);
   transition: transform .45s var(--ease-out), box-shadow .45s, border-color .3s;
+  /* Isolate each card's paint work so scrolling never repaints the grid */
+  contain: content;
 }
 .product-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-soft); border-color: rgba(201, 154, 80, .65); }
 .product-media { aspect-ratio: 4 / 3.2; background: var(--ivory); }
@@ -256,7 +259,7 @@ body { overflow-x: clip; }
 .product-badges .badge-olive { background: #2e9e5b; box-shadow: 0 0 7px 1px rgba(46, 158, 91, .55); }
 .card-fav {
   top: .85rem; inset-inline-end: .85rem; width: 42px; height: 42px;
-  background: rgba(255, 253, 248, .88); backdrop-filter: blur(6px);
+  background: rgba(255, 253, 248, .95);
   border: 1px solid rgba(234, 217, 189, .9); color: var(--natural-brown);
   box-shadow: 0 10px 22px -12px rgba(48, 32, 22, .45);
   transition: transform .3s var(--ease-out), background .25s, color .25s;
@@ -522,14 +525,15 @@ select.field:focus, input.field:focus, textarea.field:focus,
 .cd-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-card); }
 
 /* ---------- 12. Motion layer (classes added by motion.js) ---------- */
+/* No permanent will-change here: promoting every card to its own GPU layer
+   costs memory and slows scrolling on phones. Browsers promote during the
+   transition on their own. */
 .motion-item {
   opacity: 0; transform: translateY(22px);
   transition: opacity .75s var(--ease-soft) var(--stagger, 0s),
               transform .75s var(--ease-out) var(--stagger, 0s);
-  will-change: opacity, transform;
 }
 .motion-item.is-inview { opacity: 1; transform: none; }
-.motion-item.is-inview { will-change: auto; }
 
 /* Skeleton shimmer (already themed) */
 .skeleton { border-radius: var(--radius-sm); }

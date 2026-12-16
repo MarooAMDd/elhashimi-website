@@ -192,10 +192,21 @@ function render(template, product, key, variants) {
   html = html.replace(/<div class="prose"><p><\/p><\/div>/i,
     '<div class="prose"><p>' + (paragraph || esc(short || name)) + '</p></div>');
 
+  // Map fieldKey -> Arabic label (matches admin.js defaults)
+  const SPEC_LABELS = {
+    source: 'المصدر',
+    origin: 'بلد المنشأ',
+    color: 'اللون',
+    texture: 'القوام',
+    taste: 'المذاق',
+    shelf: 'مدة الصلاحية',
+    storage: 'طريقة الحفظ',
+    organic: 'عضوي'
+  };
   if (specs) {
     const rows = Object.keys(specs)
-      .filter((label) => clean(specs[label]))
-      .map((label) => '<div class="spec-field"><label>' + esc(label) + '</label><output>' + esc(specs[label]) + '</output></div>')
+      .filter((key) => clean(specs[key]))
+      .map((key) => '<div class="spec-field"><label>' + esc(SPEC_LABELS[key] || key) + '</label><output>' + esc(specs[key]) + '</output></div>')
       .join('');
     if (rows) {
       html = html.replace(/<div id="pdCustomSpecs" class="is-hidden"><\/div>/i,

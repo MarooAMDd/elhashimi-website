@@ -1020,6 +1020,9 @@
     // the page, so a product never flashes in its old section.
     syncHomeTabs(overrides);
 
+    // Homepage gallery images edited from the library tab.
+    if (global.renderHomeGallery) { try { global.renderHomeGallery(); } catch (e) { /* decorative */ } }
+
     // Saved values are on screen now — reveal prices and product photos.
     doc.documentElement.classList.remove('admin-pending');
     doc.dispatchEvent(new global.CustomEvent('admin:applied'));
@@ -1304,6 +1307,45 @@
       '<button class="ad-btn danger tiny" type="button" data-act="del-gallery-image" data-index="' + i + '" aria-label="حذف الصورة"><i class="fa-solid fa-trash-can"></i></button></div>';
   }
 
+  // Homepage "من عالم العسل" gallery — stored under the reserved galleries key
+  // so it syncs through the same Firebase path as product sub-images.
+  var HOME_GALLERY_KEY = '__home_gallery__';
+  var DEFAULT_HOME_GALLERY = [
+    { src: 'assets/images/site/photo-07-800.avif', alt: 'خلايا نحل وعسل جبلي خام ذهبي من مناحل الهاشمي' },
+    { src: 'assets/images/site/photo-08-800.avif', alt: 'عسل سدر مصري أصلي في عبوة زجاجية من الهاشمي للعسل الجبلي' },
+    { src: 'assets/images/site/photo-09-800.avif', alt: 'قطرات عسل نحل طبيعية أثناء فرز العسل الجبلي الخام' },
+    { src: 'assets/images/site/photo-10-800.avif', alt: 'أقراص شمع العسل الممتلئة بالعسل الطبيعي الخام' },
+    { src: 'assets/images/site/photo-11-800.avif', alt: 'جرار عسل جبلي خام جاهزة للتعبئة في متجر الهاشمي' },
+    { src: 'assets/images/site/photo-12-800.avif', alt: 'عسل طبيعي خام مع أقراص الشمع من مناحل الهاشمي' }
+  ];
+
+  function homeGalleryItems() {
+    var saved = getGalleries()[HOME_GALLERY_KEY];
+    if (Array.isArray(saved) && saved.length) {
+      return saved.map(function (it) {
+        return typeof it === 'string' ? { src: it, alt: '' } : { src: String((it && it.src) || ''), alt: String((it && it.alt) || '') };
+      }).filter(function (it) { return it.src; });
+    }
+    return DEFAULT_HOME_GALLERY.map(function (it) { return Object.assign({}, it); });
+  }
+
+  function homeGalleryRow(item, i) {
+    return '<div class="ad-gallery-row">' +
+      '<span class="ad-gallery-num">' + (i + 1) + '</span>' +
+      '<div class="ad-gallery-pick">' + imagePicker(item.src || '', 'ad-home-gallery-img') + '</div>' +
+      '<input class="ad-input ad-home-gallery-alt" style="flex:0 1 220px" type="text" value="' + esc(item.alt || '') + '" placeholder="النص البديل للصورة (للبحث وإمكانية الوصول)">' +
+      '<button class="ad-btn danger tiny" type="button" data-act="del-home-gallery-image" data-index="' + i + '" aria-label="حذف الصورة"><i class="fa-solid fa-trash-can"></i></button></div>';
+  }
+
+  function renumberHomeGalleryRows() {
+    Array.prototype.forEach.call(refs.body.querySelectorAll('#adHomeGalleryList .ad-gallery-row'), function (row, i) {
+      var num = row.querySelector('.ad-gallery-num');
+      if (num) num.textContent = i + 1;
+      var del = row.querySelector('[data-act="del-home-gallery-image"]');
+      if (del) del.setAttribute('data-index', i);
+    });
+  }
+
   function renderImages() {
     var cats = getCategories();
     var catName = imageCategory && cats.some(function (c) { return c.name === imageCategory; })
@@ -1317,9 +1359,18 @@
     var subImages = effectiveGallery(selected);
     var overrides = read(PRODUCTS_KEY, {});
     var countLabel = function (n) { return n === 1 ? 'صورة فرعية واحدة' : (n ? n + ' صور فرعية' : 'بدون صور فرعية'); };
+    var homeItems = homeGalleryItems();
 
     var html = '<h3>مكتبة الصور</h3>' +
       '<p class="ad-hint">اختار القسم ثم المنتج، وبعدين أضف الصور الفرعية (الصور الإضافية في معرض المنتج). الصورة الرئيسية بتتعدّل من تبويب المنتجات.</p>' +
+      '<div class="ad-section"><p class="ad-section-title">صور قسم «من عالم العسل» — الصفحة الرئيسية</p>' +
+      '<p class="ad-hint">الصور والترتيب والنص البديل لقسم اللقطات في الصفحة الرئيسية. الحفظ يطبّق فورًا على كل الزوار.</p>' +
+      '<div class="ad-gallery-list" id="adHomeGalleryList">';
+    homeItems.forEach(function (it, i) { html += homeGalleryRow(it, i); });
+    if (!homeItems.length) html += '<div class="ad-empty">لا توجد صور — اضغط «إضافة صورة».</div>';
+    html += '</div><div class="ad-row" style="margin-top:.75rem">' +
+      '<button class="ad-btn ghost" type="button" data-act="add-home-gallery-image"><i class="fa-solid fa-plus"></i> إضافة صورة</button>' +
+      '<button class="ad-btn" type="button" data-act="save-home-gallery"><i class="fa-solid fa-floppy-disk"></i> حفظ وتطبيق</button></div></div>' +
       '<div class="ad-steps">' +
       '<div class="ad-step"><label class="ad-label" for="adImgCategory"><span class="ad-step-num">1</span> القسم</label>' +
       '<select class="ad-select" id="adImgCategory">' + categoryOptions(catName) + '</select></div>' +
@@ -2576,6 +2627,39 @@
       galleries[select.value] = values; // keep an explicit empty list: the product really has zero sub-images
       write(GALLERY_KEY, galleries);
       commit('تم حفظ الصور الفرعية وتطبيقها على المتجر');
+      return;
+    }
+    if (action === 'add-home-gallery-image') {
+      var homeHost = refs.body.querySelector('#adHomeGalleryList');
+      if (!homeHost) return;
+      var homeEmpty = homeHost.querySelector('.ad-empty'); if (homeEmpty) homeEmpty.remove();
+      homeHost.insertAdjacentHTML('beforeend', homeGalleryRow({ src: '', alt: '' }, homeHost.querySelectorAll('.ad-gallery-row').length));
+      renumberHomeGalleryRows();
+      hydratePickers();
+      var homeLastInput = homeHost.querySelector('.ad-gallery-row:last-child input[type=text]');
+      if (homeLastInput) homeLastInput.focus();
+      return;
+    }
+    if (action === 'del-home-gallery-image') {
+      var homeRow = (target && target.classList && target.classList.contains('ad-gallery-row'))
+        ? target : refs.body.querySelector('#adHomeGalleryList .ad-gallery-row[data-index="' + Number(target) + '"]');
+      if (homeRow && homeRow.parentNode) homeRow.parentNode.removeChild(homeRow);
+      var homeListHost = refs.body.querySelector('#adHomeGalleryList');
+      if (homeListHost && !homeListHost.querySelector('.ad-gallery-row')) {
+        homeListHost.innerHTML = '<div class="ad-empty">لا توجد صور — اضغط «إضافة صورة».</div>';
+      } else { renumberHomeGalleryRows(); }
+      return;
+    }
+    if (action === 'save-home-gallery') {
+      var items = Array.prototype.map.call(refs.body.querySelectorAll('#adHomeGalleryList .ad-gallery-row'), function (row) {
+        var srcEl = row.querySelector('.ad-home-gallery-img');
+        var altEl = row.querySelector('.ad-home-gallery-alt');
+        return { src: srcEl ? srcEl.value.trim() : '', alt: altEl ? altEl.value.trim() : '' };
+      }).filter(function (it) { return !!it.src; });
+      var allGalleries = getGalleries();
+      allGalleries[HOME_GALLERY_KEY] = items;
+      write(GALLERY_KEY, allGalleries);
+      commit('تم حفظ صور الرئيسية وتطبيقها على المتجر', true);
       return;
     }
     if (action === 'add-order') return addOrder();

@@ -352,9 +352,52 @@ document.addEventListener('DOMContentLoaded', function () {
       window.StoreBackend.realtimeSubscribe(function () { try { window.renderCategoryGrid(); } catch (e) {} });
     }
 
+    /* ---------- Homepage gallery ("من عالم العسل") — admin-editable ---------- */
+    // Saved by the admin panel under app_admin_galleries['__home_gallery__'] as
+    // [{src, alt}]. Without an override the static HTML photos stay untouched.
+    function renderHomeGallery() {
+      var grid = document.querySelector('.gallery-grid');
+      if (!grid) { return; }
+      var galleries = (window.StoreState && window.StoreState.get('app_admin_galleries', {})) || {};
+      var list = galleries['__home_gallery__'];
+      if (!Array.isArray(list)) { return; }
+      var items = list.map(function (it) {
+        return typeof it === 'string' ? { src: it, alt: '' } : it;
+      }).filter(function (it) { return it && String(it.src || '').trim(); });
+      grid.innerHTML = '';
+      items.forEach(function (it) {
+        var src = String(it.src).trim();
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'gallery-item reveal';
+        btn.setAttribute('aria-label', 'عرض الصورة بحجم أكبر');
+        var img = document.createElement('img');
+        img.alt = it.alt || 'لقطات من عالم العسل الجبلي';
+        img.loading = 'lazy';
+        var full = src;
+        var m = /^(.*)-(\d+)\.(avif|webp|jpg|jpeg|png)$/i.exec(src);
+        if (m && !/^(idb:|data:|https?:)/i.test(src)) {
+          img.src = m[1] + '-800.' + m[3];
+          img.setAttribute('srcset', [100, 400, 800, 1200, 1600, 2000].map(function (w) { return m[1] + '-' + w + '.' + m[3] + ' ' + w + 'w'; }).join(', '));
+          img.setAttribute('sizes', '(min-width: 640px) 33vw, 92vw');
+          full = m[1] + '-2000.' + m[3];
+        } else if (/^idb:/i.test(src) && window.adminImageResolver) {
+          img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+          window.adminImageResolver(src, function (url) { if (url) { img.src = url; } });
+        } else {
+          img.src = src;
+        }
+        btn.setAttribute('data-src', full);
+        btn.appendChild(img);
+        grid.appendChild(btn);
+      });
+    }
+    window.renderHomeGallery = renderHomeGallery;
+
     /* ---------- Homepage product cards (store data, not static fallback) ---------- */
     function storeFlagOn(value) { return value === true || value === 1 || value === '1'; }
     window.renderStoreProducts = function () {
+      try { renderHomeGallery(); } catch (e) { /* gallery is decorative */ }
       var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
       if (!overrides || typeof overrides !== 'object') { overrides = {}; }
       var changed = false;

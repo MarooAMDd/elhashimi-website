@@ -150,9 +150,9 @@ document.addEventListener('DOMContentLoaded', function () {
             summaryLine.textContent = 'اختر العبوة والكمية لعرض ملخص الطلب.';
             return;
         }
-        // shorter summary: size/packaging × qty = total
+        // shortest: qty × size/packaging = total (no price duplication)
         var sizePack = (selected.size || '') + (selected.packaging ? ' ' + selected.packaging : '');
-        summaryLine.textContent = sizePack + ' × ' + qty + ' = ' + money(selected.price * qty);
+        summaryLine.textContent = qty + ' × ' + sizePack + ' = ' + money(selected.price * qty);
     }
 
     function setQty(n) {
@@ -582,12 +582,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 var definition = entry.data;
                 if (definition.active === false || !definition.fieldKey || customValues[definition.fieldKey] === undefined || customValues[definition.fieldKey] === '') { return; }
                 var item = document.createElement('div');
-                var term = document.createElement('dt');
-                term.textContent = definition.label || definition.fieldKey;
-                var description = document.createElement('dd');
+                item.className = 'spec-field';
+                var label = document.createElement('label');
+                label.textContent = definition.label || definition.fieldKey;
                 var value = customValues[definition.fieldKey];
-                description.textContent = definition.fieldType === 'boolean' ? (value ? 'نعم' : 'لا') : String(value) + (definition.fieldType === 'percentage' ? '%' : '');
-                item.appendChild(term); item.appendChild(description);
+                var displayValue = definition.fieldType === 'boolean' ? (value ? 'نعم' : 'لا') : String(value) + (definition.fieldType === 'percentage' ? '%' : '');
+                var output = document.createElement('output');
+                output.textContent = displayValue;
+                item.appendChild(label); item.appendChild(output);
                 if (parent) { parent.insertBefore(item, customSpecs); }
             });
         }).catch(function () {});

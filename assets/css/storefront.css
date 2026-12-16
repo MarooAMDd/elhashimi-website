@@ -187,3 +187,37 @@ a[href]{text-underline-offset:3px}
 .myorders-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px}
 .myorders-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;border:1px solid var(--border-color,#e7dcc8);background:#fff;color:var(--text-color,#38271f);font-weight:700;text-decoration:none}
 .myorders-tab.is-active,.myorders-tab:hover{background:#faf3e8;border-color:#d8b06a;color:#7a4a1f}
+
+/* Product specs as fields (label + value) */
+#pdCustomSpecs { display: flex; flex-direction: column; gap: .6rem; }
+.spec-field {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  padding: .5rem .75rem;
+  background: var(--surface-color, #fffdf7);
+  border: 1px solid var(--border-color, #e7d6ad);
+  border-radius: 10px;
+  min-height: 40px;
+}
+.spec-field label {
+  font-size: .75rem;
+  font-weight: 700;
+  color: var(--text-muted, #7c6a4f);
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.spec-field output {
+  font-size: .9rem;
+  color: var(--text-color, #332713);
+  font-weight: 500;
+}
+@media (min-width: 640px) {
+  .spec-field {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .spec-field label { flex: 0 0 35%; margin-bottom: 0; }
+  .spec-field output { flex: 1; text-align: right; }
+}

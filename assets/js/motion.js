@@ -38,13 +38,25 @@
     '.info-card'
   ];
 
+  /* Track prepared elements by identity, not by the dataset flag:
+     cloneNode() copies attributes, so cards rebuilt by the admin panel (or
+     the storefront) arrive with data-motion-watched="1" inherited from their
+     template yet were never observed. The dataset check alone skipped them
+     forever, leaving them invisible (motion-item opacity 0, no is-inview). */
+  var preparedEls = typeof WeakSet === 'function' ? new WeakSet() : null;
+
   function prepareItems(root) {
     if (reduced || !('IntersectionObserver' in window)) return;
     var scope = root && root.querySelectorAll ? root : document;
     REVEAL_SELECTORS.forEach(function (selector) {
       scope.querySelectorAll(selector).forEach(function (el) {
-        if (el.dataset.motionWatched === '1') return;
+        var alreadyPrepared = preparedEls ? preparedEls.has(el) : el.dataset.motionWatched === '1';
+        if (alreadyPrepared) return;
+        if (preparedEls) { preparedEls.add(el); }
         el.dataset.motionWatched = '1';
+        /* Drop any stale reveal state a clone inherited from its template;
+           the checks below re-apply the right state for this element. */
+        el.classList.remove('motion-item', 'is-inview');
         var siblings = el.parentElement ? el.parentElement.querySelectorAll(selector) : null;
         var index = siblings ? Array.prototype.indexOf.call(siblings, el) : 0;
         el.style.setProperty('--stagger', ((index % 6) * 0.07) + 's');

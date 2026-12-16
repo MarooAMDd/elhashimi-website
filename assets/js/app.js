@@ -506,6 +506,9 @@ document.addEventListener('DOMContentLoaded', function () {
           });
           var isNewCard = !card;
           if (!card) { card = template.cloneNode(true); }
+          /* Clones inherit the template's scroll-reveal state; reset it. */
+          card.classList.remove('motion-item', 'is-inview');
+          if (card.dataset) { delete card.dataset.motionWatched; }
           if (isNewCard) {
             card.removeAttribute('hidden');
             card.setAttribute('aria-hidden', 'false');
@@ -593,6 +596,9 @@ document.addEventListener('DOMContentLoaded', function () {
           if (!flags[flagName]) { return; }
           var product = Object.assign({}, o, { key: key, url: window.productHref(o, key) });
           var card = fallback.cloneNode(true);
+          /* Clones inherit the template's scroll-reveal state; reset it. */
+          card.classList.remove('motion-item', 'is-inview');
+          if (card.dataset) { delete card.dataset.motionWatched; }
           card.removeAttribute('hidden');
           card.setAttribute('aria-hidden', 'false');
           card.setAttribute('data-key', key);

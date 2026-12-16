@@ -788,6 +788,9 @@
   // built from a real card on the same page, so markup and styling stay exact.
   function buildCard(template, product, override) {
     var card = template.cloneNode(true);
+    /* Same reveal-state reset as the homepage clones (see syncHomeTabs). */
+    card.classList.remove('motion-item', 'is-inview');
+    if (card.dataset) { delete card.dataset.motionWatched; }
     // The template card is hidden so it never shows on the page. A generated
     // card must drop that attribute or it would stay invisible.
     card.removeAttribute('hidden');
@@ -899,6 +902,11 @@
         var card = templates[p.key]
           ? templates[p.key].cloneNode(true)
           : buildCard(fallback, p, o);
+        /* Clones inherit the template's scroll-reveal state (motion-item
+           without is-inview = invisible). Reset it so the motion observer
+           prepares this card on its own. */
+        card.classList.remove('motion-item', 'is-inview');
+        if (card.dataset) { delete card.dataset.motionWatched; }
         paintCard(card, p.key, o);
         grid.appendChild(card);
       });

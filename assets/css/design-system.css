@@ -292,6 +292,18 @@ body { overflow-x: clip; }
   .product-card:hover .product-foot .btn,
   .product-card:focus-within .product-foot .btn { transform: translateY(0); opacity: 1; }
 }
+/* Calm CTA: the slide/dim/fade on the tiny "اطلب" button read as a jitter,
+   so it now stays perfectly still and only its shadow reacts. */
+@media (hover: hover) {
+  .product-card .product-foot .btn,
+  .product-card:hover .product-foot .btn,
+  .product-card:focus-within .product-foot .btn { transform: none; opacity: 1; }
+}
+.product-card .product-foot .btn:hover { transform: none; }
+/* Keep the honey gradient on hover (the bundled hover rule resets it). */
+.btn-honey:hover {
+  background-image: linear-gradient(135deg, #d9ab62, var(--honey) 55%, #b8893f);
+}
 
 /* Home tabs (best / gold / new / sale) */
 .tabs { gap: .5rem; flex-wrap: wrap; }

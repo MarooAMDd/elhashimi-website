@@ -195,7 +195,7 @@ function render(template, product, key, variants) {
   if (specs) {
     const rows = Object.keys(specs)
       .filter((label) => clean(specs[label]))
-      .map((label) => '<div><dt>' + esc(label) + '</dt><dd>' + esc(specs[label]) + '</dd></div>')
+      .map((label) => '<div class="spec-field"><label>' + esc(label) + '</label><output>' + esc(specs[label]) + '</output></div>')
       .join('');
     if (rows) {
       html = html.replace(/<div id="pdCustomSpecs" class="is-hidden"><\/div>/i,

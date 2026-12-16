@@ -386,36 +386,35 @@
           }, function () { markStateReady(id); });
         });
 
-        // Cold visits still need one network round-trip for the websocket.
-        // Fetch just the small public/session documents over REST in parallel
-        // and paint them while the socket finishes its handshake. Repeat visits
-        // paint from localStorage and skip this entirely.
-        if (!global.STORE_HAS_CACHE && typeof global.fetch === 'function' && CONFIG.databaseURL) {
-          var base = String(CONFIG.databaseURL).replace(/\/+$/, '');
+        // Cold visits: paint from the site's edge-cached snapshot instead of
+        // waiting for the Firebase websocket. The product record alone is ~1 MB
+        // of base64 photos and can take minutes on a fresh connection. Repeat
+        // visits paint from localStorage and skip this entirely; the live
+        // listeners keep everything updated afterwards.
+        if (!global.STORE_HAS_CACHE && typeof global.fetch === 'function') {
           var controller = typeof global.AbortController === 'function' ? new global.AbortController() : null;
           prefetchAbort = controller;
           global.setTimeout(function () {
             if (ready.stateDocs || stopped) { return; }
-            var tasks = stateIds.map(function (id) {
-              var options = { cache: 'no-store' };
-              if (controller) { options.signal = controller.signal; }
-              return global.fetch(base + '/store_state/' + encodeURIComponent(id) + '.json', options)
-                .then(function (response) { return response && response.ok ? response.json() : null; })
-                .then(function (data) {
+            var options = { cache: 'no-store' };
+            if (controller) { options.signal = controller.signal; }
+            global.fetch('api/store-snapshot', options)
+              .then(function (response) { return response && response.ok ? response.json() : null; })
+              .then(function (payload) {
+                if (!payload || !payload.docs || stopped || ready.stateDocs) { return; }
+                Object.keys(payload.docs).forEach(function (id) {
+                  var data = payload.docs[id];
                   if (data && typeof data === 'object') {
                     stateMap[id] = { id: id, data: { key: data.key || id, value: data.value } };
                   }
-                }).catch(function () { /* the live listener still delivers */ });
-            });
-            Promise.all(tasks).then(function () {
-              if (stopped || ready.stateDocs) { return; }
-              // Never publish a partial prefetch: missing documents would look
-              // deleted and wipe cached settings/products from the page.
-              if (Object.keys(stateMap).length !== stateIds.length) { return; }
-              ready.stateDocs = true;
-              publishState();
-            });
-          }, 250);
+                });
+                // Never publish a snapshot without the catalog: it would look
+                // like every product was deleted and wipe the cached grid.
+                if (!stateMap.app_admin_products) { return; }
+                ready.stateDocs = true;
+                publishState();
+              }).catch(function () { /* the live listeners still deliver */ });
+          }, 200);
         }
 
         function watchCollection(path, bucket, adminOnly) {

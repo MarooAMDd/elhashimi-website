@@ -402,8 +402,12 @@
 
     var seen = false;
     seen = !!(global.StoreState && global.StoreState.get(flag, ''));
-    // Don't auto-open; it was blocking checkout/cart.
-    if (false && !seen) { global.setTimeout(open, 900); }
+    // Auto-open once per shopping session: if the customer already saw any
+    // step's guide (product/cart/checkout), don't pop up again on the next page.
+    var seenAny = ['product', 'cart', 'checkout'].some(function (name) {
+      return !!(global.StoreState && global.StoreState.get('app_guide_' + name, ''));
+    });
+    if (!seen && !seenAny) { global.setTimeout(open, 1100); }
   }
 
   function init() {

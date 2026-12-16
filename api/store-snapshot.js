@@ -37,7 +37,8 @@ function fetchJson(url) {
       response.setEncoding('utf8');
       response.on('data', (chunk) => { body += chunk; });
       response.on('end', () => {
-        try { resolve({ data: JSON.parse(body) }); } catch (error) { resolve({ error: 'json ' + body.slice(0, 80) }); }
+        try { resolve({ data: JSON.parse(body), status: response.statusCode, len: body.length, raw: body.slice(0, 120) }); }
+        catch (error) { resolve({ error: 'json', status: response.statusCode, len: body.length, raw: body.slice(0, 120) }); }
       });
     });
     request.on('timeout', () => request.destroy(new Error('timeout')));
@@ -46,7 +47,10 @@ function fetchJson(url) {
 }
 
 module.exports = async (req, res) => {
-  const results = await Promise.all(IDS.map((id) =>
+  const query = (req && req.query) || {};
+  const only = query.only ? String(query.only) : '';
+  const ids = only ? [only] : IDS;
+  const results = await Promise.all(ids.map((id) =>
     fetchJson(DB + encodeURIComponent(id) + '/value.json').then((result) => ({ id, result }))
   ));
 
@@ -54,16 +58,23 @@ module.exports = async (req, res) => {
   const failed = {};
   results.forEach(({ id, result }) => {
     if (result && result.data && typeof result.data === 'object') { docs[id] = result.data; }
-    else { failed[id] = result && result.error || 'empty'; }
+    else { failed[id] = result || 'empty'; }
   });
 
   // The catalog is the minimum the storefront needs to paint; without it the
   // client should fall back to its live Firebase listeners.
-  if (!docs.app_admin_products) {
+  if (!only && !docs.app_admin_products) {
     res.statusCode = 502;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
     res.end(JSON.stringify({ ok: false, failed: failed }));
+    return;
+  }
+  if (only) {
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(JSON.stringify({ ok: !!docs[only], doc: docs[only] ? { key: docs[only].key, valueLength: String(docs[only].value || '').length } : null, failed: failed }));
     return;
   }
 

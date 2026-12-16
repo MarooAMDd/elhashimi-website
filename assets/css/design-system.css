@@ -533,7 +533,7 @@ select.field:focus, input.field:focus, textarea.field:focus,
   /* Two compact product columns on phones, like the desktop grid density.
      ID selectors outrank the built bundle's mobile single-column rule. */
   #products .product-grid, #productGrid, #favGrid {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .75rem;
   }
   .product-media { aspect-ratio: 4 / 3.2; }

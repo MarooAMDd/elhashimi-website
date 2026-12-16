@@ -292,14 +292,29 @@ body { overflow-x: clip; }
   .product-card:hover .product-foot .btn,
   .product-card:focus-within .product-foot .btn { transform: translateY(0); opacity: 1; }
 }
-/* Calm CTA: the slide/dim/fade on the tiny "اطلب" button read as a jitter,
-   so it now stays perfectly still and only its shadow reacts. */
+/* CTA hover: grow a touch with a soft honey glow (no sliding or dimming). */
 @media (hover: hover) {
   .product-card .product-foot .btn,
   .product-card:hover .product-foot .btn,
-  .product-card:focus-within .product-foot .btn { transform: none; opacity: 1; }
+  .product-card:focus-within .product-foot .btn { opacity: 1; }
 }
-.product-card .product-foot .btn:hover { transform: none; }
+.product-card .product-foot .btn {
+  transform: none;
+  transition: transform .3s var(--ease-out), box-shadow .3s, filter .3s;
+}
+.product-card .product-foot .btn:hover,
+.product-card .product-foot .btn:focus-visible {
+  transform: scale(1.07);
+  animation: ctaGlowPulse 1.8s ease-in-out infinite;
+}
+.product-card .product-foot .btn:active { transform: scale(.97); animation: none; }
+@keyframes ctaGlowPulse {
+  0%, 100% { box-shadow: 0 10px 22px -12px rgba(201, 154, 80, .75), 0 0 0 0 rgba(201, 154, 80, .30); }
+  50% { box-shadow: 0 14px 30px -12px rgba(201, 154, 80, .90), 0 0 16px 3px rgba(201, 154, 80, .30); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-card .product-foot .btn:hover { animation: none; transform: none; }
+}
 /* Keep the honey gradient on hover (the bundled hover rule resets it). */
 .btn-honey:hover {
   background-image: linear-gradient(135deg, #d9ab62, var(--honey) 55%, #b8893f);

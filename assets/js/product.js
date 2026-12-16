@@ -190,9 +190,11 @@ document.addEventListener('DOMContentLoaded', function () {
         var size = btn.getAttribute('data-size') || '';
         var packaging = btn.getAttribute('data-packaging') || '';
         selected = {
-            // Each package is its own cart line: without a uid per variant,
-            // 500g and 250g merged into one line at the first package's price.
-            uid: btn.getAttribute('data-uid') || (productKey + '|' + size + '|' + packaging),
+            // Each package is its own cart line. The stored variant uid is
+            // shared by every package of a product, so 500g and 250g used to
+            // merge into one line at the first package's price: the size and
+            // packaging always complete the identity.
+            uid: (btn.getAttribute('data-uid') || productKey) + '|' + size + '|' + packaging,
             key: productKey,
             name: btn.getAttribute('data-name') || productName,
             price: Number(btn.getAttribute('data-price')) || 0,

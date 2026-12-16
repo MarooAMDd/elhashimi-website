@@ -530,8 +530,9 @@ select.field:focus, input.field:focus, textarea.field:focus,
   .hero-stats span { font-size: .72rem; }
   .brand-logo-img { height: 46px; }
 
-  /* Two compact product columns on phones, like the desktop grid density */
-  .product-grid {
+  /* Two compact product columns on phones, like the desktop grid density.
+     ID selectors outrank the built bundle's mobile single-column rule. */
+  #products .product-grid, #productGrid, #favGrid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
     gap: .75rem;
   }

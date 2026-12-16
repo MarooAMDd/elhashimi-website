@@ -530,10 +530,10 @@ document.addEventListener('DOMContentLoaded', function () {
           var box = card.querySelector('.product-badges');
           if (box) {
             box.innerHTML = '';
-            if (storeFlagOn(o.sale)) { var bs = document.createElement('span'); bs.className = 'badge badge-sale'; bs.textContent = 'عرض'; box.appendChild(bs); }
-            if (storeFlagOn(o.best)) { var bb = document.createElement('span'); bb.className = 'badge badge-gold'; bb.textContent = 'الأكثر مبيعًا'; box.appendChild(bb); }
-            if (storeFlagOn(o.featured)) { var bf = document.createElement('span'); bf.className = 'badge badge-premium'; bf.textContent = 'منتج ذهبي'; box.appendChild(bf); }
-            if (storeFlagOn(o.new)) { var bn = document.createElement('span'); bn.className = 'badge badge-olive'; bn.textContent = 'جديد'; box.appendChild(bn); }
+            if (storeFlagOn(o.sale)) { var bs = document.createElement('span'); bs.className = 'badge badge-sale'; bs.textContent = 'عروض'; bs.title = 'عروض'; bs.setAttribute('aria-label', 'عروض'); box.appendChild(bs); }
+            if (storeFlagOn(o.best)) { var bb = document.createElement('span'); bb.className = 'badge badge-gold'; bb.textContent = 'الأكثر مبيعًا'; bb.title = 'الأكثر مبيعًا'; bb.setAttribute('aria-label', 'الأكثر مبيعًا'); box.appendChild(bb); }
+            if (storeFlagOn(o.featured)) { var bf = document.createElement('span'); bf.className = 'badge badge-premium'; bf.textContent = 'منتج ذهبي'; bf.title = 'منتج ذهبي'; bf.setAttribute('aria-label', 'منتج ذهبي'); box.appendChild(bf); }
+            if (storeFlagOn(o.new)) { var bn = document.createElement('span'); bn.className = 'badge badge-olive'; bn.textContent = 'جديد'; bn.title = 'جديد'; bn.setAttribute('aria-label', 'جديد'); box.appendChild(bn); }
           }
           card.classList.add('is-visible');
           if (isNewCard) { grid.appendChild(card); }
@@ -614,6 +614,8 @@ document.addEventListener('DOMContentLoaded', function () {
               var span = document.createElement('span');
               span.className = f[1];
               span.textContent = f[0] === 'new' ? 'جديد' : f[2];
+              span.title = f[2];
+              span.setAttribute('aria-label', f[2]);
               box.appendChild(span);
             });
           }

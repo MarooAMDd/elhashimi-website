@@ -229,15 +229,19 @@ body { overflow-x: clip; }
 @media (min-width: 720px) { .product-media { aspect-ratio: 4 / 3.6; } }
 .product-media img { transition: transform .8s var(--ease-out); }
 .product-card:hover .product-media img { transform: scale(1.07); }
-.product-badges { top: .85rem; inset-inline-start: .85rem; }
+.product-badges { top: .85rem; inset-inline-start: .85rem; gap: .4rem; }
+/* Badges are small COLOR DOTS (meaning kept in title/aria-label + tab legend):
+   red = الأكثر مبيعًا · gold = منتج ذهبي · green = جديد · blue = عروض */
 .product-badges .badge {
-  border-radius: 999px; padding: .32rem .8rem; font-size: .72rem; font-weight: 800;
-  backdrop-filter: blur(6px); box-shadow: 0 8px 18px -10px rgba(48, 32, 22, .5);
+  width: 16px; height: 16px; min-width: 16px; padding: 0; border-radius: 50%;
+  font-size: 0; line-height: 0; color: transparent; overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, .95);
+  box-shadow: 0 4px 10px -4px rgba(48, 32, 22, .55), inset 0 0 0 1px rgba(48, 32, 22, .12);
 }
-.badge-sale { background: #b4453a; color: #fff; }
-.badge-gold { background: var(--honey); color: #fff; }
-.badge-premium { background: var(--mountain); color: var(--ivory); }
-.badge-olive { background: var(--olive); color: #fff; }
+.product-badges .badge-sale { background: #2563eb; }
+.product-badges .badge-gold { background: #dc2626; }
+.product-badges .badge-premium { background: #c99a50; }
+.product-badges .badge-olive { background: #2e9e5b; }
 .card-fav {
   top: .85rem; inset-inline-end: .85rem; width: 42px; height: 42px;
   background: rgba(255, 253, 248, .88); backdrop-filter: blur(6px);
@@ -265,6 +269,17 @@ body { overflow-x: clip; }
 
 /* Home tabs (best / gold / new / sale) */
 .tabs { gap: .5rem; flex-wrap: wrap; }
+/* Color legend: each tab shows the same dot color used on product badges. */
+#products .tabs .tab { display: inline-flex; align-items: center; gap: .45rem; }
+#products .tabs .tab::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%; flex: none;
+  background: var(--tab-dot, var(--honey));
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .6);
+}
+#products .tabs .tab[data-tab="best"] { --tab-dot: #dc2626; }
+#products .tabs .tab[data-tab="gold"] { --tab-dot: #c99a50; }
+#products .tabs .tab[data-tab="new"] { --tab-dot: #2e9e5b; }
+#products .tabs .tab[data-tab="sale"] { --tab-dot: #2563eb; }
 .tab {
   border-radius: 999px; padding: .55rem 1.15rem; font-weight: 800;
   border: 1.5px solid var(--border-color); background: #fff; color: var(--natural-brown);
@@ -545,7 +560,11 @@ select.field:focus, input.field:focus, textarea.field:focus,
   .product-name { font-size: .98rem; }
   .product-short { font-size: .8rem; line-height: 1.6; }
   .price-now { font-size: 1.05rem; }
-  .product-foot .btn { padding: .5rem .9rem; font-size: .85rem; }
+  /* Narrow cards: give the price the full row above the button so it is
+     never squeezed to a few pixels next to "اطلب". */
+  .product-foot { flex-wrap: wrap; gap: .5rem; }
+  .product-price { flex: 1 1 100%; flex-direction: row; align-items: baseline; gap: .35rem; }
+  .product-foot .btn { flex: 1 1 100%; justify-content: center; padding: .5rem .9rem; font-size: .85rem; }
   .category-body { padding: .7rem .8rem; }
 
   .pd-title { font-size: clamp(1.35rem, 6vw, 1.7rem); }

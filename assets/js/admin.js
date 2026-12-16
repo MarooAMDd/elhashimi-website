@@ -733,6 +733,8 @@
       var span = doc.createElement('span');
       span.className = f.badge;
       span.textContent = f.key === 'new' ? 'جديد' : f.label;
+      span.title = f.label;
+      span.setAttribute('aria-label', f.label);
       box.appendChild(span);
     });
   }

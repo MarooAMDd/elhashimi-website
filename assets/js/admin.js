@@ -50,11 +50,9 @@
     { id: 'packages', label: 'العبوات والأسعار', icon: 'box-open' },
     { id: 'images', label: 'مكتبة الصور', icon: 'images' },
     { id: 'orders', label: 'الطلبات', icon: 'receipt' },
-    { id: 'visitors', label: 'الزوار والحسابات', icon: 'users' },
     { id: 'receipts', label: 'البوليصات', icon: 'file-invoice' },
     { id: 'comments', label: 'التقييمات', icon: 'comments' },
     { id: 'messages', label: 'الرسائل', icon: 'envelope' },
-    { id: 'analytics', label: 'التحليلات', icon: 'gauge' },
     { id: 'settings', label: 'الإعدادات', icon: 'sliders' },
     { id: 'backup', label: 'النسخ الاحتياطي', icon: 'file-export' }
   ];
@@ -65,12 +63,12 @@
     phone: '+201131327167',
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
     logo: 'assets/images/logo/logo-800.avif',
-    shipbluWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
-    shipbluWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
-    shipbluAdminToken: ''
+    mylerzWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
+    mylerzWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
+    mylerzAdminToken: ''
   };
 
-  // منصة إدارة الشحن — كل الشحن الفعلي بيتم من هنا (مش من لوحة المتجر)
+  // منصة إدارة الشحن (Mylerz) — كل الشحن الفعلي بيتم من هنا (مش من لوحة المتجر)
   var SHIPPING_PANEL_URL = 'https://bosta-shipping-platform-production.up.railway.app';
   // مفتاح الـ webhook بين المتجر والمنصة (نفس STORE_API_KEY في المنصة)
   var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
@@ -192,18 +190,18 @@
   // Orders are shipped from here instead of being "approved": the click
   // creates a real AWB through the linked shipping platform, and the
   // shipment can be cancelled at ShipBlu or deleted from the panel again.
-  function shipbluSettings() { return read(SETTINGS_KEY, {}) || {}; }
+  function mylerzSettings() { return read(SETTINGS_KEY, {}) || {}; }
 
-  function shippingOrigin() {
-    var url = String(shipbluSettings().shipbluWebhookUrl || '').trim() || 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store';
+  function mylerzBaseUrl() {
+    var url = String(mylerzSettings().mylerzWebhookUrl || '').trim() || 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store';
     try { return new global.URL(url).origin; } catch (error) { return 'https://bosta-shipping-platform-production.up.railway.app'; }
   }
 
-  function shipbluToken() { return String(shipbluSettings().shipbluAdminToken || '').trim(); }
+  function mylerzToken() { return String(mylerzSettings().mylerzAdminToken || '').trim(); }
 
   // Legacy compatibility
-  function shipbluToken() { return shipbluToken(); }
-  function shipbluSettings() { return shipbluSettings(); }
+  function shipbluToken() { return mylerzToken(); }
+  function shipbluSettings() { return mylerzSettings(); }
 
   function gatewayError(err) {
     if (err && err.payload && err.payload.errors && err.payload.errors.length) {
@@ -218,7 +216,7 @@
   // gateway without CORS handling still receives ship/cancel requests.
   function gatewayRequest(path, method, body, useFallback) {
     var headers = {};
-    var token = shipbluToken();
+    var token = mylerzToken();
     if (method !== 'GET') { headers['Content-Type'] = 'application/json'; }
     if (token) { headers['x-admin-token'] = token; }
     var options = { method: method, headers: headers, keepalive: true };
@@ -230,7 +228,7 @@
         global.setTimeout(function () { try { controller.abort(); } catch (e) { /* ignore */ } }, 8000);
       }
     } catch (error) { /* send without the timeout guard */ }
-    return fetch(shippingOrigin() + path, options).then(function (response) {
+    return fetch(mylerzBaseUrl() + path, options).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (json) {
         if (!response.ok || json.success === false) {
           var err = new Error(json.error || ('Gateway ' + response.status));
@@ -243,7 +241,7 @@
       if (useFallback && method === 'POST' && !(err && err.payload)) {
         var fbBody = Object.assign({}, body || {});
         if (token) { fbBody.adminToken = token; }
-        return fetch(shippingOrigin() + path, {
+        return fetch(mylerzBaseUrl() + path, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify(fbBody),
@@ -1817,14 +1815,14 @@
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">نصّ طلب واتساب الافتراضي (اختياري)</label><input class="ad-input" id="adSetWaMessage" type="text" value="' + esc(s.whatsappMessage || '') + '" placeholder="اتركه فارغاً لاستخدام الرسالة التلقائية"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مسار الشعار</label>' + imagePicker(s.logo || DEFAULT_SETTINGS.logo, 'ad-set-logo') + '</div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رسالة الفوتر</label><input class="ad-input" id="adSetFooter" type="text" value="' + esc(s.footerNote || DEFAULT_SETTINGS.footerNote) + '"></div>' +
-      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رابط Webhook شركة الشحن (ShipBlu)</label><input class="ad-input" id="adSetShipBluUrl" type="text" dir="ltr" value="' + esc(s.shipbluWebhookUrl || DEFAULT_SETTINGS.shipbluWebhookUrl) + '" placeholder="' + esc(DEFAULT_SETTINGS.shipbluWebhookUrl) + '"></div>' +
-      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مفتاح Webhook الشحن (x-api-key)</label><input class="ad-input" id="adSetShipBluKey" type="text" dir="ltr" value="' + esc(s.shipbluWebhookKey || '') + '" placeholder="STORE_API_KEY من ملف .env في المنصة"></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">رابط Webhook منصة الشحن (Mylerz)</label><input class="ad-input" id="adSetMylerzUrl" type="text" dir="ltr" value="' + esc(s.mylerzWebhookUrl || DEFAULT_SETTINGS.mylerzWebhookUrl) + '" placeholder="' + esc(DEFAULT_SETTINGS.mylerzWebhookUrl) + '"></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">مفتاح Webhook الشحن (x-api-key)</label><input class="ad-input" id="adSetMylerzKey" type="text" dir="ltr" value="' + esc(s.mylerzWebhookKey || '') + '" placeholder="STORE_API_KEY من ملف .env في المنصة"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">منصة إدارة الشحن</label>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-      '<a class="ad-btn ghost" href="' + SHIPPING_PANEL_URL + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح منصة الشحن</a>' +
+      '<a class="ad-btn ghost" href="' + SHIPPING_PANEL_URL + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح منصة الشحن (Mylerz)</a>' +
       '<button class="ad-btn ghost" type="button" data-act="test-shipping-platform"><i class="fa-solid fa-plug-circle-check"></i> اختبار الاتصال بالمنصة</button>' +
       '<span id="adShippingStatus" class="ad-hint"></span>' +
-      '</div><p class="ad-hint">كل الشحن الفعلي (إنشاء بوليصة ShipBlu، الإلغاء، AWB) بيتم من منصة الشحن — مش من لوحة المتجر.</p></div>' +
+      '</div><p class="ad-hint">كل الشحن الفعلي (إنشاء بوليصة Mylerz، الإلغاء، AWB) بيتم من منصة الشحن — مش من لوحة المتجر.</p></div>' +
       '</div><div class="ad-row" style="margin-top:.8rem"><button class="ad-btn" type="button" data-act="save-settings"><i class="fa-solid fa-floppy-disk"></i> حفظ وتطبيق</button>' +
       '<button class="ad-btn ghost" type="button" data-act="reset-settings"><i class="fa-solid fa-rotate-left"></i> استعادة الافتراضي</button></div>';
     refs.body.innerHTML = '<div class="ad-pane" data-pane="settings">' + html + '</div>';
@@ -2031,8 +2029,8 @@
   var RENDERERS = {
     overview: renderOverview, categories: renderCategories, products: renderProducts,
     packages: renderPackages, images: renderImages, orders: renderOrders,
-    visitors: renderVisitors, receipts: renderReceiptsAdmin,
-    comments: renderComments, messages: renderMessages, analytics: renderAnalytics,
+    receipts: renderReceiptsAdmin,
+    comments: renderComments, messages: renderMessages,
     settings: renderSettings, backup: renderBackup
   };
 
@@ -2095,7 +2093,7 @@
     _adminRenderTimer = global.setTimeout(function () {
       _adminRenderTimer = 0;
       if (!refs.panel || refs.panel.hidden) return;
-      if (['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) === -1) return;
+      if (['overview', 'orders', 'comments', 'messages', 'receipts'].indexOf(activeTab) === -1) return;
       if (activeTab === 'orders' && hasShippingBusy()) { scheduleAdminRender(250); return; }
       renderActive();
     }, delay || 120);
@@ -2487,12 +2485,6 @@
       }
       return;
     }
-    if (action === 'analytics-period') {
-      if (target !== 'month' && target !== 'week' && target !== 'day') { return; }
-      analyticsPeriod = target;
-      renderActive();
-      return;
-    }
     if (action === 'save-categories') return saveCategories();
     if (action === 'add-category') {
       var body = refs.body.querySelector('#adCatBody');
@@ -2592,8 +2584,8 @@
       var pushTarget = findOrderById(pushOrders, target);
       if (!pushTarget) { delete shippingBusy[target]; notify('لم يتم العثور على الطلب'); return; }
       notify('جاري إرسال الطلب لمنصة الشحن...');
-      var pushUrl = String((shipbluSettings().shipbluWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
-      var pushKey = String((shipbluSettings().shipbluWebhookKey || '').trim() || DEFAULT_STORE_KEY);
+      var pushUrl = String((mylerzSettings().mylerzWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
+      var pushKey = String((mylerzSettings().mylerzWebhookKey || '').trim() || DEFAULT_STORE_KEY);
       var pushPayload = {
         externalRef: pushTarget.orderRef || pushTarget.id || '',
         customerName: pushTarget.customer || '',
@@ -2727,7 +2719,7 @@
     }
     if (action === 'save-settings') {
       var get = function (id) { return refs.body.querySelector('#' + id); };
-      var currentSettings = shipbluSettings();
+      var currentSettings = mylerzSettings();
       write(SETTINGS_KEY, {
         title: get('adSetTitle').value.trim(),
         whatsapp: digits(get('adSetWhatsapp').value),
@@ -2735,15 +2727,15 @@
         whatsappMessage: get('adSetWaMessage') ? get('adSetWaMessage').value.trim() : '',
         logo: refs.body.querySelector('.ad-set-logo').value.trim(),
         footerNote: get('adSetFooter').value.trim(),
-        shipbluWebhookUrl: get('adSetShipBluUrl') ? get('adSetShipBluUrl').value.trim() : (currentSettings.shipbluWebhookUrl || DEFAULT_SETTINGS.shipbluWebhookUrl),
-        shipbluWebhookKey: get('adSetShipBluKey') ? get('adSetShipBluKey').value.trim() : (currentSettings.shipbluWebhookKey || ''),
-        shipbluAdminToken: currentSettings.shipbluAdminToken || ''
+        mylerzWebhookUrl: get('adSetMylerzUrl') ? get('adSetMylerzUrl').value.trim() : (currentSettings.mylerzWebhookUrl || DEFAULT_SETTINGS.mylerzWebhookUrl),
+        mylerzWebhookKey: get('adSetMylerzKey') ? get('adSetMylerzKey').value.trim() : (currentSettings.mylerzWebhookKey || ''),
+        mylerzAdminToken: currentSettings.mylerzAdminToken || ''
       });
       commit('تم حفظ الإعدادات وتطبيقها'); return;
     }
     if (action === 'test-shipping-platform') {
       var statusEl = refs.body.querySelector('#adShippingStatus');
-      var testUrl = String((shipbluSettings().shipbluWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
+      var testUrl = String((mylerzSettings().mylerzWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store'));
       try {
         var origin = new global.URL(testUrl).origin;
       } catch (error) {
@@ -2753,11 +2745,11 @@
       fetch(origin + '/api/health').then(function (response) {
         return response.json().then(function (json) {
           if (statusEl) {
-            statusEl.textContent = json && json.shipbluConfigured
-              ? '✅ المنصة متصلة ومفتاح ShipBlu مضبوط'
-              : '⚠️ المنصة شغالة بس مفتاح ShipBlu مش مضبوط';
+            statusEl.textContent = json && json.carrierConfigured
+              ? '✅ منصة Mylerz متصلة'
+              : '⚠️ المنصة شغالة بس الإعدادات ناقصة';
           }
-          notify(json && json.shipbluConfigured ? 'منصة الشحن متصلة ✓' : 'منصة الشحن شغالة — المفتاح مش مضبوط');
+          notify(json && json.carrierConfigured ? 'منصة Mylerz متصلة ✓' : 'منصة الشحن شغالة — الإعدادات ناقصة');
         });
       }).catch(function () {
         if (statusEl) { statusEl.textContent = '❌ مفيش اتصال بالمنصة — راجع الرابط'; }

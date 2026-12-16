@@ -13,7 +13,7 @@
  *   GET /api/store-snapshot
  *
  * The storefront paints from this snapshot, then keeps its live Firebase
- * listeners for updates. The admin-only and per-visitor documents are not
+ * listeners for updates. Admin-only and per-visitor documents are not
  * included here; they still arrive through the live listeners.
  */
 
@@ -32,49 +32,41 @@ function fetchJson(url) {
       headers: { 'User-Agent': 'ElHashimi-StoreSnapshot/1.0', 'Accept': 'application/json' },
       timeout: 8000
     }, (response) => {
-      if (response.statusCode !== 200) { response.resume(); resolve({ error: 'status ' + response.statusCode }); return; }
+      if (response.statusCode !== 200) { response.resume(); resolve(null); return; }
       let body = '';
       response.setEncoding('utf8');
       response.on('data', (chunk) => { body += chunk; });
       response.on('end', () => {
-        try { resolve({ data: JSON.parse(body), status: response.statusCode, len: body.length, raw: body.slice(0, 120) }); }
-        catch (error) { resolve({ error: 'json', status: response.statusCode, len: body.length, raw: body.slice(0, 120) }); }
+        try { resolve(JSON.parse(body)); } catch (error) { resolve(null); }
       });
     });
-    request.on('timeout', () => request.destroy(new Error('timeout')));
-    request.on('error', (error) => resolve({ error: String(error && error.message || error) }));
+    request.on('timeout', () => request.destroy());
+    request.on('error', () => resolve(null));
   });
 }
 
 module.exports = async (req, res) => {
-  const query = (req && req.query) || {};
-  const only = query.only ? String(query.only) : '';
-  const ids = only ? [only] : IDS;
-  const results = await Promise.all(ids.map((id) =>
-    fetchJson(DB + encodeURIComponent(id) + '/value.json').then((result) => ({ id, result }))
+  const results = await Promise.all(IDS.map((id) =>
+    fetchJson(DB + encodeURIComponent(id) + '.json').then((data) => ({ id, data }))
   ));
 
   const docs = {};
-  const failed = {};
-  results.forEach(({ id, result }) => {
-    if (result && result.data && typeof result.data === 'object') { docs[id] = result.data; }
-    else { failed[id] = result || 'empty'; }
+  results.forEach(({ id, data }) => {
+    if (data && typeof data === 'object') {
+      docs[id] = { key: typeof data.key === 'string' ? data.key : id, value: data.value };
+    } else if (typeof data === 'string') {
+      // Some keys are stored as a bare JSON string instead of {key, value}.
+      docs[id] = { key: id, value: data };
+    }
   });
 
   // The catalog is the minimum the storefront needs to paint; without it the
   // client should fall back to its live Firebase listeners.
-  if (!only && !docs.app_admin_products) {
+  if (!docs.app_admin_products) {
     res.statusCode = 502;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
-    res.end(JSON.stringify({ ok: false, failed: failed }));
-    return;
-  }
-  if (only) {
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    res.end(JSON.stringify({ ok: !!docs[only], doc: docs[only] ? { key: docs[only].key, valueLength: String(docs[only].value || '').length } : null, failed: failed }));
+    res.end(JSON.stringify({ ok: false }));
     return;
   }
 

@@ -415,6 +415,14 @@ select.field:focus, input.field:focus, textarea.field:focus,
   box-shadow: 0 12px 26px -16px rgba(201, 154, 80, .85);
 }
 .qty-btn, .qty-val { min-width: 44px; min-height: 44px; }
+/* optically center the quantity digit with the + / − glyphs */
+.qty-stepper { align-items: center; }
+.qty-stepper .qty-btn, .cd-controls .qty-btn {
+  display: grid; place-items: center; line-height: 1; padding: 0;
+}
+.qty-stepper .qty-val, .cd-controls .qty-val {
+  display: grid; place-items: center; line-height: 1;
+}
 .pd-trust li { color: var(--natural-brown); }
 .pd-tabs { flex-wrap: wrap; }
 .pd-thumb { min-height: 56px; }

@@ -1263,7 +1263,7 @@
       (editing ? productForm(editing) : '') + html + '</div>';
     if (editing) {
       var form = doc.getElementById('adNewProductForm');
-      if (form) { form.scrollIntoView({ block: 'start' }); }
+      if (form) { form.scrollIntoView({ block: 'start', behavior: 'instant' }); }
     }
     var descInput = doc.getElementById('adNewDescription');
     var descPreview = doc.getElementById('adDescriptionPreview');
@@ -2529,7 +2529,7 @@
       refs.body.innerHTML = '<div class="ad-pane" data-pane="products">' + productForm(null) + '</div>';
       hydratePickers();
       var formPane = refs.body.querySelector('#adNewProductForm');
-      if (formPane) { formPane.scrollIntoView({ block: 'start' }); }
+      if (formPane) { formPane.scrollIntoView({ block: 'start', behavior: 'instant' }); }
       return;
     }
     if (action === 'edit-product') { editingProductKey = target; renderActive(); return; }

@@ -527,7 +527,74 @@ document.addEventListener('DOMContentLoaded', function () {
             if (record.key) { shownRefs[refKey(record.key)] = true; }
             listEl.appendChild(card(record));
         });
+        // Render hidden orders section (collapsible)
+        renderHiddenOrdersSection(hidden);
         emptyEl.hidden = valid.length !== 0;
+    }
+
+    function renderHiddenOrdersSection(hidden) {
+        var existing = document.getElementById('hiddenOrdersSection');
+        if (existing) { existing.remove(); }
+        if (!hidden || !hidden.length) { return; }
+        var section = document.createElement('div');
+        section.id = 'hiddenOrdersSection';
+        section.style.marginTop = '1.5rem';
+        section.style.borderTop = '1px solid var(--border-color, #e7dcc8)';
+        section.style.paddingTop = '1rem';
+        section.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.75rem">' +
+            '<h4 style="margin:0;font-size:.95rem;color:var(--text-muted,#7c6a4f)">الطلبات المخفية (' + hidden.length + ')</h4>' +
+            '<button type="button" id="toggleHiddenOrders" class="btn btn-sm" style="background:transparent;color:var(--text-color);border:1px solid var(--border-color);padding:.35rem .75rem">إظهار</button>' +
+            '</div>' +
+            '<div id="hiddenOrdersList" style="display:none;flex-direction:column;gap:.5rem"></div>';
+        listEl.parentNode.insertBefore(section, listEl.nextSibling);
+
+        var toggleBtn = section.querySelector('#toggleHiddenOrders');
+        var list = section.querySelector('#hiddenOrdersList');
+        var expanded = false;
+        toggleBtn.addEventListener('click', function () {
+            expanded = !expanded;
+            list.style.display = expanded ? 'flex' : 'none';
+            toggleBtn.textContent = expanded ? 'إخفاء' : 'إظهار';
+            if (expanded && !list.innerHTML) {
+                list.innerHTML = '';
+                hidden.forEach(function (ref) {
+                    var order = findLocalOrder(ref, '');
+                    if (!order) { return; }
+                    var data = normalizeLocal(order);
+                    var item = document.createElement('div');
+                    item.style.display = 'flex';
+                    item.style.alignItems = 'center';
+                    item.style.justifyContent = 'space-between';
+                    item.style.gap = '.75rem';
+                    item.style.padding = '.6rem .75rem';
+                    item.style.background = '#faf3e8';
+                    item.style.border = '1px solid var(--border-color,#e7dcc8)';
+                    item.style.borderRadius = '10px';
+                    item.innerHTML = '<div style="flex:1;min-width:0">' +
+                        '<div style="font-weight:700;color:var(--mocha-dark)">' + esc(data.orderRef || ref) + '</div>' +
+                        '<div style="font-size:.8rem;color:var(--text-muted)">' + esc(data.customer || '') + ' • ' + esc(data.phone || '') + '</div>' +
+                        '</div>' +
+                        '<button type="button" class="btn btn-honey btn-sm" data-restore="' + esc(ref) + '">استعادة</button>';
+                    list.appendChild(item);
+                });
+                list.querySelectorAll('button[data-restore]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var ref = this.getAttribute('data-restore');
+                        restoreHiddenOrder(ref);
+                    });
+                });
+            }
+        });
+    }
+
+    function restoreHiddenOrder(ref) {
+        var hidden = [];
+        try { hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { hidden = []; }
+        if (!Array.isArray(hidden)) { hidden = []; }
+        hidden = hidden.map(String).filter(function (r) { return r !== ref; });
+        localStorage.setItem('app_my_orders_hidden', JSON.stringify(hidden));
+        loadRows();
+        if (window.showToast) { window.showToast('تم استعادة الطلب'); }
     }
 
     function refreshTracked() {

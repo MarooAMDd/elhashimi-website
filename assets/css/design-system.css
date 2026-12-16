@@ -467,7 +467,12 @@ select.field:focus, input.field:focus, textarea.field:focus,
   .product-media { aspect-ratio: 4 / 3.2; }
   .pd-buy-actions .btn, form .btn-block { min-height: 50px; }
   .newsletter-form { flex-direction: column; align-items: stretch; }
-  .newsletter-form input[type="email"] { max-width: none; }
+  /* flex-basis is the WIDTH on desktop (row) but becomes HEIGHT in column
+     layout — reset it so the field is a normal 50px-tall input on mobile. */
+  .newsletter-form input[type="email"] {
+    flex: 0 0 auto; flex-basis: auto; height: 50px; min-height: 50px; max-width: none;
+  }
+  .newsletter-form .btn { min-height: 50px; }
   .section-head { margin-bottom: 1.5rem; }
 }
 /* Very small phones: keep the header inside the viewport */

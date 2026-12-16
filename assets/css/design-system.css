@@ -331,6 +331,34 @@ body { overflow-x: clip; }
 .newsletter-status.is-error { color: var(--danger-color); }
 .newsletter-status[hidden] { display: none; }
 
+/* ---------- 9b. SEO content + FAQ ---------- */
+.seo-copy { max-width: 820px; margin: 0 auto 2rem; color: var(--text-muted); line-height: 1.9; }
+.seo-copy p + p { margin-top: .8rem; }
+.seo-copy a { color: var(--natural-brown); font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.seo-copy a:hover { color: var(--honey); }
+.faq-list { max-width: 820px; margin-inline: auto; display: flex; flex-direction: column; gap: .7rem; }
+.faq-item {
+  background: #fff; border: 1px solid var(--border-color); border-radius: 16px;
+  padding: 0 1.1rem; transition: border-color .3s, box-shadow .3s;
+}
+.faq-item[open] { border-color: var(--honey); box-shadow: var(--shadow-card); }
+.faq-item summary {
+  cursor: pointer; list-style: none; position: relative;
+  font-family: var(--font-heading); font-weight: 800; color: var(--mountain);
+  padding: 1rem 0 1rem 2.4rem; padding-inline-end: 2.4rem; min-height: 44px;
+  display: flex; align-items: center;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after {
+  content: "+"; position: absolute; inset-inline-end: 0; top: 50%;
+  transform: translateY(-50%); width: 28px; height: 28px; flex: none;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--ivory); color: var(--natural-brown); font-size: 1.1rem; line-height: 1;
+  transition: transform .3s var(--ease-out), background .3s, color .3s;
+}
+.faq-item[open] summary::after { content: "−"; background: var(--honey); color: #fff; }
+.faq-item p { padding-bottom: 1.05rem; color: var(--text-muted); line-height: 1.85; }
+
 /* ---------- 10. Footer ---------- */
 .site-footer { background: var(--mountain); color: #d8c8b2; }
 .site-footer .footer-title { color: var(--ivory); }

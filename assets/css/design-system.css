@@ -291,7 +291,20 @@ body { overflow-x: clip; }
   box-shadow: var(--shadow-soft);
 }
 .contact-cta .section-title { color: #fff; }
+.contact-cta p { color: rgba(243, 232, 212, .88); }
+/* Ghost button on the dark CTA must stay light-on-dark to remain readable */
+.contact-cta .btn-outline {
+  color: #fff; border-color: rgba(255, 255, 255, .6);
+  background: rgba(255, 255, 255, .06);
+}
+.contact-cta .btn-outline:hover {
+  background: var(--ivory); color: var(--mountain); border-color: var(--ivory);
+}
 .contact-facts li { border-bottom: 1px solid rgba(243, 232, 212, .15); }
+/* Fact labels (العنوان، خدمة العملاء...) must never wrap or break mid-word;
+   the long value wraps instead. */
+.contact-facts li span { white-space: nowrap; flex-shrink: 0; }
+.contact-facts li strong { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------- 9. Newsletter (new, functional) ---------- */
 .newsletter-section { padding-top: 0; }

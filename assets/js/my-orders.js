@@ -301,6 +301,16 @@ document.addEventListener('DOMContentLoaded', function () {
         var hidden = [];
         try { hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { hidden = []; }
         if (Array.isArray(hidden) && hidden.map(String).indexOf(String(ref || '')) !== -1) { return null; }
+        return findOrderInSources(ref, contact, false);
+    }
+
+    // Find order in admin/local sources, optionally including hidden orders
+    function findOrderInSources(ref, contact, includeHidden) {
+        if (!includeHidden) {
+            var hidden = [];
+            try { hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]'); } catch (e) { hidden = []; }
+            if (Array.isArray(hidden) && hidden.map(String).indexOf(String(ref || '')) !== -1) { return null; }
+        }
         var orders = readLocal('app_admin_orders', []);
         var wantedRef = String(ref || '').trim().toLowerCase();
         var wantedContact = digits(contact);
@@ -321,6 +331,10 @@ document.addEventListener('DOMContentLoaded', function () {
             if (sameRef2 && sameContact2) { return cached; }
         }
         return null;
+    }
+
+    function findLocalOrder(ref, contact) {
+        return findOrderInSources(ref, contact, false);
     }
 
     if (trackForm) {
@@ -558,7 +572,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (expanded && !list.innerHTML) {
                 list.innerHTML = '';
                 hidden.forEach(function (ref) {
-                    var order = findLocalOrder(ref, '');
+                    var order = findOrderInSources(ref, '', true);
                     if (!order) { return; }
                     var data = normalizeLocal(order);
                     var item = document.createElement('div');

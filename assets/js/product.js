@@ -150,7 +150,9 @@ document.addEventListener('DOMContentLoaded', function () {
             summaryLine.textContent = 'اختر العبوة والكمية لعرض ملخص الطلب.';
             return;
         }
-        summaryLine.textContent = selected.name + ' × ' + qty + ' — الإجمالي: ' + money(selected.price * qty);
+        // shorter summary: size/packaging × qty = total
+        var sizePack = (selected.size || '') + (selected.packaging ? ' ' + selected.packaging : '');
+        summaryLine.textContent = sizePack + ' × ' + qty + ' = ' + money(selected.price * qty);
     }
 
     function setQty(n) {

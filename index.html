@@ -47,7 +47,8 @@
 <link rel="stylesheet" href="assets/css/operations.css?v=20261202h"><link rel="stylesheet" href="assets/css/admin.css?v=20261205j">
 <link rel="stylesheet" href="assets/css/storefront.css?v=20261206g">
 
-    <script src="assets/js/app.js?v=20261206m" defer></script>
+    <script src="assets/js/app.js?v=20261216d" defer></script>
+    <script src="assets/js/loading-screen.js?v=20261216d" defer></script>
     <script src="assets/js/comments.js?v=20261202h" defer></script>
     <script src="assets/js/reviews-rail.js?v=20261202h" defer></script>
     <script src="assets/js/admin-loader.js?v=20261216b" defer></script>
@@ -235,11 +236,18 @@
 <!-- SEO-END -->
 <!-- RESPONSIVE-CSS -->
 <link rel="stylesheet" href="assets/css/responsive.css?v=20261202h">
-<link rel="stylesheet" href="assets/css/design-system.css?v=20261216b">
+<link rel="stylesheet" href="assets/css/design-system.css?v=20261216d">
 <!-- /RESPONSIVE-CSS -->
   <link rel="prefetch" href="checkout.html">
 </head>
 <body>
+<div class="load-screen" id="loadScreen" role="status" aria-live="polite" aria-label="جارٍ تحميل المنتجات">
+    <div class="load-screen-inner">
+        <img class="load-screen-logo" src="assets/images/logo/logo-400.avif" alt="الهاشمي للعسل الجبلي" width="180" height="180" fetchpriority="high">
+        <div class="load-screen-bar" aria-hidden="true"></div>
+        <p class="load-screen-text">جارٍ تحميل المنتجات…</p>
+    </div>
+</div>
 <header class="site-header" id="site-header">
     <div class="container header-inner">
         <a href="index.html" class="brand brand-logo" aria-label="الهاشمي للعسل الجبلي — الصفحة الرئيسية">

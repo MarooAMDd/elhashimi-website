@@ -703,6 +703,27 @@ select.field:focus, input.field:focus, textarea.field:focus,
   .pd-panel[data-panel="desc"] .prose ol { padding-inline-start: 1.15rem; }
 }
 
+/* ---------- 13c. Branded loading screen ---------- */
+html:not(.js) .load-screen { display: none; }
+.load-screen {
+  position: fixed; inset: 0; z-index: 10000;
+  display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 38%, #fffaf0 0%, var(--ivory) 55%, #f3e6cd 100%);
+  transition: opacity .5s ease, visibility .5s ease;
+}
+.load-screen.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.load-screen-inner { display: flex; flex-direction: column; align-items: center; gap: 1rem; padding: 1.5rem; }
+.load-screen-logo { width: clamp(120px, 32vw, 180px); height: auto; animation: loadLogoPulse 1.8s ease-in-out infinite; }
+.load-screen-bar { width: 150px; height: 4px; border-radius: 999px; background: rgba(201, 154, 80, .22); overflow: hidden; }
+.load-screen-bar::after {
+  content: ""; display: block; width: 45%; height: 100%; border-radius: inherit;
+  background: linear-gradient(90deg, #d9ab62, var(--honey));
+  animation: loadBarSlide 1.2s ease-in-out infinite;
+}
+.load-screen-text { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: .9rem; color: var(--natural-brown); }
+@keyframes loadLogoPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.045); opacity: .9; } }
+@keyframes loadBarSlide { 0% { transform: translateX(120%); } 100% { transform: translateX(-260%); } }
+
 /* ---------- 14. Reduced motion (accessibility) ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

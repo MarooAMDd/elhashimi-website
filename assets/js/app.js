@@ -474,6 +474,12 @@ document.addEventListener('DOMContentLoaded', function () {
       } catch (e) { prodSig = 'err' + Date.now(); }
       if (prodSig === lastProductsSig) { return; }
       lastProductsSig = prodSig;
+      // Never wipe a painted catalog because an empty/partial snapshot
+      // arrived before the products document finished loading.
+      if (!Object.keys(overrides).length &&
+          document.querySelector('#products .product-card:not([data-key="__template__"]), #productGrid .product-card[data-custom-product="1"]')) {
+        return;
+      }
       var changed = false;
 
       // Sync admin-created products into shop/favorites grids (public pages).

@@ -32,27 +32,29 @@ function fetchJson(url) {
       headers: { 'User-Agent': 'ElHashimi-StoreSnapshot/1.0', 'Accept': 'application/json' },
       timeout: 8000
     }, (response) => {
-      if (response.statusCode !== 200) { response.resume(); resolve(null); return; }
+      if (response.statusCode !== 200) { response.resume(); resolve({ error: 'status ' + response.statusCode }); return; }
       let body = '';
       response.setEncoding('utf8');
       response.on('data', (chunk) => { body += chunk; });
       response.on('end', () => {
-        try { resolve(JSON.parse(body)); } catch (error) { resolve(null); }
+        try { resolve({ data: JSON.parse(body) }); } catch (error) { resolve({ error: 'json ' + body.slice(0, 80) }); }
       });
     });
-    request.on('timeout', () => request.destroy());
-    request.on('error', () => resolve(null));
+    request.on('timeout', () => request.destroy(new Error('timeout')));
+    request.on('error', (error) => resolve({ error: String(error && error.message || error) }));
   });
 }
 
 module.exports = async (req, res) => {
   const results = await Promise.all(IDS.map((id) =>
-    fetchJson(DB + encodeURIComponent(id) + '/value.json').then((data) => ({ id, data }))
+    fetchJson(DB + encodeURIComponent(id) + '/value.json').then((result) => ({ id, result }))
   ));
 
   const docs = {};
-  results.forEach(({ id, data }) => {
-    if (data && typeof data === 'object') { docs[id] = data; }
+  const failed = {};
+  results.forEach(({ id, result }) => {
+    if (result && result.data && typeof result.data === 'object') { docs[id] = result.data; }
+    else { failed[id] = result && result.error || 'empty'; }
   });
 
   // The catalog is the minimum the storefront needs to paint; without it the
@@ -61,7 +63,7 @@ module.exports = async (req, res) => {
     res.statusCode = 502;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'no-store');
-    res.end(JSON.stringify({ ok: false }));
+    res.end(JSON.stringify({ ok: false, failed: failed }));
     return;
   }
 

@@ -605,39 +605,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // Cross-tab communication: listen for admin updates via storage event
     window.addEventListener('storage', function (event) {
       if (event.key === 'elhashimi_admin_updated') {
-        // Re-apply product data from admin
-        var pk = productKey || root.getAttribute('data-product-key') || requestedKey || '';
-        var st = window.adminProductState ? window.adminProductState(pk) : null;
-        if (!st) return;
-        var o = st.overrides || {};
-        var p = st.product || {};
-        if (window.adminApplyCustomDetail && (o.specs || o.specVisible || o.organic !== undefined)) {
-          window.adminApplyCustomDetail(root, Object.assign({}, p, { specs: o.specs, specVisible: o.specVisible, organic: o.organic }));
-        }
-        // Also update name, category, image, price if changed
-        if (o.name) {
-          root.setAttribute('data-product-name', o.name);
-          var bc = document.querySelector('#pdBreadcrumbCurrent'); if (bc) { bc.textContent = o.name; }
-          var h1 = root.querySelector('.product-title'); if (h1) { h1.textContent = o.name; }
-          var nameEl = root.querySelector('[data-product-name-text]'); if (nameEl) { nameEl.textContent = o.name; }
-        }
-        if (o.category) { var cat = root.querySelector('.product-cat'); if (cat) { cat.textContent = o.category; } }
-        if (o.image && mainImg) {
-          if (window.adminImageResolver) {
-            window.adminImageResolver(o.image, function (url) { if (url) { mainImg.removeAttribute('srcset'); mainImg.src = url; } });
-          } else { mainImg.removeAttribute('srcset'); mainImg.src = o.image; }
-        }
-        if (st.variants && st.variants.length && typeof window.adminRefreshVariants === 'function') {
-          window.adminRefreshVariants(st.variants);
-        } else if (o.price != null && o.price !== '' && typeof window.adminSetBasePrice === 'function') {
-          window.adminSetBasePrice(o.price);
-        } else if (p.price != null && typeof window.adminSetBasePrice === 'function') {
-          window.adminSetBasePrice(p.price);
-        }
-        // Apply specs from overrides for non-created products too
-        if (window.adminApplyCustomDetail && (o.specs || o.specVisible || o.organic !== undefined)) {
-          window.adminApplyCustomDetail(root, Object.assign({}, p, { specs: o.specs, specVisible: o.specVisible, organic: o.organic }));
-        }
+        // Reload page to get latest data from server/admin
+        location.reload();
       }
     });
 

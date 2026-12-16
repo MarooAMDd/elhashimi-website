@@ -573,8 +573,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 list.innerHTML = '';
                 hidden.forEach(function (ref) {
                     var order = findOrderInSources(ref, '', true);
-                    if (!order) { return; }
-                    var data = normalizeLocal(order);
+                    var data = order ? normalizeLocal(order) : { orderRef: ref, customer: '', phone: '' };
                     var item = document.createElement('div');
                     item.style.display = 'flex';
                     item.style.alignItems = 'center';
@@ -586,7 +585,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     item.style.borderRadius = '10px';
                     item.innerHTML = '<div style="flex:1;min-width:0">' +
                         '<div style="font-weight:700;color:var(--mocha-dark)">' + esc(data.orderRef || ref) + '</div>' +
-                        '<div style="font-size:.8rem;color:var(--text-muted)">' + esc(data.customer || '') + ' • ' + esc(data.phone || '') + '</div>' +
+                        (data.customer || data.phone ? '<div style="font-size:.8rem;color:var(--text-muted)">' + esc(data.customer || '') + (data.customer && data.phone ? ' • ' : '') + esc(data.phone || '') + '</div>' : '') +
                         '</div>' +
                         '<button type="button" class="btn btn-honey btn-sm" data-restore="' + esc(ref) + '">استعادة</button>';
                     list.appendChild(item);

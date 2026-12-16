@@ -119,6 +119,9 @@ body { overflow-x: clip; }
 .icon-btn:hover { background: var(--ivory); color: var(--natural-brown); transform: translateY(-1px); }
 .icon-badge { background: var(--mountain); color: #fff; }
 .icon-badge.is-empty { background: var(--cream); color: var(--natural-brown); }
+/* Cart item count: red circle so it reads as an alert at a glance */
+#cartCount { background: #dc2626; color: #fff; }
+#cartCount.is-empty { background: var(--cream); color: var(--natural-brown); }
 @keyframes dsBadgePop { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
 .icon-badge.cart-badge-pop { animation: dsBadgePop .45s var(--ease-out); }
 .header-search-form .field {

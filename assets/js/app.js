@@ -308,6 +308,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
     /* ---------- Homepage category cards (store data, not static fallback) ---------- */
     function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    /* Cheap fingerprint for store data: lets realtime re-renders skip entirely
+       when nothing relevant changed (prevents flicker on unrelated snapshots,
+       e.g. a new visitor being recorded in another tab). */
+    function sigHash(str) {
+      var h = 5381; var s = String(str || '');
+      for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+      return (h >>> 0).toString(16);
+    }
+    var lastCatSig = null;
+    var lastProductsSig = null;
+    var lastHomeGallerySig = null;
     function categorySrcset(src) {
       var m = /^(.*)-(\d+)\.(avif|webp|jpg|jpeg|png)$/.exec(String(src || ''));
       if (!m || m[2] !== '800') { return ''; }
@@ -318,6 +329,11 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!grid) { return; }
       var cats = (window.StoreState && window.StoreState.get('app_admin_categories', [])) || [];
       if (!Array.isArray(cats)) { cats = []; }
+      var catSig = cats.map(function (c) {
+        return [c.name || '', c.desc || '', c.icon || '', c.url || '', sigHash(c.image || '')].join('|');
+      }).join(';;');
+      if (catSig === lastCatSig && grid.children.length) { grid.classList.remove('is-loading'); return; }
+      lastCatSig = catSig;
       grid.innerHTML = cats.map(function (c) {
         var raw = String(c.image || '');
         var isData = /^data:/i.test(raw);
@@ -364,6 +380,10 @@ document.addEventListener('DOMContentLoaded', function () {
       var items = list.map(function (it) {
         return typeof it === 'string' ? { src: it, alt: '' } : it;
       }).filter(function (it) { return it && String(it.src || '').trim(); });
+      var homeSig = items.map(function (it) { return String(it.src) + '|' + String(it.alt || ''); }).join(';;');
+      if (homeSig === lastHomeGallerySig && grid.getAttribute('data-home-rendered') === '1') { return; }
+      lastHomeGallerySig = homeSig;
+      grid.setAttribute('data-home-rendered', '1');
       grid.innerHTML = '';
       items.forEach(function (it) {
         var src = String(it.src).trim();
@@ -400,6 +420,26 @@ document.addEventListener('DOMContentLoaded', function () {
       try { renderHomeGallery(); } catch (e) { /* gallery is decorative */ }
       var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
       if (!overrides || typeof overrides !== 'object') { overrides = {}; }
+      // Signature guard: realtime snapshots fire for ANY Firebase change
+      // (even an unrelated visitor record) — repaint only on real data change.
+      var prodSig = '';
+      try {
+        var variantOverrides = (window.StoreState && window.StoreState.get('app_admin_variants', {})) || {};
+        prodSig = Object.keys(overrides).sort().map(function (k) {
+          var o = overrides[k] || {};
+          return [k, o.name || '', o.price != null ? o.price : '', o.category || '', o.hidden ? 1 : 0,
+            o.best ? 1 : 0, o.featured ? 1 : 0, o.new ? 1 : 0, o.sale ? 1 : 0, o.rating || '',
+            sigHash(o.image || ''), String(o.short || '').length, String(o.description || '').length].join('|');
+        }).join(';;') + '##' + Object.keys(variantOverrides).sort().map(function (k) {
+          var v = variantOverrides[k] || {};
+          return k + ':' + Object.keys(v).sort().map(function (uid) {
+            var r = v[uid] || {};
+            return uid + '=' + (r.price != null ? r.price : '') + '/' + sigHash(r.image || '') + '/' + (r.available === false ? '0' : '1');
+          }).join(',');
+        }).join(';;');
+      } catch (e) { prodSig = 'err' + Date.now(); }
+      if (prodSig === lastProductsSig) { return; }
+      lastProductsSig = prodSig;
       var changed = false;
 
       // Sync admin-created products into shop/favorites grids (public pages).

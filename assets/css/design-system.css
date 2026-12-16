@@ -54,8 +54,8 @@ body {
   letter-spacing: 0;
   text-rendering: optimizeLegibility;
 }
-body.motion-ready main { animation: dsPageIn .45s var(--ease-soft) both; }
-@keyframes dsPageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* No whole-page fade on navigation/refresh: it reads as flicker. Section
+   reveals below the fold provide the motion instead. */
 
 h1, h2, h3, h4, .section-title, .hero-title, .pd-title {
   font-family: var(--font-heading);
@@ -278,8 +278,9 @@ body { overflow-x: clip; }
 .story-media img { transition: transform .9s var(--ease-out); }
 .story-media:hover img { transform: scale(1.05); }
 .story-badge { background: var(--mountain); color: var(--ivory); border-radius: 999px; }
-.gallery-item { border-radius: var(--radius); overflow: hidden; }
-.gallery-item img { transition: transform .8s var(--ease-out); }
+.gallery-item { border-radius: var(--radius); overflow: hidden; aspect-ratio: 4 / 3; background: var(--surface-2); }
+.gallery-item img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+.category-card img { width: 100%; height: 100%; object-fit: cover; }
 .gallery-item:hover img { transform: scale(1.07); }
 .empty-state {
   border: 1.5px dashed var(--border-color); border-radius: var(--radius-lg);

@@ -49,7 +49,14 @@
         var index = siblings ? Array.prototype.indexOf.call(siblings, el) : 0;
         el.style.setProperty('--stagger', ((index % 6) * 0.07) + 's');
         el.classList.add('motion-item');
-        revealObserver.observe(el);
+        var rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          /* Already on screen: reveal immediately WITHOUT a hidden phase,
+             so dynamically-rendered content never flashes visible→hidden. */
+          el.classList.add('is-inview');
+        } else {
+          revealObserver.observe(el);
+        }
       });
     });
   }
@@ -68,15 +75,18 @@
 
   prepareItems(document);
 
-  /* Firebase-rendered cards arrive after load — watch for new nodes. */
+  /* Firebase-rendered cards arrive after load — watch for new nodes.
+     Scheduled on requestAnimationFrame (not a timeout) so hidden state is
+     applied before the next paint: no visible→hidden flash. */
   if (!reduced && 'MutationObserver' in window) {
-    var scanTimer = null;
+    var scanQueued = false;
     var mo = new MutationObserver(function () {
-      if (scanTimer) return;
-      scanTimer = setTimeout(function () {
-        scanTimer = null;
+      if (scanQueued) return;
+      scanQueued = true;
+      requestAnimationFrame(function () {
+        scanQueued = false;
         prepareItems(document);
-      }, 120);
+      });
     });
     mo.observe(document.body, { childList: true, subtree: true });
   }

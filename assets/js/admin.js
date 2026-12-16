@@ -2768,12 +2768,20 @@
       if (statusEl) { statusEl.textContent = 'جاري الاختبار...'; }
       fetch(origin + '/api/health').then(function (response) {
         return response.json().then(function (json) {
-          if (statusEl) {
-            statusEl.textContent = json && json.carrierConfigured
-              ? '✅ منصة Mylerz متصلة'
-              : '⚠️ المنصة شغالة بس الإعدادات ناقصة';
-          }
-          notify(json && json.carrierConfigured ? 'منصة Mylerz متصلة ✓' : 'منصة الشحن شغالة — الإعدادات ناقصة');
+          // Status comes from MEASURED carrier calls + sync freshness on the
+          // platform, never from mere env-var presence.
+          var st = json && json.shippingStatus;
+          var lastOk = json && json.carrierHealth && json.carrierHealth.lastOkAt
+            ? new Date(json.carrierHealth.lastOkAt).toLocaleString('ar-EG') : '';
+          var text, ok;
+          if (st === 'connected') { text = '✅ منصة Mylerz متصلة وتعمل' + (lastOk ? ' — آخر اتصال ناجح: ' + lastOk : ''); ok = true; }
+          else if (st === 'sync_stale') { text = '⚠️ المنصة تعمل لكن مزامنة الحالات متأخرة'; ok = false; }
+          else if (st === 'error') { text = '❌ يوجد خطأ في اتصال Mylerz' + (json.carrierHealth && json.carrierHealth.lastError ? ' — ' + json.carrierHealth.lastError : ''); ok = false; }
+          else if (st === 'untested') { text = '⚠️ منصة Mylerz مهيأة ولم يُختبر اتصالها بعد'; ok = false; }
+          else if (json && json.carrierConfigured) { text = '✅ منصة Mylerz متصلة'; ok = true; }
+          else { text = '⚠️ المنصة شغالة بس إعدادات الشحن ناقصة'; ok = false; }
+          if (statusEl) { statusEl.textContent = text; }
+          notify(ok ? 'منصة Mylerz متصلة ✓' : 'حالة منصة الشحن: تحتاج مراجعة');
         });
       }).catch(function () {
         if (statusEl) { statusEl.textContent = '❌ مفيش اتصال بالمنصة — راجع الرابط'; }

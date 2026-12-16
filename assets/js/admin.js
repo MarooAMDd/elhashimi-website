@@ -893,7 +893,21 @@
     });
   }
 
+  var applyingSiteNow = false;
   function applySite() {
+    // applySite() dispatches 'admin:applied' at the end, and this same file
+    // listens for that event to refresh — guard re-entry so the nested call
+    // becomes a no-op instead of recursing until stack overflow.
+    if (applyingSiteNow) { return; }
+    applyingSiteNow = true;
+    try {
+    applySiteBody();
+    } finally {
+      applyingSiteNow = false;
+    }
+  }
+
+  function applySiteBody() {
     var cats = getCategories();
     var overrides = read(PRODUCTS_KEY, {});
     var vOverrides = getVariantOverrides();

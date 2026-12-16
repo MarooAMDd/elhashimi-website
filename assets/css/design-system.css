@@ -401,11 +401,15 @@ select.field:focus, input.field:focus, textarea.field:focus,
    Fields sit SIDE BY SIDE in a responsive grid (2+ columns whenever the
    panel is wide enough, 1 column only on the narrowest phones). Inside each
    tile the label stays above its value. */
-#pdCustomSpecs {
+/* The fields' real container is dl.pd-specs (both the server-rendered and
+   admin-rendered paths end up there), so the grid lives on the dl itself and
+   the inner wrapper dissolves with display:contents. */
+.pd-specs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: .6rem;
 }
+#pdCustomSpecs { display: contents; }
 .spec-field {
   display: flex; flex-direction: column; gap: .2rem;
   padding: .65rem .9rem; min-height: 48px;

@@ -652,6 +652,57 @@ select.field:focus, input.field:focus, textarea.field:focus,
   .pd-info { position: sticky; top: calc(var(--header-h) + 20px); align-self: start; }
 }
 
+/* ---------- 13b. Product full description (safe formatted text) ---------- */
+.pd-panel[data-panel="desc"] .prose {
+  max-width: 72ch;
+  direction: rtl;
+  text-align: right;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+.pd-panel[data-panel="desc"] .prose > :first-child { margin-top: 0; }
+.pd-panel[data-panel="desc"] .prose p { margin: 0 0 1rem; }
+.pd-panel[data-panel="desc"] .prose h3,
+.pd-panel[data-panel="desc"] .prose h4 {
+  margin: 1.5rem 0 .6rem; font-family: var(--font-heading); font-weight: 800;
+  color: var(--mountain); line-height: 1.4;
+}
+.pd-panel[data-panel="desc"] .prose h3 { font-size: 1.14rem; }
+.pd-panel[data-panel="desc"] .prose h4 { font-size: 1rem; }
+.pd-panel[data-panel="desc"] .prose ul,
+.pd-panel[data-panel="desc"] .prose ol {
+  margin: 0 0 1rem; padding-inline-start: 1.35rem;
+  display: flex; flex-direction: column; gap: .4rem;
+}
+.pd-panel[data-panel="desc"] .prose ul { list-style: disc; }
+.pd-panel[data-panel="desc"] .prose ol { list-style: decimal; }
+.pd-panel[data-panel="desc"] .prose li { padding-inline-start: .15rem; }
+.pd-panel[data-panel="desc"] .prose li::marker { color: var(--honey); }
+.pd-panel[data-panel="desc"] .prose strong { font-weight: 800; color: var(--mountain); }
+
+/* Live preview inside the admin product form */
+.ad-desc-preview {
+  margin-top: .6rem; padding: .9rem 1rem; min-height: 3rem;
+  border: 1px dashed var(--border-color); border-radius: 12px;
+  background: #fffdf7; max-width: none; direction: rtl; text-align: right;
+  font-size: .9rem; line-height: 1.8;
+}
+.ad-desc-preview:empty { display: none; }
+.ad-desc-preview h3, .ad-desc-preview h4 { margin: 1rem 0 .4rem; font-size: 1rem; font-weight: 800; color: var(--mountain); }
+.ad-desc-preview h3:first-child, .ad-desc-preview h4:first-child { margin-top: 0; }
+.ad-desc-preview p { margin: 0 0 .7rem; }
+.ad-desc-preview ul, .ad-desc-preview ol { margin: 0 0 .7rem; padding-inline-start: 1.3rem; }
+.ad-desc-preview ul { list-style: disc; }
+.ad-desc-preview ol { list-style: decimal; }
+.ad-desc-preview li::marker { color: var(--honey); }
+
+@media (max-width: 640px) {
+  .pd-panel[data-panel="desc"] .prose { font-size: .95rem; line-height: 1.85; }
+  .pd-panel[data-panel="desc"] .prose h3 { font-size: 1.04rem; }
+  .pd-panel[data-panel="desc"] .prose ul,
+  .pd-panel[data-panel="desc"] .prose ol { padding-inline-start: 1.15rem; }
+}
+
 /* ---------- 14. Reduced motion (accessibility) ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

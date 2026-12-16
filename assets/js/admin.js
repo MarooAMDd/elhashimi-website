@@ -659,7 +659,12 @@
     text('.breadcrumb span:last-child', name);
     text('#productComments .section-head .section-title', 'تعليقات على ' + name);
     if (Object.prototype.hasOwnProperty.call(product, 'description') || Object.prototype.hasOwnProperty.call(product, 'short')) {
-      text('.pd-panel[data-panel="desc"] .prose', product.description || product.short || '');
+      var descNode = detail.querySelector('.pd-panel[data-panel="desc"] .prose');
+      var descValue = product.description || product.short || '';
+      if (descNode) {
+        if (global.ProductDescription) { global.ProductDescription.renderInto(descNode, descValue); }
+        else { descNode.textContent = descValue; }
+      }
     }
     var main = doc.getElementById('pdMainImage');
     if (main) { main.alt = name; }
@@ -1161,7 +1166,9 @@
       '<div class="ad-field"><label class="ad-label">السعر (ج.م) *</label><input class="ad-input" id="adNewPrice" type="number" min="0" step="1" value="' + esc(p.price != null ? p.price : 0) + '"></div>' +
       '<div class="ad-field"><label class="ad-label">السعر قبل الخصم</label><input class="ad-input" id="adNewOldPrice" type="number" min="0" step="1" value="' + esc(p.oldPrice || 0) + '"></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">وصف قصير (يظهر في البطاقة)</label><input class="ad-input" id="adNewShort" type="text" value="' + esc(p.short || '') + '" placeholder="جملة واحدة عن المنتج"></div>' +
-      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">الوصف الكامل</label><textarea class="ad-input" id="adNewDescription" rows="3" placeholder="وصف المنتج وكيفية استخدامه">' + esc(p.description || '') + '</textarea></div>' +
+      '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">الوصف الكامل</label><textarea class="ad-input" id="adNewDescription" rows="6" placeholder="وصف المنتج وكيفية استخدامه">' + esc(p.description || '') + '</textarea>' +
+      '<p class="ad-hint" style="margin:.4rem 0 0">تنسيق تلقائي: سطر فارغ = فقرة جديدة، «## عنوان» أو سطر ينتهي بـ «:» = عنوان فرعي، «- » = قائمة نقطية، «1. » = قائمة مرقمة، «**كلمة**» = خط عريض.</p>' +
+      '<div class="ad-desc-preview prose" id="adDescriptionPreview" dir="rtl" aria-live="polite"></div></div>' +
       '<div class="ad-field" style="grid-column:1/-1"><label class="ad-label">الصورة الرئيسية</label>' + imagePicker(p.image || '', 'ad-np-image') + '</div>' +
       '<div class="ad-field" style="grid-column:1/-1"><div class="ad-flags">' +
       '<label class="ad-check"><input id="adNewBest" type="checkbox"' + (flags.best ? ' checked' : '') + '> الأكثر مبيعًا</label>' +
@@ -1244,6 +1251,11 @@
     if (editing) {
       var form = doc.getElementById('adNewProductForm');
       if (form) { form.scrollIntoView({ block: 'start' }); }
+    }
+    var descInput = doc.getElementById('adNewDescription');
+    var descPreview = doc.getElementById('adDescriptionPreview');
+    if (descInput && descPreview && global.ProductDescription) {
+      global.ProductDescription.renderInto(descPreview, descInput.value);
     }
   }
 
@@ -3116,6 +3128,11 @@
     refs.panel.addEventListener('input', function (event) {
       var el = event.target;
       if (!el.classList) { return; }
+      if (el.id === 'adNewDescription') {
+        var preview = refs.panel.querySelector('#adDescriptionPreview');
+        if (preview && global.ProductDescription) { global.ProductDescription.renderInto(preview, el.value); }
+        return;
+      }
       if (el.classList.contains('ad-spec-label-inline')) {
         var key = el.getAttribute('data-spec-label-key');
         var keyInput = refs.panel.querySelector('#adSpecDefinitionBody .ad-spec-key[value="' + key + '"]');

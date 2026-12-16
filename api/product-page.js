@@ -80,6 +80,71 @@ function shorten(value, max) {
   return (space > max * 0.6 ? cut.slice(0, space) : cut).replace(/[،,.;؛:\-\s]+$/, '') + '…';
 }
 
+/*
+ * Safe renderer for the product full description (plain text conventions).
+ * Mirror of assets/js/product-description.js — keep both in sync.
+ * All text is escaped; only paragraph/heading/list tags are ever emitted.
+ */
+function descriptionBlocks(text) {
+  const lines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+  const blocks = [];
+  let para = null;
+  let list = null;
+  const closePara = () => { if (para) { blocks.push(para); para = null; } };
+  const closeList = () => { if (list) { blocks.push(list); list = null; } };
+  const closeAll = () => { closePara(); closeList(); };
+  lines.forEach((raw) => {
+    const trimmed = raw.replace(/[ \t]+$/, '').trim();
+    if (!trimmed) { closeAll(); return; }
+    const heading = /^(#{1,4})\s+(.+?)\s*#*$/.exec(trimmed);
+    if (heading) {
+      closeAll();
+      blocks.push({ type: 'h', level: heading[1].length <= 2 ? 3 : 4, text: heading[2] });
+      return;
+    }
+    const bullet = /^[-*•·]\s+(.+)$/.exec(trimmed);
+    if (bullet) {
+      closePara();
+      if (!list || list.type !== 'ul') { closeList(); list = { type: 'ul', items: [] }; }
+      list.items.push(bullet[1]);
+      return;
+    }
+    const numbered = /^(?:\d+|[٠-٩]+)[.)]\s+(.+)$/.exec(trimmed);
+    if (numbered) {
+      closePara();
+      if (!list || list.type !== 'ol') { closeList(); list = { type: 'ol', items: [] }; }
+      list.items.push(numbered[1]);
+      return;
+    }
+    if (trimmed.length <= 80 && /[:：]$/.test(trimmed)) {
+      closeAll();
+      blocks.push({ type: 'h', level: 3, text: trimmed });
+      return;
+    }
+    closeList();
+    if (!para) { para = { type: 'p', lines: [] }; }
+    para.lines.push(trimmed);
+  });
+  closeAll();
+  return blocks;
+}
+
+function inlineDescription(value) {
+  return String(value).split(/(\*\*[^*]+\*\*|__[^_]+__)/g).map((part) => {
+    if (!part) { return ''; }
+    const bold = /^(\*\*|__)([\s\S]+)\1$/.exec(part);
+    return bold ? '<strong>' + esc(bold[2]) + '</strong>' : esc(part);
+  }).join('');
+}
+
+function descriptionHtml(text) {
+  return descriptionBlocks(text).map((block) => {
+    if (block.type === 'p') { return '<p>' + block.lines.map(inlineDescription).join('<br>') + '</p>'; }
+    if (block.type === 'h') { return '<h' + block.level + '>' + inlineDescription(block.text) + '</h' + block.level + '>'; }
+    return '<' + block.type + '>' + block.items.map((item) => '<li>' + inlineDescription(item) + '</li>').join('') + '</' + block.type + '>';
+  }).join('');
+}
+
 function loadTemplate() {
   const candidates = [
     path.join(process.cwd(), 'product.html'),
@@ -134,8 +199,8 @@ function render(template, product, key, variants) {
   const canonical = SITE + '/product/' + encodeURIComponent(key);
   const title = name + ' | الهاشمي للعسل الجبلي';
   const priceText = price ? (String(price).replace(/\.00$/, '') + ' ج.م') : '';
-  const fullDescription = clean(product.description || product.short || '');
-  const paragraph = esc(fullDescription).replace(/\n+/g, '<br>');
+  const fullDescription = String(product.description || product.short || '').trim();
+  const descriptionBody = descriptionHtml(fullDescription);
   const specs = product.specs && typeof product.specs === 'object' ? product.specs : null;
 
   let html = template;
@@ -190,7 +255,7 @@ function render(template, product, key, variants) {
   html = html.replace(/(<img id="pdMainImage"[^>]*?)loading="[^"]*"/i, '$1loading="eager"');
 
   html = html.replace(/<div class="prose"><p><\/p><\/div>/i,
-    '<div class="prose"><p>' + (paragraph || esc(short || name)) + '</p></div>');
+    '<div class="prose">' + (descriptionBody || esc(short || name)) + '</div>');
 
   // Map fieldKey -> Arabic label (matches admin.js defaults)
   const SPEC_LABELS = {

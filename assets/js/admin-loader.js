@@ -4,7 +4,8 @@
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261214a';
+  var SRC = 'assets/js/admin.js?v=20261216b';
+  var DESC_SRC = 'assets/js/product-description.js?v=20261216b';
   var loaded = false;
   var loading = null;
 
@@ -12,12 +13,22 @@
     if (loaded) return Promise.resolve();
     if (loading) return loading;
     loading = new Promise(function (resolve, reject) {
-      var s = document.createElement('script');
-      s.src = SRC;
-      s.defer = true;
-      s.onload = function () { loaded = true; resolve(); };
-      s.onerror = function () { loading = null; reject(new Error('admin load failed')); };
-      document.body.appendChild(s);
+      function appendAdmin() {
+        var s = document.createElement('script');
+        s.src = SRC;
+        s.defer = true;
+        s.onload = function () { loaded = true; resolve(); };
+        s.onerror = function () { loading = null; reject(new Error('admin load failed')); };
+        document.body.appendChild(s);
+      }
+      // The description renderer is needed by the product form preview and
+      // the product detail overrides; load it once alongside the panel.
+      if (window.ProductDescription) { appendAdmin(); return; }
+      var d = document.createElement('script');
+      d.src = DESC_SRC;
+      d.onload = appendAdmin;
+      d.onerror = appendAdmin;
+      document.body.appendChild(d);
     });
     return loading;
   }

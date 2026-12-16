@@ -437,7 +437,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     var descEl = root.querySelector('.pd-panel[data-panel="desc"] .prose');
     if (descEl && (adminOverrides.description || adminOverrides.short)) {
-        descEl.textContent = adminOverrides.description || adminOverrides.short;
+        var descText = adminOverrides.description || adminOverrides.short;
+        if (window.ProductDescription) { window.ProductDescription.renderInto(descEl, descText); }
+        else { descEl.textContent = descText; }
     }
     var breadcrumbEl = document.getElementById('pdBreadcrumbName') || root.querySelector('.breadcrumb span:last-child');
     if (breadcrumbEl && (adminOverrides.name || productName)) { breadcrumbEl.textContent = adminOverrides.name || productName; }

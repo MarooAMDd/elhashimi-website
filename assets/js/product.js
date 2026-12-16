@@ -632,6 +632,10 @@ document.addEventListener('DOMContentLoaded', function () {
         } else if (p.price != null && typeof window.adminSetBasePrice === 'function') {
             window.adminSetBasePrice(p.price);
         }
+        // Apply specs from overrides for non-created products too
+        if (window.adminApplyCustomDetail && (o.specs || o.specVisible || o.organic !== undefined)) {
+            window.adminApplyCustomDetail(root, Object.assign({}, p, { specs: o.specs, specVisible: o.specVisible, organic: o.organic }));
+        }
     });
 
     // SEO and other consumers can refine the page once the real product data

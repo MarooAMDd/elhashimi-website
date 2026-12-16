@@ -838,15 +838,20 @@
   function syncProductCards(overrides) {
     var products = getAllProducts().filter(function (p) { return !!p._created; });
     var keys = products.map(function (p) { return p.key; });
+    // Removing cards is destructive: only do it once the store data is
+    // settled (cache or a real snapshot), never while it is still loading.
+    var canRemove = !!(global.STORE_HAS_CACHE || global.STORE_BOOTED);
     Array.prototype.forEach.call(doc.querySelectorAll('#productGrid, #favGrid'), function (grid) {
       var template = grid.querySelector('.product-card[data-key]');
       if (!template) { return; }
       // Remove cards for products deleted from the admin panel.
-      Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-custom-product="1"]'), function (card) {
-        if (keys.indexOf(card.getAttribute('data-key')) === -1 && card.parentNode) {
-          card.parentNode.removeChild(card);
-        }
-      });
+      if (canRemove) {
+        Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-custom-product="1"]'), function (card) {
+          if (keys.indexOf(card.getAttribute('data-key')) === -1 && card.parentNode) {
+            card.parentNode.removeChild(card);
+          }
+        });
+      }
       products.forEach(function (product) {
         var exists = false;
         Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (card) {
@@ -901,17 +906,25 @@
   }
 
   var applyingSiteNow = false;
+  var applySiteTimer = 0;
   function applySite() {
     // applySite() dispatches 'admin:applied' at the end, and this same file
     // listens for that event to refresh — guard re-entry so the nested call
     // becomes a no-op instead of recursing until stack overflow.
     if (applyingSiteNow) { return; }
-    applyingSiteNow = true;
-    try {
-    applySiteBody();
-    } finally {
-      applyingSiteNow = false;
-    }
+    // The first Firebase document burst fires many storage events; coalesce
+    // them so the 1 MB product record is not parsed and repainted every time.
+    if (applySiteTimer) { return; }
+    applySiteTimer = global.setTimeout(function () {
+      applySiteTimer = 0;
+      if (applyingSiteNow) { return; }
+      applyingSiteNow = true;
+      try {
+        applySiteBody();
+      } finally {
+        applyingSiteNow = false;
+      }
+    }, 80);
   }
 
   function applySiteBody() {

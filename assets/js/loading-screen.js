@@ -51,6 +51,8 @@
 
   function check() {
     if (done) { return; }
+    // Admin login gate or panel opened: never keep covering them.
+    if (document.querySelector('.ad-backdrop:not([hidden]), .ad-panel:not([hidden])')) { finish(); return; }
     var elapsed = Date.now() - started;
     var expected = visibleProducts();
     var rendered = renderedProducts();

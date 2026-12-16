@@ -706,7 +706,7 @@ select.field:focus, input.field:focus, textarea.field:focus,
 /* ---------- 13c. Branded loading screen ---------- */
 html:not(.js) .load-screen { display: none; }
 .load-screen {
-  position: fixed; inset: 0; z-index: 10000;
+  position: fixed; inset: 0; z-index: 9989;
   display: grid; place-items: center;
   background: radial-gradient(circle at 50% 38%, #fffaf0 0%, var(--ivory) 55%, #f3e6cd 100%);
   transition: opacity .5s ease, visibility .5s ease;

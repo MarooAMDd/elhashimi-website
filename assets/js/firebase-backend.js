@@ -48,6 +48,7 @@
   var fullChats = [];
   var applying = false;
   var booted = false;
+  global.STORE_BOOTED = false;
   var subscribers = [];
   var version = 0;
   var db = null;
@@ -609,7 +610,7 @@
     }
 
     version = Date.now();
-    if (!booted) { booted = true; }
+    if (!booted) { booted = true; global.STORE_BOOTED = true; }
     try { doc.dispatchEvent(new global.CustomEvent('admin:applied')); } catch (error) { /* old browsers */ }
     var payload = {
       state: stateToApply, orders: orders, archive: admin ? fullArchive : [],

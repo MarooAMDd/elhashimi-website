@@ -694,13 +694,17 @@
       }
       entries.forEach(function (definition) {
         var row = doc.createElement('div');
-        var dt = doc.createElement('dt'); dt.textContent = definition.label;
-        var dd = doc.createElement('dd');
+        row.className = 'spec-field';
+        var label = doc.createElement('label');
+        label.textContent = definition.label;
         var value = values[definition.fieldKey];
-        dd.textContent = definition.fieldType === 'boolean'
+        var displayValue = definition.fieldType === 'boolean'
           ? (/^(true|1|نعم)$/i.test(String(value)) ? 'نعم' : 'لا')
           : String(value) + (definition.fieldType === 'percentage' ? '%' : '');
-        row.appendChild(dt); row.appendChild(dd); specs.appendChild(row);
+        var output = doc.createElement('output');
+        output.textContent = displayValue;
+        row.appendChild(label); row.appendChild(output);
+        specs.appendChild(row);
       });
     }
   }

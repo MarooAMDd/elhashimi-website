@@ -175,7 +175,16 @@ body { overflow-x: clip; }
 .brand-logo { display: inline-flex; align-items: center; }
 .icon-btn svg { line-height: 0; }
 .hero-title { font-size: clamp(2.5rem, 6.5vw, 4.4rem); font-weight: 900; line-height: 1.18; color: #fff; }
-.hero-title-accent { color: var(--honey); }
+.hero-title-accent {
+  color: var(--honey);
+  /* light white outline around the letters (4-way shadow keeps the glyphs
+     full while adding a hairline edge) */
+  text-shadow:
+    1px 0 0 rgba(255, 255, 255, .45),
+    -1px 0 0 rgba(255, 255, 255, .45),
+    0 1px 0 rgba(255, 255, 255, .45),
+    0 -1px 0 rgba(255, 255, 255, .45);
+}
 .hero-text { color: rgba(255, 251, 240, .92); font-size: clamp(1rem, 2vw, 1.2rem); max-width: 560px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: .85rem; margin-top: 1.75rem; }
 .hero-stats { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2.25rem; }

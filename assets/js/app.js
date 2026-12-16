@@ -194,6 +194,12 @@ document.addEventListener('DOMContentLoaded', function () {
             found.qty = Math.min(99, (Number(found.qty) || 0) + add);
             if (!found.image && resolvedImage) { found.image = resolvedImage; }
             if (!found.key && (item.key || item.productKey)) { found.key = item.key || item.productKey; }
+            // Keep the line in sync with the latest package data (price changes,
+            // renamed product) instead of freezing the values from first add.
+            if (Number(item.price) > 0) { found.price = Number(item.price); }
+            if (item.name) { found.name = item.name; }
+            if (item.size) { found.size = item.size; }
+            if (item.packaging) { found.packaging = item.packaging; }
         } else {
             list.push({
                 uid: item.uid,

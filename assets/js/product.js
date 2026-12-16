@@ -187,15 +187,19 @@ document.addEventListener('DOMContentLoaded', function () {
     function selectVariant(btn) {
         variants.forEach(function (v) { v.classList.remove('is-active'); });
         btn.classList.add('is-active');
+        var size = btn.getAttribute('data-size') || '';
+        var packaging = btn.getAttribute('data-packaging') || '';
         selected = {
-            uid: btn.getAttribute('data-uid') || productKey,
+            // Each package is its own cart line: without a uid per variant,
+            // 500g and 250g merged into one line at the first package's price.
+            uid: btn.getAttribute('data-uid') || (productKey + '|' + size + '|' + packaging),
             key: productKey,
             name: btn.getAttribute('data-name') || productName,
             price: Number(btn.getAttribute('data-price')) || 0,
             oldPrice: Number(btn.getAttribute('data-old-price')) || 0,
             image: btn.getAttribute('data-image') || '',
-            size: btn.getAttribute('data-size') || '',
-            packaging: btn.getAttribute('data-packaging') || ''
+            size: size,
+            packaging: packaging
         };
         if (priceEl) { priceEl.textContent = money(selected.price); }
         if (selected.image && mainImg) {

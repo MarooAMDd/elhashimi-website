@@ -1,10 +1,17 @@
 /*
  * Branded loading screen.
  *
- * Hides the overlay only after the storefront product grids show every
- * visible product from the store state (two consecutive checks, so a grid
- * that is mid re-render is never uncovered). Falls back to a timeout so a
- * network problem can never leave the visitor stuck behind the logo.
+ * The logo stays up while the Firebase product data has not been confirmed
+ * yet — for first-time visitors (edge snapshot) and returning ones (local
+ * cache) alike. It hides only after the first real Firebase snapshot has
+ * been applied (STORE_BOOTED) AND the grids show every visible product
+ * (two consecutive checks, so a grid mid re-render is never uncovered).
+ *
+ * Safety valves so nobody is trapped behind the logo when Firebase is
+ * unreachable or extremely slow (its first snapshot can take minutes on
+ * poor networks): fully rendered products are revealed after a grace
+ * period, and everything is revealed at a hard cap. The live Firebase
+ * listeners keep refreshing the data silently afterwards either way.
  */
 (function () {
   'use strict';
@@ -60,13 +67,15 @@
     // scope="any": the grid only has to be painted (shop, where filters can
     // legitimately show a subset).
     var scope = screen.getAttribute('data-scope') || 'all';
-    var ready = scope === 'any' ? rendered > 0 : (expected > 0 && rendered >= expected);
+    var complete = scope === 'any' ? rendered > 0 : (expected === 0 || rendered >= expected);
+    // Confirmed = the first Firebase snapshot has been applied. The grace
+    // period only releases the logo early when Firebase is too slow to
+    // confirm in time and the catalog we already have is fully painted.
+    var confirmed = window.STORE_BOOTED === true || elapsed >= 15000;
+    var ready = complete && confirmed;
     readyStreak = ready ? readyStreak + 1 : 0;
     if (readyStreak >= 2) { finish(); return; }
-    if (elapsed > 20000) { finish(); return; }
-    // Nothing in the catalog: don't hold the page hostage once the store
-    // has had time to answer.
-    if (elapsed > 8000 && expected === 0) { finish(); }
+    if (elapsed > 25000) { finish(); return; }
   }
 
   window.setInterval(check, 200);

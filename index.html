@@ -48,7 +48,7 @@
 <link rel="stylesheet" href="assets/css/storefront.css?v=20261206g">
 
     <script src="assets/js/app.js?v=20261216g" defer></script>
-    <script src="assets/js/loading-screen.js?v=20261216e" defer></script>
+    <script src="assets/js/loading-screen.js?v=20261216i" defer></script>
     <script src="assets/js/comments.js?v=20261202h" defer></script>
     <script src="assets/js/reviews-rail.js?v=20261202h" defer></script>
     <script src="assets/js/admin-loader.js?v=20261216h" defer></script>
@@ -248,6 +248,7 @@
         <p class="load-screen-text">جارٍ تحميل المنتجات…</p>
     </div>
 </div>
+<script>setTimeout(function(){var s=document.getElementById('loadScreen');if(s){s.classList.add('is-done');setTimeout(function(){if(s&&s.parentNode)s.parentNode.removeChild(s);},600);}},30000);</script>
 <header class="site-header" id="site-header">
     <div class="container header-inner">
         <a href="index.html" class="brand brand-logo" aria-label="الهاشمي للعسل الجبلي — الصفحة الرئيسية">

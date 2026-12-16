@@ -2950,6 +2950,7 @@
     refs.backdrop.hidden = true;
     refs.backdrop.innerHTML =
       '<div class="ad-login" role="dialog" aria-modal="true" aria-label="تسجيل دخول الإدارة">' +
+      '<button class="ad-login-close" type="button" id="adLoginClose" aria-label="إغلاق والعودة للصفحة الرئيسية" title="إغلاق والعودة للصفحة الرئيسية"><i class="fa-solid fa-xmark"></i></button>' +
       '<div class="ad-login-badge"><i class="fa-solid fa-lock"></i></div>' +
       '<h2>دخول الإدارة</h2><p>هذه المنطقة مخصصة لإدارة المتجر. أدخل كلمة المرور للمتابعة.</p>' +
       '<form id="adLoginForm"><label class="ad-label" for="adPassword">كلمة المرور</label>' +
@@ -2978,6 +2979,12 @@
     refs.body = refs.panel.querySelector('.ad-body');
     refs.tabs = refs.panel.querySelector('.ad-tabs');
     refs.form = refs.backdrop.querySelector('#adLoginForm');
+    var loginCloseBtn = refs.backdrop.querySelector('#adLoginClose');
+    if (loginCloseBtn) {
+      loginCloseBtn.addEventListener('click', function () {
+        global.location.href = 'index.html';
+      });
+    }
     refs.error = refs.backdrop.querySelector('#adError');
     refs.password = refs.backdrop.querySelector('#adPassword');
 

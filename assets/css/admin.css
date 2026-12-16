@@ -78,3 +78,9 @@ html.pd-pending #productDetail .product-detail::after{content:"";position:absolu
 @keyframes adSpin {
   to { transform: rotate(360deg); }
 }
+/* Red close (x) on the admin login dialog -> back to homepage */
+.ad-login{position:relative}
+.ad-login-close{position:absolute;top:12px;inset-inline-end:12px;width:38px;height:38px;border-radius:50%;border:0;background:#dc2626;color:#fff;display:grid;place-items:center;font-size:1rem;cursor:pointer;box-shadow:0 8px 18px -8px rgba(220,38,38,.7);transition:transform .18s ease,background .18s ease;z-index:2}
+.ad-login-close:hover{background:#b91c1c;transform:scale(1.08) rotate(90deg)}
+.ad-login-close:active{transform:scale(.94)}
+.ad-login-close i{pointer-events:none}

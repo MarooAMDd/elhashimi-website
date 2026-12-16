@@ -209,9 +209,13 @@ body { overflow-x: clip; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 310px));
   justify-content: center;
 }
+/* Categories section stays compact; app.js sets the column count from the
+   actual number of categories (inline style) so more categories = smaller
+   cards within the same section height. This is the no-JS fallback. */
+#categories { padding-block: clamp(2rem, 4vw, 3rem); }
 .category-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 360px));
-  justify-content: center;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: clamp(.75rem, 2vw, 1.25rem);
 }
 .product-card {
   border-radius: var(--radius-lg);

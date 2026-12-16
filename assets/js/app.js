@@ -324,6 +324,22 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!m || m[2] !== '800') { return ''; }
       return [100, 400, 800, 1200, 1600, 2000].map(function (w) { return String(m[1]) + '-' + w + '.' + m[3] + ' ' + w + 'w'; }).join(', ');
     }
+    /* Category grid sizing: the section stays compact as categories are
+       added — columns are capped per breakpoint and cards shrink to fit
+       (1 category = one capped tile, 4+ = four across on desktop). */
+    function applyCatGridCols(grid, count) {
+      if (!grid || !count) { return; }
+      var vw = document.documentElement.clientWidth || window.innerWidth || 1200;
+      var cols = vw <= 719 ? Math.min(count, 2) : vw <= 1023 ? Math.min(count, 3) : Math.min(count, 4);
+      grid.style.gridTemplateColumns = 'repeat(' + cols + ', minmax(0, 1fr))';
+      if (vw > 719) {
+        grid.style.maxWidth = (cols * 320 + (cols - 1) * 20) + 'px';
+        grid.style.marginInline = 'auto';
+      } else {
+        grid.style.maxWidth = '';
+        grid.style.marginInline = '';
+      }
+    }
     window.renderCategoryGrid = function () {
       var grid = document.querySelector('#categories .category-grid');
       if (!grid) { return; }
@@ -359,7 +375,19 @@ document.addEventListener('DOMContentLoaded', function () {
         }
       });
       grid.classList.remove('is-loading');
+      applyCatGridCols(grid, cats.length);
     };
+    var catGridResizeTimer = null;
+    window.addEventListener('resize', function () {
+      if (catGridResizeTimer) { clearTimeout(catGridResizeTimer); }
+      catGridResizeTimer = setTimeout(function () {
+        var g = document.querySelector('#categories .category-grid');
+        if (g) {
+          var n = g.querySelectorAll('.category-card').length;
+          if (n) { applyCatGridCols(g, n); }
+        }
+      }, 150);
+    });
     window.renderCategoryGrid();
     if (window.STORE_READY && typeof window.STORE_READY.then === 'function') { window.STORE_READY.then(function () { try { window.renderCategoryGrid(); } catch (e) {} }).catch(function () {}); }
     // Realtime: when admin data is saved in Firebase, repaint the homepage

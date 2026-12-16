@@ -235,7 +235,9 @@ body { overflow-x: clip; }
 .product-media { overflow: visible; }
 .product-media > a { display: block; height: 100%; overflow: hidden; border-radius: inherit; }
 .product-badges {
-  top: auto; bottom: -.3rem; inset-inline-start: .7rem;
+  /* fully below the photo (never on top of it), on the free side of the
+     category row */
+  top: auto; bottom: -1.15rem; inset-inline-start: auto; inset-inline-end: .85rem;
   flex-direction: row; align-items: center; gap: .32rem; z-index: 3;
 }
 .product-badges .badge {

@@ -4,7 +4,7 @@
   if (window.__adminLoaderInstalled) return;
   window.__adminLoaderInstalled = true;
 
-  var SRC = 'assets/js/admin.js?v=20261216g';
+  var SRC = 'assets/js/admin.js?v=20261216h';
   var DESC_SRC = 'assets/js/product-description.js?v=20261216b';
   var loaded = false;
   var loading = null;
@@ -69,12 +69,9 @@
       forceOpen = (p.get('admin') === '1' || p.get('admin') === 'true' || location.hash === '#admin');
     } catch (e) {}
     if (forceOpen) {
-      var isReload = false;
-      try {
-        var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-        isReload = !!(nav && nav.type === 'reload') || (performance.navigation && performance.navigation.type === 1);
-      } catch (e) {}
-      if (!isReload) { try { sessionStorage.removeItem('app_admin_auth'); sessionStorage.removeItem('app_admin_panel_open'); } catch(e) {} }
+      // Keep a live login session: after closing with X, returning via
+      // ?admin=1 reopens the panel without a password. Only the panel's
+      // خروج button signs out (and clears the session).
       openAdmin();
       return;
     }

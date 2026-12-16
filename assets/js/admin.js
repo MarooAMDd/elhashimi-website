@@ -2180,6 +2180,14 @@
     renderActive();
   }
 
+  /* X / Escape: close only. The login session stays alive, so reopening the
+     panel (fab or ?admin=1) needs no password; only خروج signs out. */
+  function closePanel() {
+    try { global.sessionStorage.removeItem('app_admin_panel_open'); } catch (e) {}
+    refs.panel.hidden = true;
+    unlockScroll();
+  }
+
   function isAuthed() {
     try { return global.sessionStorage.getItem(AUTH_KEY) === '1'; } catch (error) { return false; }
   }
@@ -3085,11 +3093,14 @@
       var btn = event.target.closest('[data-act]');
       if (!btn) return;
       var action = btn.getAttribute('data-act');
-      if (action === 'close-panel') { refs.panel.hidden = true; unlockScroll(); return; }
+      if (action === 'close-panel') { closePanel(); return; }
       if (action === 'logout') {
         try { global.sessionStorage.removeItem(AUTH_KEY); } catch (error) { /* ignore */ }
+        try { global.sessionStorage.removeItem('app_admin_panel_open'); } catch (error) { /* ignore */ }
         if (global.StoreBackend && global.StoreBackend.logout) { global.StoreBackend.logout(); }
-        refs.panel.hidden = true; unlockScroll(); refs.fab.focus(); notify('تم تسجيل الخروج'); return;
+        refs.panel.hidden = true; unlockScroll();
+        global.location.href = sitePath('index.html');
+        return;
       }
       var arg = (action === 'del-category')
         ? btn.closest('tr')
@@ -3205,7 +3216,7 @@
       if (event.key !== 'Escape') return;
       if (!refs.chat.hidden) { closeAdminChat(); return; }
       if (!refs.backdrop.hidden) { refs.backdrop.hidden = true; unlockScroll(); }
-      else if (!refs.panel.hidden) { try { global.sessionStorage.removeItem('app_admin_panel_open'); } catch(e) {} refs.panel.hidden = true; unlockScroll(); }
+      else if (!refs.panel.hidden) { closePanel(); }
     });
   }
 

@@ -397,8 +397,15 @@ select.field:focus, input.field:focus, textarea.field:focus,
 .pd-tab { border-radius: 999px; padding: .55rem 1.2rem; font-weight: 800; transition: all .3s; }
 .pd-tab.is-active { background: var(--mountain); color: var(--ivory); }
 
-/* Spec fields (label + value) — used by admin-driven product specs */
-#pdCustomSpecs { display: flex; flex-direction: column; gap: .6rem; }
+/* Spec fields (label + value) — used by admin-driven product specs.
+   Fields sit SIDE BY SIDE in a responsive grid (2+ columns whenever the
+   panel is wide enough, 1 column only on the narrowest phones). Inside each
+   tile the label stays above its value. */
+#pdCustomSpecs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: .6rem;
+}
 .spec-field {
   display: flex; flex-direction: column; gap: .2rem;
   padding: .65rem .9rem; min-height: 48px;
@@ -409,11 +416,11 @@ select.field:focus, input.field:focus, textarea.field:focus,
   font-size: .74rem; font-weight: 800; color: var(--text-muted);
   text-transform: uppercase; letter-spacing: .03em;
 }
-.spec-field output { font-size: .95rem; color: var(--text-color); font-weight: 600; }
+.spec-field output { font-size: .95rem; color: var(--text-color); font-weight: 600; overflow-wrap: anywhere; }
 @media (min-width: 640px) {
-  .spec-field { flex-direction: row; align-items: center; justify-content: space-between; }
-  .spec-field label { flex: 0 0 32%; }
-  .spec-field output { flex: 1; text-align: left; }
+  .spec-field { flex-direction: column; align-items: stretch; justify-content: flex-start; }
+  .spec-field label { flex: none; }
+  .spec-field output { flex: none; text-align: start; }
 }
 
 .cart-summary, .summary-card {

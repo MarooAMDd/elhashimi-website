@@ -93,6 +93,8 @@ body { overflow-x: clip; }
    same and scrolls at 60fps. */
 .site-header {
   background: rgba(255, 253, 248, .97);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-bottom: 1px solid rgba(234, 217, 189, .75);
   transition: box-shadow .35s var(--ease-soft), background .35s;
 }
@@ -260,6 +262,7 @@ body { overflow-x: clip; }
 .card-fav {
   top: .85rem; inset-inline-end: .85rem; width: 42px; height: 42px;
   background: rgba(255, 253, 248, .95);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
   border: 1px solid rgba(234, 217, 189, .9); color: var(--natural-brown);
   box-shadow: 0 10px 22px -12px rgba(48, 32, 22, .45);
   transition: transform .3s var(--ease-out), background .25s, color .25s;

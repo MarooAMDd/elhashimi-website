@@ -2106,6 +2106,12 @@
     applySite();
     if (rerender) { renderActive(); }
     notify(message);
+    // Notify other tabs (product pages) of admin updates
+    try {
+      var channel = new BroadcastChannel('elhashimi-admin');
+      channel.postMessage({ type: 'admin-updated', timestamp: Date.now() });
+      channel.close();
+    } catch (e) { /* BroadcastChannel not supported */ }
   }
 
   function saveSpecDefinitions(silent) {

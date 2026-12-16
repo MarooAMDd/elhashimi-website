@@ -149,17 +149,20 @@ body { overflow-x: clip; }
 .btn.is-magnetic { will-change: transform; }
 
 /* ---------- 5. Hero (cinematic, editorial) ---------- */
-.hero { min-height: min(92svh, 860px); display: grid; align-items: center; isolation: isolate; }
+.hero { min-height: min(92svh, 860px); display: grid; align-items: start; isolation: isolate; }
 .hero-bg img { transform: scale(1.08); will-change: transform; }
 .hero-scrim {
   background:
     linear-gradient(to top, rgba(48, 32, 22, .88) 0%, rgba(48, 32, 22, .45) 45%, rgba(48, 32, 22, .18) 100%),
     linear-gradient(105deg, rgba(48, 32, 22, .55), transparent 60%);
 }
-/* Hero uses the SAME container box as every other section (no own max-width /
-   margin), so title, text and buttons sit exactly on the page alignment line.
-   Line length is limited on the text elements themselves, not the box. */
-.hero-inner { padding-block: clamp(5rem, 12vw, 8rem) clamp(3.5rem, 8vw, 5.5rem); }
+/* Hero block hugs the inline-start (right in RTL) edge and sits high in the
+   section per design request; line length is limited on the text elements
+   themselves, not by centering the box. */
+.hero-inner {
+  padding-block: clamp(3rem, 9vh, 5rem) clamp(3.5rem, 8vw, 5rem);
+  margin-inline-start: 0; margin-inline-end: auto;
+}
 .hero-title { max-width: 800px; text-align: start; }
 .header-inner { align-items: center; }
 .header-actions { align-items: center; }
@@ -495,7 +498,7 @@ select.field:focus, input.field:focus, textarea.field:focus,
 /* ---------- 13. Responsive polish ---------- */
 @media (max-width: 719px) {
   .hero { min-height: auto; }
-  .hero-inner { padding-block: 3.25rem 2.5rem; }
+  .hero-inner { padding-block: 2.25rem 2.5rem; }
   .hero-title { font-size: clamp(2rem, 10.5vw, 2.75rem); line-height: 1.28; }
   .hero-text { font-size: 1rem; }
   .hero-greet {

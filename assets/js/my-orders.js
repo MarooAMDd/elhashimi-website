@@ -24,6 +24,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function el(id) { return document.getElementById(id); }
     function money(value) { return window.formatMoney ? window.formatMoney(value) : String(value); }
+    function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     function statusInfo(code) { return STATUS[code] || STATUS.NEW; }
     // حالات الشحن القادمة من منصة الشحن (وصلة)
     var SHIPMENT_STATUS = {

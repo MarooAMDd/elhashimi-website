@@ -1831,7 +1831,7 @@
   function allData() {
     var data = {};
     [SETTINGS_KEY, PRODUCTS_KEY, CATS_KEY, VARIANTS_KEY, GALLERY_KEY, ORDERS_KEY, COMMENTS_KEY,
-      'app_admin_order_archive', 'app_cart', 'app_favorites', 'app_customer_name', 'app_my_orders', 'app_checkout_draft'].forEach(function (key) {
+      'app_admin_order_archive', 'app_admin_newsletter', 'app_cart', 'app_favorites', 'app_customer_name', 'app_my_orders', 'app_checkout_draft'].forEach(function (key) {
       var value = global.StoreState && global.StoreState.raw(key);
       if (value != null) data[key] = value;
     });
@@ -2813,7 +2813,7 @@
     }
     if (action === 'wipe-admin') {
       if (!global.confirm('سيتم مسح كل بيانات لوحة الإدارة. هل أنت متأكد؟')) return;
-      [SETTINGS_KEY, PRODUCTS_KEY, CATS_KEY, VARIANTS_KEY, GALLERY_KEY, ORDERS_KEY, COMMENTS_KEY, 'app_admin_order_archive', 'app_checkout_draft'].forEach(function (key) {
+      [SETTINGS_KEY, PRODUCTS_KEY, CATS_KEY, VARIANTS_KEY, GALLERY_KEY, ORDERS_KEY, COMMENTS_KEY, 'app_admin_order_archive', 'app_admin_newsletter', 'app_checkout_draft'].forEach(function (key) {
         if (global.StoreState) { global.StoreState.remove(key); }
       });
       wipeUploads();

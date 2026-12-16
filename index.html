@@ -187,6 +187,7 @@
 <!-- SEO-END -->
 <!-- RESPONSIVE-CSS -->
 <link rel="stylesheet" href="assets/css/responsive.css?v=20261202h">
+<link rel="stylesheet" href="assets/css/design-system.css?v=20261216a">
 <!-- /RESPONSIVE-CSS -->
   <link rel="prefetch" href="checkout.html">
 </head>
@@ -471,7 +472,22 @@
             </ul>
         </div>
     </div>
-</section>    </main>
+</section>    <section class="section newsletter-section">
+    <div class="container">
+        <div class="newsletter-card reveal">
+            <span class="eyebrow"><i class="fa-regular fa-envelope"></i> نشرة الهاشمي</span>
+            <h2 class="section-title">كن أول من يعرف الجديد</h2>
+            <p class="section-sub">اشترك ليصلك جديد المحاصيل والعروض الموسمية — بدون إزعاج، مرة واحدة بين الحين والآخر.</p>
+            <form id="newsletterForm" class="newsletter-form" novalidate>
+                <label class="sr-only" for="newsletterEmail">البريد الإلكتروني</label>
+                <input type="email" id="newsletterEmail" name="email" dir="ltr" autocomplete="email" placeholder="name@email.com" required>
+                <button type="submit" class="btn btn-honey btn-lg">اشترك الآن <i class="fa-solid fa-arrow-left"></i></button>
+            </form>
+            <p id="newsletterStatus" class="newsletter-status" aria-live="polite" hidden></p>
+        </div>
+    </div>
+</section>
+    </main>
 <footer class="site-footer">
     <div class="container footer-grid">
         <div>
@@ -540,6 +556,7 @@
 </div>    
     
     
+<script src="assets/js/motion.js?v=20261216a" defer></script>
 </body>
 
 </html>

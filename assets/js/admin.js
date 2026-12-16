@@ -2106,7 +2106,11 @@
     applySite();
     if (rerender) { renderActive(); }
     notify(message);
-    // Notify other tabs (product pages) of admin updates
+    // Notify other tabs (product pages) of admin updates via localStorage timestamp
+    try {
+      localStorage.setItem('elhashimi_admin_updated', Date.now().toString());
+    } catch (e) { /* localStorage not available */ }
+    // Also try BroadcastChannel as fallback
     try {
       var channel = new BroadcastChannel('elhashimi-admin');
       channel.postMessage({ type: 'admin-updated', timestamp: Date.now() });

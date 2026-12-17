@@ -1467,6 +1467,12 @@
   function renderOrders() {
     var orders = read(ORDERS_KEY, []);
     if (!Array.isArray(orders)) { orders = []; }
+    // Skip the full rebuild when nothing meaningful changed (sync ticks fire
+    // renders every few seconds; rebuilding the whole table each time froze
+    // the panel and wiped whatever the admin was typing).
+    var _osig = orders.map(function (o) { return [o.id, o.status, o.statusCode, o.total, o.shipmentStatus, o.carrierTrackingNumber, o.platformShipmentId].join('|'); }).join(';');
+    if (refs.body.dataset.ordersSig === _osig && refs.body.querySelector('.ad-pane[data-pane="orders"]')) { return; }
+    refs.body.dataset.ordersSig = _osig;
     var statuses = ['جديد', 'تمت الموافقة', 'قيد التجهيز', 'تم الشحن', 'مكتمل', 'ملغي'];
     var html = '<h3>الطلبات</h3>' +
       '<p class="ad-hint">كل الطلبات الواردة من الموقع أو المضافة من هنا، مع بيانات العميل الكاملة والموقع والملاحظة. الطلبات محفوطة محلياً على هذا الجهاز.</p>' +
@@ -2054,6 +2060,7 @@
     var pane = btn.closest ? btn.closest('.ad-pane[data-pane="receipts"]') : null;
     var tb = pane && pane.querySelector('tbody');
     if (tb) { tb.innerHTML = ''; }
+    markOwnWrite('app_admin_receipts');
     write('app_admin_receipts', []);
     notify('تم حذف كل البوليصات');
   });
@@ -2072,6 +2079,7 @@
     var receipts = read('app_admin_receipts', []);
     if (!Array.isArray(receipts)) receipts = [];
     receipts = receipts.filter(function(x){ return String(x && (x.id||x.receiptId||x.orderRef)) !== String(id); });
+    markOwnWrite('app_admin_receipts');
     write('app_admin_receipts', receipts);
     notify('تم حذف البوليصة');
   });
@@ -2111,6 +2119,9 @@
         receipts = orders.map(receiptFromOrder).filter(Boolean);
       }
     }
+    var _rsig = receipts.map(function (r) { return [r.receiptId || r.id, r.orderRef, r.total, r.status].join('|'); }).join(';');
+    if (refs.body.dataset.receiptsSig === _rsig && refs.body.querySelector('.ad-pane[data-pane="receipts"]')) { return; }
+    refs.body.dataset.receiptsSig = _rsig;
     var rows = receipts.slice().sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); }).slice(0,200).map(function (r) {
       var total = (window.formatMoney ? window.formatMoney(r.total) : (r.total||0));
       var rid = esc(String(r.receiptId || r.id || r.orderRef || ''));
@@ -2199,6 +2210,8 @@
   }
 
   var shippingBusy = {};
+  var ownWriteGuard = { key: '', at: 0 };
+  function markOwnWrite(key) { ownWriteGuard.key = key; ownWriteGuard.at = Date.now(); }
   function hasShippingBusy(){ return Object.keys(shippingBusy).some(function(k){ return !!shippingBusy[k]; }); }
 
   var _adminRenderTimer = 0;
@@ -2741,15 +2754,15 @@
       var allOrders = read(ORDERS_KEY, []);
       if (Array.isArray(allOrders)) {
         allOrders.forEach(function (o) {
-          if (String(o.id) === target && global.OrderRetention) {
-            global.OrderRetention.archive(o);
-            if (global.StoreBackend && global.StoreBackend.enabled() && global.StoreBackend.adminArchiveOrder) {
-              global.StoreBackend.adminArchiveOrder(o).catch(function () {});
-            }
+          if (String(o.id) !== target) { return; }
+          try { if (global.OrderRetention) { global.OrderRetention.archive(o); } } catch (e) { /* archiving must never block the delete */ }
+          if (global.StoreBackend && global.StoreBackend.enabled() && global.StoreBackend.adminArchiveOrder) {
+            global.StoreBackend.adminArchiveOrder(o).catch(function () {});
           }
-          if (String(o.id) === target) { cancelPlatformShipment(o); }
+          cancelPlatformShipment(o);
         });
       }
+      markOwnWrite(ORDERS_KEY);
       write(ORDERS_KEY, allOrders.filter(function (o) { return String(o.id) !== target; }));
       notify('تم حذف الطلب مع إبقائه في التحليلات');
       if (global.StoreBackend && global.StoreBackend.adminDeleteOrder) {
@@ -3292,7 +3305,10 @@
       // Orders/receipts changes don't repaint storefront products; skipping
       // the full applySite rebuild keeps deletes feeling instant.
       if (event.key !== 'app_admin_orders' && event.key !== 'app_admin_receipts') { applySite(); }
-      if (!refs.panel.hidden && ['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) !== -1) {
+      // Our own optimistic delete already removed the row; don't rebuild
+      // the whole pane again for the write we just made.
+      var ownFresh = event.key === ownWriteGuard.key && (Date.now() - ownWriteGuard.at) < 2500;
+      if (!ownFresh && !refs.panel.hidden && ['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) !== -1) {
         renderActive();
       }
     });

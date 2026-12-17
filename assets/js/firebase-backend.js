@@ -793,19 +793,28 @@
   function adminUpdateOrder(id, patch) {
     if (!enabled() || !token()) { return Promise.resolve({ success: false }); }
     var order = findOrder(id);
-    if (!order) { return Promise.resolve({ success: false }); }
-    var updated = clean(order);
-    Object.keys(patch || {}).forEach(function (key) { updated[key] = patch[key]; });
-    return driver.setDoc('orders', docId(order.id || order.orderRef), orderDoc(updated))
-      .then(function () { return { success: true, order: updated }; });
+    var loaded = order ? Promise.resolve(order)
+      : driver.getDoc('orders', docId(id)).then(orderFromDoc).catch(function () { return null; });
+    return loaded.then(function (found) {
+      if (!found) { return { success: false }; }
+      var updated = clean(found);
+      Object.keys(patch || {}).forEach(function (key) { updated[key] = patch[key]; });
+      return driver.setDoc('orders', docId(updated.id || updated.orderRef), orderDoc(updated))
+        .then(function () { return { success: true, order: updated }; });
+    });
   }
 
   function adminDeleteOrder(id) {
     if (!enabled() || !token()) { return Promise.resolve({ success: false }); }
     var order = findOrder(id);
-    if (!order) { return Promise.resolve({ success: false }); }
-    return driver.deleteDoc('orders', docId(order.id || order.orderRef))
-      .then(function () { return { success: true }; });
+    var loaded = order ? Promise.resolve(order)
+      : driver.getDoc('orders', docId(id)).then(orderFromDoc).catch(function () { return null; });
+    return loaded.then(function (found) {
+      // Not in cache or remotely: the goal (order gone) is already met.
+      if (!found) { return { success: true, alreadyGone: true }; }
+      return driver.deleteDoc('orders', docId(found.id || found.orderRef))
+        .then(function () { return { success: true }; });
+    });
   }
 
   function adminArchiveOrder(order) {

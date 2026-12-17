@@ -2051,8 +2051,10 @@
     if (!btn) return;
     e.preventDefault();
     if (!confirm('هل تريد حذف كل البوليصات؟')) return;
+    var pane = btn.closest ? btn.closest('.ad-pane[data-pane="receipts"]') : null;
+    var tb = pane && pane.querySelector('tbody');
+    if (tb) { tb.innerHTML = ''; }
     write('app_admin_receipts', []);
-    if (typeof renderReceiptsAdmin === 'function') renderReceiptsAdmin();
     notify('تم حذف كل البوليصات');
   });
   // admin receipt delete handler
@@ -2063,11 +2065,15 @@
     e.stopPropagation();
     var id = del.getAttribute('data-receipt-delete');
     if (!confirm('هل تريد حذف هذه البوليصة؟')) return;
+    // Optimistic: drop the row now; the storage listener re-renders the
+    // pane once from the updated state in the background.
+    var rTr = del.closest ? del.closest('tr') : null;
+    if (rTr && rTr.parentNode) { rTr.parentNode.removeChild(rTr); }
     var receipts = read('app_admin_receipts', []);
     if (!Array.isArray(receipts)) receipts = [];
     receipts = receipts.filter(function(x){ return String(x && (x.id||x.receiptId||x.orderRef)) !== String(id); });
     write('app_admin_receipts', receipts);
-    if (typeof renderReceiptsAdmin === 'function') renderReceiptsAdmin();
+    notify('تم حذف البوليصة');
   });
   // admin receipt open handler
   document.addEventListener('click', function(e){
@@ -2727,6 +2733,11 @@
     if (action === 'add-order') return addOrder();
     if (action === 'del-order') {
       if (!global.confirm('هل أنت متأكد من حذف هذا الطلب؟ لا يمكن التراجع عن الحذف.')) return;
+      // Optimistic: the row disappears immediately; the storage listener
+      // re-renders the pane once from the updated state in the background.
+      var delRow = refs.body.querySelector('[data-act="del-order"][data-id="' + target + '"]');
+      var delTr = delRow && delRow.closest ? delRow.closest('tr') : null;
+      if (delTr && delTr.parentNode) { delTr.parentNode.removeChild(delTr); }
       var allOrders = read(ORDERS_KEY, []);
       if (Array.isArray(allOrders)) {
         allOrders.forEach(function (o) {
@@ -2740,7 +2751,7 @@
         });
       }
       write(ORDERS_KEY, allOrders.filter(function (o) { return String(o.id) !== target; }));
-      commit('تم حذف الطلب مع إبقائه في التحليلات', true);
+      notify('تم حذف الطلب مع إبقائه في التحليلات');
       if (global.StoreBackend && global.StoreBackend.adminDeleteOrder) {
         global.StoreBackend.adminDeleteOrder(target).catch(function () {});
       }
@@ -3278,7 +3289,9 @@
     // Another tab edited the store? Show it here immediately, no refresh.
     global.addEventListener('storage', function (event) {
       if (!event.key || event.key.indexOf('app_admin_') !== 0) { return; }
-      applySite();
+      // Orders/receipts changes don't repaint storefront products; skipping
+      // the full applySite rebuild keeps deletes feeling instant.
+      if (event.key !== 'app_admin_orders' && event.key !== 'app_admin_receipts') { applySite(); }
       if (!refs.panel.hidden && ['overview', 'orders', 'comments', 'messages', 'analytics', 'receipts', 'visitors'].indexOf(activeTab) !== -1) {
         renderActive();
       }

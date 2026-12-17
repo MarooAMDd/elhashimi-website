@@ -194,17 +194,20 @@ document.addEventListener('DOMContentLoaded', function () {
         hide.addEventListener('click', function () {
             var keys = readLocal('app_my_orders', []);
             if (!Array.isArray(keys)) { keys = []; }
-        keys = Array.from(new Set(keys.map(String)));
+            keys = Array.from(new Set(keys.map(String)));
             keys = keys.filter(function (key) { return key !== record.key; });
             writeLocal('app_my_orders', keys);
             try {
-              var hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden')||'[]');
+              var hidden = JSON.parse(localStorage.getItem('app_my_orders_hidden') || '[]');
               if (!Array.isArray(hidden)) hidden = [];
               if (hidden.indexOf(String(record.key)) === -1) hidden.push(String(record.key));
               localStorage.setItem('app_my_orders_hidden', JSON.stringify(hidden.slice(-200)));
-            } catch(e) {}
-            records = (records || []).filter(function(r){ return String(r.key) !== String(record.key); });
-            render();
+            } catch (e) {}
+            // Disappear now. (The old code referenced undefined records/render
+            // and threw, leaving the card until a later refresh cycle.)
+            if (node && node.parentNode) { node.parentNode.removeChild(node); }
+            lastLocalSignature = ''; lastMergedSignature = '';
+            loadRows();
         });
         actions.appendChild(chat); actions.appendChild(whatsapp);
         var _statusCode = String(data.statusCode || '').toUpperCase();
@@ -607,6 +610,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!Array.isArray(hidden)) { hidden = []; }
         hidden = hidden.map(String).filter(function (r) { return r !== ref; });
         localStorage.setItem('app_my_orders_hidden', JSON.stringify(hidden));
+        lastLocalSignature = ''; lastMergedSignature = '';
         loadRows();
         if (window.showToast) { window.showToast('تم استعادة الطلب'); }
     }

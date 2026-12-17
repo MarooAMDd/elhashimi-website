@@ -336,7 +336,7 @@ body { overflow-x: clip; }
 .tab {
   border-radius: 999px; padding: .55rem 1.15rem; font-weight: 800;
   border: 1.5px solid var(--border-color); background: #fff; color: var(--natural-brown);
-  transition: all .3s var(--ease-out);
+  transition: background .3s var(--ease-out), color .3s var(--ease-out), border-color .3s var(--ease-out), box-shadow .3s var(--ease-out), transform .3s var(--ease-out);
 }
 .tab:hover { border-color: var(--honey); transform: translateY(-1px); }
 .tab.is-active { background: var(--mountain); color: var(--ivory); border-color: var(--mountain); box-shadow: 0 12px 24px -14px rgba(48, 32, 22, .6); }
@@ -444,7 +444,7 @@ body { overflow-x: clip; }
   width: 42px; height: 42px; border-radius: 999px;
   border: 1px solid rgba(243, 232, 212, .25); color: var(--ivory);
   display: inline-grid; place-items: center;
-  transition: all .3s var(--ease-out);
+  transition: background .3s var(--ease-out), border-color .3s var(--ease-out), color .3s var(--ease-out), transform .3s var(--ease-out);
 }
 .footer-social a:hover { background: var(--honey); border-color: var(--honey); color: var(--mountain); transform: translateY(-3px); }
 .footer-bottom { border-top: 1px solid rgba(243, 232, 212, .14); }
@@ -479,7 +479,7 @@ select.field:focus, input.field:focus, textarea.field:focus,
 .variant-opt {
   border-radius: 16px; border: 1.5px solid var(--border-color); background: #fff;
   padding: .7rem 1rem; min-height: 52px;
-  transition: all .3s var(--ease-out);
+  transition: background .3s var(--ease-out), border-color .3s var(--ease-out), box-shadow .3s var(--ease-out), transform .3s var(--ease-out);
 }
 .variant-opt:hover { border-color: var(--honey); transform: translateY(-2px); }
 .variant-opt.is-active {
@@ -506,7 +506,7 @@ select.field:focus, input.field:focus, textarea.field:focus,
   border-radius: var(--radius-lg); padding: clamp(1.25rem, 3vw, 2rem);
   box-shadow: var(--shadow-card);
 }
-.pd-tab { border-radius: 999px; padding: .55rem 1.2rem; font-weight: 800; transition: all .3s; }
+.pd-tab { border-radius: 999px; padding: .55rem 1.2rem; font-weight: 800; transition: background .3s, color .3s, border-color .3s, transform .3s; }
 .pd-tab.is-active { background: var(--mountain); color: var(--ivory); }
 
 /* Spec fields (label + value) — used by admin-driven product specs.
@@ -723,6 +723,18 @@ html:not(.js) .load-screen { display: none; }
 .load-screen-text { margin: 0; font-family: var(--font-heading); font-weight: 700; font-size: .9rem; color: var(--natural-brown); }
 @keyframes loadLogoPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.045); opacity: .9; } }
 @keyframes loadBarSlide { 0% { transform: translateX(120%); } 100% { transform: translateX(-260%); } }
+
+/* Guideline polish: scroll containment in overlays, tabular prices,
+   and a skip link that appears on keyboard focus. */
+.mobile-drawer, .cart-drawer, .cart-drawer-items, .buy-guide-card, .lightbox { overscroll-behavior: contain; }
+.price-now, .pd-price, .pd-price-old, .summary-total, .qty-val { font-variant-numeric: tabular-nums; }
+.skip-link {
+  position: fixed; top: .75rem; inset-inline-start: .75rem; z-index: 10001;
+  padding: .6rem 1rem; border-radius: 999px; background: var(--mountain); color: var(--ivory);
+  font-weight: 800; font-size: .88rem; text-decoration: none;
+  transform: translateY(-220%); transition: transform .25s var(--ease-out);
+}
+.skip-link:focus-visible { transform: translateY(0); }
 
 /* ---------- 14. Reduced motion (accessibility) ---------- */
 @media (prefers-reduced-motion: reduce) {

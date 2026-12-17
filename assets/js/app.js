@@ -428,6 +428,9 @@ document.addEventListener('DOMContentLoaded', function () {
         var img = document.createElement('img');
         img.alt = it.alt || 'لقطات من عالم العسل الجبلي';
         img.loading = 'lazy';
+        img.decoding = 'async';
+        img.width = 800;
+        img.height = 600;
         var full = src;
         var m = /^(.*)-(\d+)\.(avif|webp|jpg|jpeg|png)$/i.exec(src);
         if (m && !/^(idb:|data:|https?:)/i.test(src)) {

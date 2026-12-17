@@ -248,7 +248,9 @@
   }
 
   function fallbackPrint() {
-    alert('تعذر حفظ الصورة على هذا المتصفح. يمكنك استخدام الطباعة ثم حفظها كـ PDF/صورة.');
+    var msg = 'تعذّر حفظ الصورة على هذا المتصفح. يمكنك استخدام الطباعة ثم حفظها كـ PDF/صورة.';
+    if (window.showToast) { window.showToast(msg, 'error'); }
+    else { alert(msg); }
     printReceipt();
   }
 

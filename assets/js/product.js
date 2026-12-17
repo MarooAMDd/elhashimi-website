@@ -298,14 +298,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
         var size = d.size || '';
         var pack = d.packaging || '';
-        var label = productName + (size ? ' — ' + size : '') + (pack ? ' ' + pack : '');
         var price = Number(d.price) || 0;
         var oldPrice = Number(d.oldPrice) || 0;
 
         btn.setAttribute('data-uid', uid || '');
         btn.setAttribute('data-price', String(price));
         btn.setAttribute('data-old-price', String(oldPrice));
-        btn.setAttribute('data-name', d.name || label);
+        // Keep the cart item name clean: size/packaging travel in their own
+        // fields, so shipment builders must not append them a second time.
+        btn.setAttribute('data-name', d.name || productName);
         btn.setAttribute('data-image', d.image || '');
         btn.setAttribute('data-size', size);
         btn.setAttribute('data-packaging', pack);

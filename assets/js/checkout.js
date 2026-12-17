@@ -208,9 +208,10 @@
 
     function cartLines(cart) {
       return cart.map(function (item) {
-        return '• ' + (item.name || 'منتج') +
-          (item.size ? ' — ' + item.size : '') +
-          (item.packaging ? ' ' + item.packaging : '') +
+        var suffix = (item.size ? ' — ' + item.size : '') + (item.packaging ? ' ' + item.packaging : '');
+        var base = String(item.name || 'منتج').trim();
+        if (suffix && base.endsWith(suffix)) { base = base.slice(0, -suffix.length).trim(); }
+        return '• ' + base + suffix +
           ' × ' + (Number(item.qty) || 1) +
           ' — ' + money((Number(item.price) || 0) * (Number(item.qty) || 0));
       });
@@ -399,8 +400,11 @@
 
     function platformItems(cart) {
       return (cart || []).map(function (item) {
+        var suffix = (item.size ? ' — ' + item.size : '') + (item.packaging ? ' ' + item.packaging : '');
+        var base = String(item.name || 'منتج').trim();
+        if (suffix && base.endsWith(suffix)) { base = base.slice(0, -suffix.length).trim(); }
         return {
-          name: ((item.name || 'منتج') + (item.size ? ' — ' + item.size : '') + (item.packaging ? ' ' + item.packaging : '')).trim(),
+          name: (base + suffix).trim(),
           quantity: Number(item.qty) || 1,
           weight: itemWeightKg(item)
         };

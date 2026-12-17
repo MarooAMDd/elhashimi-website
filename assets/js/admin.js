@@ -2750,8 +2750,11 @@
         cod: Number(pushTarget.subtotal !== undefined && pushTarget.subtotal !== null ? pushTarget.subtotal : pushTarget.total) || 0,
         notes: [pushTarget.note, pushTarget.locationUrl ? 'الموقع: ' + pushTarget.locationUrl : ''].filter(Boolean).join(' — '),
         items: (Array.isArray(pushTarget.items) ? pushTarget.items : []).map(function (it) {
+          var suffix = (it.size ? ' — ' + it.size : '') + (it.packaging ? ' ' + it.packaging : '');
+          var base = String(it.name || 'منتج').trim();
+          if (suffix && base.endsWith(suffix)) { base = base.slice(0, -suffix.length).trim(); }
           return {
-            name: ((it.name || 'منتج') + (it.size ? ' — ' + it.size : '')).trim(),
+            name: (base + suffix).trim(),
             quantity: Number(it.qty || it.quantity) || 1,
             weight: 0.5
           };

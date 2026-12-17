@@ -2308,7 +2308,7 @@
       // specs...) when only the quick table is used for an edit.
       overrides[key] = Object.assign({}, overrides[key] || {}, {
         name: input.value.trim() || base.name,
-        price: Number(price && price.value) || 0,
+        price: (price && String(price.value).trim() !== '') ? (Number(price.value) || 0) : (base.price || 0),
         category: cat ? cat.value : base.category,
         image: image ? image.value.trim() : (base.image || ''),
         hidden: !(visible && visible.checked),
@@ -2524,6 +2524,24 @@
     commit('تمت إضافة التقييم', true);
   }
 
+  // Best-effort: cancel the platform shipment (and with it the Mylerz AWB)
+  // when the store admin cancels/deletes the order here, so no ghost
+  // shipment keeps living in the shipping panel for a dead order.
+  function cancelPlatformShipment(order) {
+    var shipmentId = order && order.platformShipmentId;
+    if (!shipmentId || !global.fetch) { return; }
+    var settings = mylerzSettings() || {};
+    var url = String(settings.mylerzWebhookUrl || '').trim() || (SHIPPING_PANEL_URL + '/api/webhooks/store');
+    var origin = '';
+    try { origin = new global.URL(url).origin; } catch (e) { origin = SHIPPING_PANEL_URL; }
+    if (!origin) { return; }
+    var headers = { 'Content-Type': 'application/json' };
+    if (settings.mylerzAdminToken) { headers['x-admin-token'] = settings.mylerzAdminToken; }
+    global.fetch(origin + '/api/shipments/' + encodeURIComponent(shipmentId) + '/cancel', {
+      method: 'POST', headers: headers, body: '{}'
+    }).catch(function () {});
+  }
+
   function handleAction(action, target) {
     if (action === 'save-products') return saveProducts();
     if (action === 'save-spec-definitions') return saveSpecDefinitions();
@@ -2613,7 +2631,7 @@
       if (target && target.parentNode) target.parentNode.removeChild(target);
       return;
     }
-    if (action === 'reset-categories') { if (global.StoreState) { global.StoreState.remove(CATS_KEY); } global.location.reload(); return; }
+    if (action === 'reset-categories') { if (!global.confirm('سيتم حذف الأقسام المخصصة نهائيًا والرجوع للأقسام الافتراضية. هل أنت متأكد؟')) return; if (global.StoreState) { global.StoreState.remove(CATS_KEY); } global.location.reload(); return; }
     if (action === 'save-variants') return saveVariants();
     if (action === 'add-variant') {
       var uid = 'ad-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -2627,6 +2645,7 @@
       return;
     }
     if (action === 'reset-variants') {
+      if (!global.confirm('سيتم حذف كل تعديلات العبوات لهذا المنتج والرجوع للعبوات الأصلية. هل أنت متأكد؟')) return;
       var all = getVariantOverrides(); delete all[packageProduct]; write(VARIANTS_KEY, all);
       global.location.reload(); return;
     }
@@ -2717,6 +2736,7 @@
               global.StoreBackend.adminArchiveOrder(o).catch(function () {});
             }
           }
+          if (String(o.id) === target) { cancelPlatformShipment(o); }
         });
       }
       write(ORDERS_KEY, allOrders.filter(function (o) { return String(o.id) !== target; }));
@@ -2753,10 +2773,14 @@
           var suffix = (it.size ? ' — ' + it.size : '') + (it.packaging ? ' ' + it.packaging : '');
           var base = String(it.name || 'منتج').trim();
           if (suffix && base.endsWith(suffix)) { base = base.slice(0, -suffix.length).trim(); }
+          var wText = String(it.size || '') + ' ' + String(it.packaging || '') + ' ' + base;
+          var wKilo = wText.match(/([0-9]+(?:[.,][0-9]+)?)\s*(كجم|كيلو|kg)/i);
+          var wGram = wText.match(/([0-9]+(?:[.,][0-9]+)?)\s*(جم|جرام|g\b)/i);
+          var w = wKilo ? parseFloat(wKilo[1].replace(',', '.')) : (wGram ? parseFloat(wGram[1].replace(',', '.')) / 1000 : 0.5);
           return {
             name: (base + suffix).trim(),
             quantity: Number(it.qty || it.quantity) || 1,
-            weight: 0.5
+            weight: w > 0 ? w : 0.5
           };
         })
       };
@@ -2812,6 +2836,7 @@
       });
       write(ORDERS_KEY, current);
       commit('تم إلغاء الطلب', true);
+      if (changedOrder) { cancelPlatformShipment(changedOrder); }
       if (changedOrder && global.StoreBackend && global.StoreBackend.adminUpdateOrder) {
         global.StoreBackend.adminUpdateOrder(target, {
           status: changedOrder.status, statusCode: changedOrder.statusCode,
@@ -2827,12 +2852,14 @@
       write(COMMENTS_KEY, comments); commit('تم تحديث التقييم', true); return;
     }
     if (action === 'del-comment') {
+      if (!global.confirm('حذف هذا التقييم نهائيًا؟')) return;
       write(COMMENTS_KEY, read(COMMENTS_KEY, []).filter(function (c) { return String(c.id) !== target; }));
       commit('تم حذف التقييم', true); return;
     }
     if (action === 'open-order-chat') { openAdminChat(target); return; }
     if (action === 'close-order-chat') { closeAdminChat(); return; }
     if (action === 'del-message') {
+      if (!global.confirm('حذف هذه الرسالة نهائيًا؟')) return;
       write(MESSAGES_KEY, read(MESSAGES_KEY, []).filter(function (m) {
         return String(m.key || m.id || '') !== target;
       }));
@@ -2843,6 +2870,7 @@
     }
     if (action === 'del-chat-message') {
       var chatMsgKey = String(target || '');
+      if (chatMsgKey && !global.confirm('حذف هذه الرسالة نهائيًا؟')) return;
       if (chatMsgKey) {
         if (global.StoreBackend && global.StoreBackend.adminDeleteChat) {
           global.StoreBackend.adminDeleteChat(chatMsgKey).catch(function () { });
@@ -2856,6 +2884,7 @@
     }
     if (action === 'del-chat-conversation') {
       var convoId = String(target || '');
+      if (convoId && !global.confirm('حذف محادثة العميل بالكامل نهائيًا؟')) return;
       if (convoId) {
         if (global.StoreBackend && global.StoreBackend.adminDeleteChatConversation) {
           global.StoreBackend.adminDeleteChatConversation(convoId).catch(function () { });
@@ -2919,7 +2948,7 @@
       });
       return;
     }
-    if (action === 'reset-settings') { write(SETTINGS_KEY, DEFAULT_SETTINGS); commit('تمت استعادة الإعدادات الافتراضية', true); return; }
+    if (action === 'reset-settings') { if (!global.confirm('سيتم استبدال كل الإعدادات الحالية بالإعدادات الافتراضية. هل أنت متأكد؟')) return; write(SETTINGS_KEY, DEFAULT_SETTINGS); commit('تمت استعادة الإعدادات الافتراضية', true); return; }
     if (action === 'download-backup') {
       // Build the export at click time so the uploaded images are always
       // included, even if the async preview has not finished yet.

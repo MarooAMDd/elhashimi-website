@@ -113,15 +113,7 @@
           loading.className = 'cart-loading-note';
           loading.style.padding = '12px 0';
           loading.style.opacity = '.8';
-var dbg='';
-          try {
-            var l1 = JSON.parse(localStorage.getItem('app_cart_local')||'[]');
-            var l2 = JSON.parse(sessionStorage.getItem('app_cart_checkout_mirror')||'[]');
-            var ss = (window.StoreState && window.StoreState.get) ? window.StoreState.get('app_cart',[]) : null;
-            var rc = (window.readCart ? window.readCart() : null);
-            dbg = ' [rc='+(Array.isArray(rc)?rc.length:'?')+' local=' + (Array.isArray(l1)?l1.length:'?') + ' mirror=' + (Array.isArray(l2)?l2.length:'?') + ' state=' + (Array.isArray(ss)?ss.length:(ss===null?'null':'?')) + ' wc=' + (typeof window.writeCart) + ']';
-          } catch(e) { dbg=' [dbg-err:'+e.message+']'; }
-          loading.textContent = 'جاري تحميل السلة...' + dbg;
+          loading.textContent = 'جاري تحميل السلة…';
           listEl.appendChild(loading);
         }
 
@@ -161,14 +153,7 @@ var dbg='';
         });
     }
 
-    // Debug/test helper: ?carttest=1 seeds a sample cart.
-    try {
-      if (/[?&]carttest=1/.test(location.search)) {
-        const t=[{uid:'t1',key:'adprod-mxaulv37uwvbw',name:'عسل صدر مصري',price:260,qty:1,size:'250 جم',image:''}];
-        if (window.writeCart) window.writeCart(t);
-        else { localStorage.setItem('app_cart_local', JSON.stringify(t)); sessionStorage.setItem('app_cart_checkout_mirror', JSON.stringify(t)); }
-      }
-    } catch(e) {}
+    // (former ?carttest=1 seeder removed: no test data in production code)
     // Render immediately (local cache / current memory). Never block checkout form.
     function safeRender() { render(); }
     safeRender();

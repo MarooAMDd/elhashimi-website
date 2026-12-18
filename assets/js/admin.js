@@ -3201,14 +3201,28 @@
         var id = el.getAttribute('data-id');
         var orders = read(ORDERS_KEY, []);
         if (!Array.isArray(orders)) { orders = []; }
+        var changedStatus = null;
+        var statusAt = new Date().toISOString();
         orders.forEach(function (o) {
-          if (String(o.id) === id) { o.status = el.value; o.statusCode = statusCode(el.value); }
+          if (String(o.id) !== id) { return; }
+          o.status = el.value; o.statusCode = statusCode(el.value);
+          if (el.value === 'ملغي') { o.cancelledAt = statusAt; }
+          var history = [];
+          try { history = JSON.parse(o.timelineJson || '[]'); } catch (error) { history = []; }
+          if (!Array.isArray(history)) { history = []; }
+          history.push({ status: statusCode(el.value), at: statusAt, by: 'الإدارة' });
+          o.timelineJson = JSON.stringify(history.slice(-50));
+          changedStatus = o;
         });
         write(ORDERS_KEY, orders); notify('تم تحديث حالة الطلب');
+        if (changedStatus && el.value === 'ملغي') { cancelPlatformShipment(changedStatus); }
         if (global.StoreBackend && global.StoreBackend.adminUpdateOrder) {
-          global.StoreBackend.adminUpdateOrder(id, {
-            status: el.value, statusCode: statusCode(el.value), skipTimeline: true
-          }).catch(function () {});
+          var patch = { status: el.value, statusCode: statusCode(el.value), skipTimeline: true };
+          if (changedStatus) {
+            patch.timelineJson = changedStatus.timelineJson;
+            if (changedStatus.cancelledAt) { patch.cancelledAt = changedStatus.cancelledAt; }
+          }
+          global.StoreBackend.adminUpdateOrder(id, patch).catch(function () {});
         }
       }
     });

@@ -10,14 +10,14 @@ document.addEventListener('DOMContentLoaded', function () {
     var trackedRef = '';
 
     var STATUS = {
-        NEW: { label: 'طلب جديد', cls: 'is-flow' },
-        OPENED: { label: 'تم استلام الطلب', cls: 'is-on' },
+        NEW: { label: 'جديد', cls: 'is-flow' },
+        OPENED: { label: 'تمت الموافقة', cls: 'is-on' },
         CONTACTED: { label: 'تم التواصل', cls: 'is-on' },
         RESERVED: { label: 'تم الحجز', cls: 'is-on' },
-        PACKING: { label: 'جاري التجهيز', cls: 'is-warn' },
-        OUT_FOR_DELIVERY: { label: 'مع المندوب', cls: 'is-warn' },
+        PACKING: { label: 'قيد التجهيز', cls: 'is-warn' },
+        OUT_FOR_DELIVERY: { label: 'تم الشحن', cls: 'is-warn' },
         PAID: { label: 'تم التحصيل', cls: 'is-paid' },
-        DELIVERED: { label: 'تم التسليم', cls: 'is-paid' },
+        DELIVERED: { label: 'مكتمل', cls: 'is-paid' },
         REJECTED: { label: 'مرفوض', cls: 'is-cancel' },
         CANCELLED: { label: 'ملغي', cls: 'is-cancel' }
     }
@@ -140,7 +140,8 @@ document.addEventListener('DOMContentLoaded', function () {
         var _effCode = String(data.statusCode || data.status || '').toUpperCase();
         var orderCancelled = _effCode === 'CANCELLED' || data.status === 'ملغي';
         var shipInfo = shipmentInfo(data.shipmentStatus, data.shipmentStatusLabel);
-        if (data.shipmentStatus && shipInfo.label && !orderCancelled) {
+        var shipActive = data.shipmentStatus && data.shipmentStatus !== 'pending' && shipInfo.label && !orderCancelled;
+        if (shipActive) {
             var shipChip = document.createElement('span');
             shipChip.className = 'status-chip ' + shipInfo.cls;
             shipChip.textContent = shipInfo.label;

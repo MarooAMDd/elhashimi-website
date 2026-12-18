@@ -12,6 +12,10 @@
  * poor networks): fully rendered products are revealed after a grace
  * period, and everything is revealed at a hard cap. The live Firebase
  * listeners keep refreshing the data silently afterwards either way.
+ *
+ * Returning visitors paint from the local cache while the socket connects;
+ * for them an edge-snapshot signature match counts as confirmation so the
+ * logo lifts in ~1-2s instead of waiting for the socket or the grace cap.
  */
 (function () {
   'use strict';
@@ -56,6 +60,40 @@
     }, 550);
   }
 
+  var snapshotStarted = false;
+  function snapshotSignature(products, categories, variants, settings) {
+    var p = Object.keys(products || {}).sort().map(function (k) {
+      var x = products[k] || {};
+      return k + '|' + (x.name || '') + '|' + (x.price != null ? x.price : '') + '|' + (x.hidden ? 1 : 0) + '|' + String(x.image || '').length + '|' + String(x.description || '').length;
+    }).join(';');
+    var c = (Array.isArray(categories) ? categories : []).map(function (x) { return x && x.name; }).join(',');
+    var v = Object.keys(variants || {}).sort().map(function (k) { return k + ':' + Object.keys(variants[k] || {}).length; }).join(';');
+    var s = (settings && settings.title || '') + '|' + (settings && settings.whatsapp || '');
+    return p + '##' + c + '##' + v + '##' + s;
+  }
+  function trySnapshotConfirm() {
+    if (snapshotStarted || typeof fetch !== 'function') { return; }
+    snapshotStarted = true;
+    fetch('api/store-snapshot', { cache: 'no-store' })
+      .then(function (r) { return r && r.ok ? r.json() : null; })
+      .then(function (payload) {
+        if (!payload || !payload.docs || !payload.docs.app_admin_products) { return; }
+        var parse = function (v) { try { return typeof v === 'string' ? JSON.parse(v) : v; } catch (e) { return null; } };
+        var sp = parse(payload.docs.app_admin_products.value) || {};
+        var sc = parse(payload.docs.app_admin_categories && payload.docs.app_admin_categories.value) || [];
+        var sv = parse(payload.docs.app_admin_variants && payload.docs.app_admin_variants.value) || {};
+        var ss = parse(payload.docs.app_admin_settings && payload.docs.app_admin_settings.value) || {};
+        var curP = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
+        var curC = (window.StoreState && window.StoreState.get('app_admin_categories', [])) || [];
+        var curV = (window.StoreState && window.StoreState.get('app_admin_variants', {})) || {};
+        var curS = (window.StoreState && window.StoreState.get('app_admin_settings', {})) || {};
+        if (snapshotSignature(sp, sc, sv, ss) === snapshotSignature(curP, curC, curV, curS)) {
+          window.STORE_SNAPSHOT_CONFIRMED = true;
+        }
+      })
+      .catch(function () { /* socket/grace fallbacks still apply */ });
+  }
+
   function check() {
     if (done) { return; }
     // Admin login gate or panel opened: never keep covering them.
@@ -68,10 +106,11 @@
     // legitimately show a subset).
     var scope = screen.getAttribute('data-scope') || 'all';
     var complete = scope === 'any' ? rendered > 0 : (expected === 0 || rendered >= expected);
+    if (complete && elapsed > 2000 && !window.STORE_BOOTED && !window.STORE_SNAPSHOT_CONFIRMED) { trySnapshotConfirm(); }
     // Confirmed = the first Firebase snapshot has been applied. The grace
     // period only releases the logo early when Firebase is too slow to
     // confirm in time and the catalog we already have is fully painted.
-    var confirmed = window.STORE_BOOTED === true || elapsed >= 15000;
+    var confirmed = window.STORE_BOOTED === true || window.STORE_SNAPSHOT_CONFIRMED === true || elapsed >= 15000;
     var ready = complete && confirmed;
     readyStreak = ready ? readyStreak + 1 : 0;
     if (readyStreak >= 2) { finish(); return; }

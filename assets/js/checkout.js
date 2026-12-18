@@ -117,27 +117,20 @@
     function loadDraft() {
       var draft = read(DRAFT_KEY, null);
       var savedName = window.CustomerProfile ? window.CustomerProfile.get() : '';
-      if (!draft || typeof draft !== 'object') {
-        if (fields.name && savedName) { fields.name.value = savedName; }
-        return;
-      }
-      if (fields.name) { fields.name.value = draft.name || savedName || ''; }
-      if (fields.phone) { fields.phone.value = draft.phone || ''; }
-      // Governorate always starts on the placeholder: a previous visit's
-      // choice must never pre-fill it — the order completes only after an
-      // explicit pick on this visit.
+      // Every order starts blank except the customer name: phone,
+      // governorate, zone, address and the saved location are never
+      // pre-filled from a previous visit.
+      if (fields.name) { fields.name.value = (draft && draft.name) || savedName || ''; }
+      if (fields.phone) { fields.phone.value = ''; }
       if (fields.city) { fields.city.value = ''; }
-      if (fields.zone) { fields.zone.value = draft.zone || ''; }
-      if (fields.building) { fields.building.value = draft.buildingNumber || ''; }
-      if (fields.address) { fields.address.value = draft.firstLine || draft.address || ''; }
-      if (fields.note) { fields.note.value = draft.note || ''; }
-      if (fields.locationUrl) { fields.locationUrl.value = draft.locationUrl || ''; }
-      if (fields.lat) { fields.lat.value = draft.lat || ''; }
-      if (fields.lng) { fields.lng.value = draft.lng || ''; }
+      if (fields.zone) { fields.zone.value = ''; }
+      if (fields.building) { fields.building.value = ''; }
+      if (fields.address) { fields.address.value = ''; }
+      if (fields.note) { fields.note.value = ''; }
+      if (fields.locationUrl) { fields.locationUrl.value = ''; }
+      if (fields.lat) { fields.lat.value = ''; }
+      if (fields.lng) { fields.lng.value = ''; }
       showMap();
-      if (draft.locationUrl && locationStatus) {
-        locationStatus.textContent = 'تمت استعادة موقعك المحفوظ. يمكنك تحديثه بالضغط على الزر مرة أخرى.';
-      }
     }
 
     Array.prototype.forEach.call(form.querySelectorAll('input, textarea, select'), function (input) {

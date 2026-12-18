@@ -219,7 +219,16 @@
       wrap.appendChild(btn);
       select._customBtn = btn;
       wrap.appendChild(list);
-      select.parentNode.insertBefore(wrap, select.nextSibling);
+      // Move the picker (and the hidden native select) OUT of the <label>:
+      // clicks inside a label are forwarded to its control, which reopened
+      // the native popup every time the custom list was used.
+      var label = select.closest ? select.closest('label') : null;
+      if (label && label.parentNode) {
+        label.parentNode.insertBefore(wrap, label.nextSibling);
+        label.parentNode.insertBefore(select, wrap);
+      } else {
+        select.parentNode.insertBefore(wrap, select.nextSibling);
+      }
       select.classList.add('city-select-native-hidden');
       syncLabel();
     }

@@ -89,7 +89,18 @@ document.addEventListener('DOMContentLoaded', function () {
             statusAt: order.createdAt || '',
             channel: order.channel || '',
             createdAt: order.createdAt || '',
-            timelineJson: order.timelineJson || ''
+            timelineJson: order.timelineJson || '',
+            shipmentStatus: order.shipmentStatus || '',
+            shipmentStatusLabel: order.shipmentStatusLabel || '',
+            carrierTrackingNumber: order.carrierTrackingNumber || order.trackingNumber || '',
+            trackingNumber: order.trackingNumber || '',
+            trackingUrl: order.trackingUrl || '',
+            shippingCost: order.shippingCost || 0,
+            platformShipmentId: order.platformShipmentId || '',
+            paid: order.paid === true,
+            distanceEstimatedKm: order.distanceEstimatedKm || 0,
+            deliveryFeeFinal: order.deliveryFeeFinal || 0,
+            deliveryFeeEstimated: order.deliveryFeeEstimated || 0
         };
     }
     function timelineNode(order) {

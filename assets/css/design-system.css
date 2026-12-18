@@ -462,6 +462,25 @@ select.field:focus, input.field:focus, textarea.field:focus,
   border-color: var(--honey); box-shadow: 0 0 0 4px rgba(201, 154, 80, .18); outline: none;
 }
 
+/* Custom governorate picker (mirrors the hidden native select). */
+.city-select-wrap { position: relative; }
+.city-select-btn {
+  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: .6rem;
+  border-radius: 14px; border: 1.5px solid var(--border-color); background: #fff; color: var(--text-color);
+  padding: .8rem 1rem; font: inherit; text-align: right; cursor: pointer;
+  transition: border-color .25s, box-shadow .25s;
+}
+.city-select-btn::after { content: "▾"; flex: none; font-size: .8rem; color: var(--text-muted); }
+.city-select-btn:focus-visible { border-color: var(--honey); box-shadow: 0 0 0 4px rgba(201, 154, 80, .18); outline: none; }
+.city-select-list {
+  position: absolute; top: calc(100% + 6px); inset-inline: 0; z-index: 60;
+  max-height: 240px; overflow-y: auto; margin: 0; padding: .3rem; list-style: none;
+  background: #fff; border: 1.5px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-soft);
+}
+.city-select-list li { padding: .55rem .8rem; border-radius: 10px; cursor: pointer; }
+.city-select-list li:hover, .city-select-list li.is-selected { background: var(--ivory); font-weight: 800; }
+.city-select-native-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
 .pd-main {
   border-radius: var(--radius-lg); overflow: hidden;
   box-shadow: var(--shadow-card); border: 1px solid var(--border-color);

@@ -142,6 +142,84 @@
       input.addEventListener('change', function () { saveDraft(); scheduleQuote(); });
     });
 
+    // Custom governorate picker: native <select> popups do not open reliably
+    // inside in-app webviews, so mirror the native select with a button +
+    // listbox that stays in sync with it (quote/draft logic unchanged).
+    function enhanceCitySelect() {
+      var select = fields.city;
+      if (!select || select.dataset.customEnhanced || !select.options || select.options.length < 2) { return; }
+      select.dataset.customEnhanced = '1';
+      select.removeAttribute('required');
+      select.tabIndex = -1;
+      select.setAttribute('aria-hidden', 'true');
+
+      var wrap = document.createElement('div');
+      wrap.className = 'city-select-wrap';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'city-select-btn';
+      btn.setAttribute('aria-haspopup', 'listbox');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', 'المحافظة');
+      var list = document.createElement('ul');
+      list.className = 'city-select-list';
+      list.setAttribute('role', 'listbox');
+      list.setAttribute('aria-label', 'المحافظة');
+      list.hidden = true;
+
+      var items = [];
+      Array.prototype.forEach.call(select.options, function (opt, idx) {
+        var li = document.createElement('li');
+        li.setAttribute('role', 'option');
+        li.textContent = opt.textContent.trim();
+        li.addEventListener('click', function () {
+          select.selectedIndex = idx;
+          syncLabel();
+          closeList();
+          btn.focus();
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        list.appendChild(li);
+        items.push(li);
+      });
+
+      function syncLabel() {
+        var idx = select.selectedIndex;
+        var opt = select.options[idx];
+        btn.textContent = (opt && select.value) ? opt.textContent.trim() : 'اختر المحافظة';
+        items.forEach(function (li, i) {
+          li.classList.toggle('is-selected', i === idx);
+          li.setAttribute('aria-selected', i === idx ? 'true' : 'false');
+        });
+      }
+      function openList() {
+        list.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        var sel = list.querySelector('.is-selected');
+        if (sel) { sel.scrollIntoView({ block: 'nearest' }); }
+      }
+      function closeList() {
+        list.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+      }
+      btn.addEventListener('click', function () {
+        if (list.hidden) { openList(); } else { closeList(); }
+      });
+      document.addEventListener('click', function (ev) {
+        if (!wrap.contains(ev.target)) { closeList(); }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && !list.hidden) { closeList(); btn.focus(); }
+      });
+      select.addEventListener('change', syncLabel);
+
+      wrap.appendChild(btn);
+      wrap.appendChild(list);
+      select.parentNode.insertBefore(wrap, select.nextSibling);
+      select.classList.add('city-select-native-hidden');
+      syncLabel();
+    }
+
     function setLocationError(message) {
       if (locationStatus) { locationStatus.textContent = message; }
     }
@@ -621,6 +699,7 @@
     });
 
     loadDraft();
+    enhanceCitySelect();
     scheduleQuote();
     // تحديث النسخة المحلية للطلب عند استلام platformShipmentId
     window.addEventListener('order:updated', function (e) {

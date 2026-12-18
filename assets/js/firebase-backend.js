@@ -727,10 +727,12 @@
   function findOrderRemote(ref) {
     if (!enabled() || !driver || !driver.getDoc) { return Promise.resolve(null); }
     var id = docId(ref);
-    return driver.getDoc('orders', id).then(function (doc) {
-      if (doc) { return orderFromDoc(doc); }
-      return driver.getDoc('order_archive', id).then(orderFromDoc);
-    }).catch(function () { return null; });
+    // Orders and archive in parallel (was sequential): a cache-miss lookup
+    // for an archived order used to wait for two slow round-trips in series.
+    return Promise.all([
+      driver.getDoc('orders', id).then(orderFromDoc).catch(function () { return null; }),
+      driver.getDoc('order_archive', id).then(orderFromDoc).catch(function () { return null; })
+    ]).then(function (results) { return results[0] || results[1] || null; });
   }
 
   function orderDoc(order) {

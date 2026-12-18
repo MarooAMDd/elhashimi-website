@@ -382,8 +382,18 @@ document.addEventListener('DOMContentLoaded', function () {
                 return;
             }
             var button = el('trackBtn'); button.disabled = true;
-            window.ServerFunction.call('track_order', { ref: ref, contact: contact }).then(function (result) {
+            showTrackAlert('جاري البحث عن طلبك…', false);
+            var trackCall = window.ServerFunction.call('track_order', { ref: ref, contact: contact });
+            var trackTimeout = new Promise(function (resolve) {
+                setTimeout(function () { resolve({ found: false, timedOut: true }); }, 10000);
+            });
+            Promise.race([trackCall, trackTimeout]).then(function (result) {
                 button.disabled = false;
+                if (result.timedOut) {
+                    showTrackAlert('تعذّر البحث الآن — تحقق من الاتصال وحاول مرة أخرى.', true);
+                    el('trackResult').innerHTML = '';
+                    return;
+                }
                 if (!result.found) {
                     showTrackAlert('لم نجد طلبًا مطابقًا لهذه البيانات.', true);
                     el('trackResult').innerHTML = '';

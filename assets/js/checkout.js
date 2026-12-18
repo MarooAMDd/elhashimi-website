@@ -123,7 +123,10 @@
       }
       if (fields.name) { fields.name.value = draft.name || savedName || ''; }
       if (fields.phone) { fields.phone.value = draft.phone || ''; }
-      if (fields.city) { fields.city.value = draft.city || ''; }
+      // Governorate always starts on the placeholder: a previous visit's
+      // choice must never pre-fill it — the order completes only after an
+      // explicit pick on this visit.
+      if (fields.city) { fields.city.value = ''; }
       if (fields.zone) { fields.zone.value = draft.zone || ''; }
       if (fields.building) { fields.building.value = draft.buildingNumber || ''; }
       if (fields.address) { fields.address.value = draft.firstLine || draft.address || ''; }
@@ -186,7 +189,7 @@
       function syncLabel() {
         var idx = select.selectedIndex;
         var opt = select.options[idx];
-        btn.textContent = (opt && select.value) ? opt.textContent.trim() : 'اختر المحافظة';
+        btn.textContent = (opt && select.value) ? opt.textContent.trim() : 'اختر محافظتك';
         items.forEach(function (li, i) {
           li.classList.toggle('is-selected', i === idx);
           li.setAttribute('aria-selected', i === idx ? 'true' : 'false');
@@ -214,6 +217,7 @@
       select.addEventListener('change', syncLabel);
 
       wrap.appendChild(btn);
+      select._customBtn = btn;
       wrap.appendChild(list);
       select.parentNode.insertBefore(wrap, select.nextSibling);
       select.classList.add('city-select-native-hidden');
@@ -254,7 +258,8 @@
       if (!errorEl) { return; }
       errorEl.textContent = message;
       errorEl.hidden = false;
-      if (focusEl) { focusEl.focus(); }
+      var target = (focusEl === fields.city && focusEl._customBtn) ? focusEl._customBtn : focusEl;
+      if (target) { target.focus(); }
     }
 
     function cleanPhone(value) {
@@ -272,7 +277,7 @@
       if (!name) { showError('اكتب الاسم الكامل أولاً.', fields.name); return false; }
       if (name.split(/\s+/).filter(Boolean).length < 2) { showError('اكتب الاسم الأول واسم العائلة على الأقل (مثال: أحمد محمد).', fields.name); return false; }
       if (!/^01[0125][0-9]{8}$/.test(phone)) { showError('اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).', fields.phone); return false; }
-      if (!city) { showError('اختر المحافظة أولاً.', fields.city); return false; }
+      if (!city) { showError('اختر محافظتك أولاً.', fields.city); return false; }
       if (zone.length < 2) { showError('اكتب المنطقة أو الحي (مثال: الدقي، مدينة نصر).', fields.zone); return false; }
       if (firstLine.length < 10) { showError('اكتب العنوان بالتفصيل: اسم الشارع، رقم الشقة، وعلامة مميزة قريبة.', fields.address); return false; }
       if (!window.readCart || !window.readCart().length) { showError('سلتك فارغة. أضف منتجات أولاً.', null); return false; }

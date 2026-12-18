@@ -1473,7 +1473,7 @@
     // Skip the full rebuild when nothing meaningful changed (sync ticks fire
     // renders every few seconds; rebuilding the whole table each time froze
     // the panel and wiped whatever the admin was typing).
-    var _osig = orders.map(function (o) { return [o.id, o.status, o.statusCode, o.total, o.shipmentStatus, o.carrierTrackingNumber, o.platformShipmentId].join('|'); }).join(';');
+    var _osig = orders.map(function (o) { return [o.id, o.status, o.statusCode, o.total, o.shipmentStatus, o.carrierTrackingNumber, o.platformShipmentId].join('|'); }).join(';') + '|b:' + (window.STORE_BOOTED ? 1 : 0);
     if (refs.body.dataset.ordersSig === _osig && refs.body.querySelector('.ad-pane[data-pane="orders"]')) { return; }
     refs.body.dataset.ordersSig = _osig;
     var statuses = ['جديد', 'تمت الموافقة', 'تم التواصل', 'تم الحجز', 'قيد التجهيز', 'تم الشحن', 'مكتمل', 'ملغي'];
@@ -1490,7 +1490,7 @@
       '</div><div class="ad-row" style="margin-top:.7rem"><button class="ad-btn" type="button" data-act="add-order"><i class="fa-solid fa-plus"></i> إضافة الطلب</button></div></div>';
 
     html += '<div class="ad-section"><p class="ad-section-title">الطلبات المسجّلة (' + orders.length + ')</p>';
-    if (!orders.length) html += '<div class="ad-empty">لا توجد طلبات بعد.</div>';
+    if (!orders.length) html += '<div class="ad-empty">' + (window.STORE_BOOTED ? 'لا توجد طلبات بعد.' : 'جاري تحميل الطلبات من السيرفر…') + '</div>';
     else {
       html += '<div class="ad-table-wrap"><table class="ad-table"><thead><tr>' +
         '<th>رقم الطلب</th><th>العميل</th><th>العنوان والتفاصيل</th><th>المنتجات</th><th>الإجمالي</th><th>القناة</th><th>الحالة</th><th></th>' +
@@ -2147,7 +2147,7 @@
         receipts = orders.map(receiptFromOrder).filter(Boolean);
       }
     }
-    var _rsig = receipts.map(function (r) { return [r.receiptId || r.id, r.orderRef, r.total, r.status].join('|'); }).join(';');
+    var _rsig = receipts.map(function (r) { return [r.receiptId || r.id, r.orderRef, r.total, r.status].join('|'); }).join(';') + '|b:' + (window.STORE_BOOTED ? 1 : 0);
     if (refs.body.dataset.receiptsSig === _rsig && refs.body.querySelector('.ad-pane[data-pane="receipts"]')) { return; }
     refs.body.dataset.receiptsSig = _rsig;
     var rows = receipts.slice().sort(function(a,b){ return String(b.createdAt||'').localeCompare(String(a.createdAt||'')); }).slice(0,200).map(function (r) {
@@ -2167,7 +2167,7 @@
       '<div class="ad-head"><div><h2 class="ad-title">البوليصات</h2><p class="ad-sub">كل بوليصة مرتبطة بطلب. تقدر تعرضها أو تحذفها.</p></div>' +
       '<div class="ad-actions"><button type="button" class="ad-btn ad-btn-danger" data-act="clear-receipts"' + (receipts.length ? '' : ' disabled') + '>حذف كل البوليصات</button></div></div>' +
       '<div class="ad-section"><p class="ad-section-title">كل البوليصات (' + receipts.length + ')</p>' +
-      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">لا توجد بوليصات بعد.</div>') +
+      (receipts.length ? '<div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>رقم البوليصة</th><th>رقم الطلب</th><th>الاسم</th><th>الهاتف</th><th>الإجمالي</th><th>التاريخ</th><th>إجراء</th></tr></thead><tbody>' + rows + '</tbody></table></div>' : '<div class="ad-empty">' + (window.STORE_BOOTED ? 'لا توجد بوليصات بعد.' : 'جاري تحميل البوليصات من السيرفر…') + '</div>') +
       '</div></div>';
   }
 

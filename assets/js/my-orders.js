@@ -137,7 +137,8 @@ document.addEventListener('DOMContentLoaded', function () {
         // over the static order status (which stays "جديد" forever), so the
         // customer always sees the current stage in its distinct color.
         // A customer/admin-cancelled order keeps its own ملغي chip.
-        var orderCancelled = String(data.statusCode || '').toUpperCase() === 'CANCELLED' || data.status === 'ملغي';
+        var _effCode = String(data.statusCode || data.status || '').toUpperCase();
+        var orderCancelled = _effCode === 'CANCELLED' || data.status === 'ملغي';
         var shipInfo = shipmentInfo(data.shipmentStatus, data.shipmentStatusLabel);
         if (data.shipmentStatus && shipInfo.label && !orderCancelled) {
             var shipChip = document.createElement('span');

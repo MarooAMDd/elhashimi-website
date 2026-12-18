@@ -29,18 +29,18 @@ document.addEventListener('DOMContentLoaded', function () {
     // حالات الشحن القادمة من منصة الشحن (وصلة)
     var SHIPMENT_STATUS = {
       pending: { label: 'جديدة', cls: 'is-new' },
-      created: { label: 'تم الإنشاء', cls: 'is-shipped' },
-      'in-transit': { label: 'في الطريق', cls: 'is-shipped' },
-      'out-for-delivery': { label: 'خارج للتسليم', cls: 'is-shipped' },
+      created: { label: 'تم الإنشاء', cls: 'is-created' },
+      'in-transit': { label: 'في الطريق', cls: 'is-transit' },
+      'out-for-delivery': { label: 'خارج للتسليم', cls: 'is-out' },
       delivered: { label: 'تم التسليم', cls: 'is-done' },
       failed: { label: 'فشل التسليم', cls: 'is-error' },
-      returned: { label: 'مرتجعة', cls: 'is-error' },
+      returned: { label: 'مرتجعة', cls: 'is-returned' },
       cancelled: { label: 'ملغي', cls: 'is-cancelled' }
     };
     function shipmentInfo(status, label) {
       var key = String(status || '').toLowerCase();
       var base = SHIPMENT_STATUS[key] || null;
-      return { label: label || (base && base.label) || '', cls: (base && base.cls) || 'is-shipped' };
+      return { label: label || (base && base.label) || '', cls: (base && base.cls) || 'is-new' };
     }
     function statusCode(value) {
         var map = {
@@ -105,7 +105,8 @@ document.addEventListener('DOMContentLoaded', function () {
             item.className = 'timeline-step is-done';
             var icon = document.createElement('i'); icon.className = 'fa-solid fa-circle-check';
             var label = document.createElement('span');
-            label.textContent = (STATUS[row.status] ? STATUS[row.status].label : row.status) + (row.at ? ' • ' + String(row.at).slice(0, 16).replace('T', ' ') : '');
+            var _shipLabel = row.shipmentStatusLabel || (SHIPMENT_STATUS[String(row.status || '').toLowerCase()] || {}).label || '';
+            label.textContent = (_shipLabel || (STATUS[row.status] ? STATUS[row.status].label : row.status)) + (row.at ? ' • ' + String(row.at).slice(0, 16).replace('T', ' ') : '');
             item.appendChild(icon); item.appendChild(label); timeline.appendChild(item);
         });
         return timeline;
@@ -121,19 +122,24 @@ document.addEventListener('DOMContentLoaded', function () {
         head.appendChild(ref); head.appendChild(date); head.appendChild(total);
 
         var chips = document.createElement('div'); chips.className = 'status-chips';
-        var info = statusInfo(data.status || 'NEW');
-        var chip = document.createElement('span'); chip.className = 'status-chip ' + info.cls; chip.textContent = info.label;
-        chips.appendChild(chip);
-        if (data.paid === true) {
-            var paid = document.createElement('span'); paid.className = 'status-chip is-paid'; paid.textContent = 'مدفوع'; chips.appendChild(paid);
-        }
-        // حالة الشحنة من منصة الشحن (تُحدَّث تلقائياً كل 5 ثوانٍ)
+        // One clear stage chip: the shipping stage from the platform wins
+        // over the static order status (which stays "جديد" forever), so the
+        // customer always sees the current stage in its distinct color.
+        // A customer/admin-cancelled order keeps its own ملغي chip.
+        var orderCancelled = String(data.statusCode || '').toUpperCase() === 'CANCELLED' || data.status === 'ملغي';
         var shipInfo = shipmentInfo(data.shipmentStatus, data.shipmentStatusLabel);
-        if (data.shipmentStatus && shipInfo.label) {
+        if (data.shipmentStatus && shipInfo.label && !orderCancelled) {
             var shipChip = document.createElement('span');
             shipChip.className = 'status-chip ' + shipInfo.cls;
-            shipChip.textContent = 'الشحن: ' + shipInfo.label;
+            shipChip.textContent = shipInfo.label;
             chips.appendChild(shipChip);
+        } else {
+            var info = statusInfo(statusCode(data.statusCode || data.status));
+            var chip = document.createElement('span'); chip.className = 'status-chip ' + info.cls; chip.textContent = info.label;
+            chips.appendChild(chip);
+        }
+        if (data.paid === true) {
+            var paid = document.createElement('span'); paid.className = 'status-chip is-paid'; paid.textContent = 'مدفوع'; chips.appendChild(paid);
         }
 
         var items = document.createElement('div'); items.className = 'order-items'; items.textContent = data.itemsSummary || '';

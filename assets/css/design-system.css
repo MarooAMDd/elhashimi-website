@@ -755,6 +755,16 @@ html:not(.js) .load-screen { display: none; }
 }
 .skip-link:focus-visible { transform: translateY(0); }
 
+/* Shipping stage chips (customer order tracking): one clear color per stage. */
+.status-chip.is-new { background: #475569; color: #fff; }
+.status-chip.is-created { background: #4f46e5; color: #fff; }
+.status-chip.is-transit { background: #b45309; color: #fff; }
+.status-chip.is-out { background: #0e7490; color: #fff; }
+.status-chip.is-done { background: #15803d; color: #fff; }
+.status-chip.is-error { background: #991b1b; color: #fff; }
+.status-chip.is-returned { background: #7e22ce; color: #fff; }
+.status-chip.is-cancelled { background: #dc2626; color: #fff; }
+
 /* ---------- 14. Reduced motion (accessibility) ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -174,11 +174,14 @@
 
   function statusCode(value) {
     var map = {
-      'جديد': 'NEW', 'قيد التجهيز': 'OPENED', 'تم الشحن': 'OUT_FOR_DELIVERY',
-      'مكتمل': 'DELIVERED', 'تمت الموافقة': 'APPROVED', 'ملغي': 'CANCELLED', 'مرفوض': 'REJECTED'
+      'جديد': 'NEW', 'تمت الموافقة': 'OPENED', 'تم التواصل': 'CONTACTED', 'تم الحجز': 'RESERVED',
+      'قيد التجهيز': 'PACKING', 'تم الشحن': 'OUT_FOR_DELIVERY',
+      'مكتمل': 'DELIVERED', 'ملغي': 'CANCELLED', 'مرفوض': 'REJECTED'
     };
     var code = String(value || '');
-    return ['NEW', 'OPENED', 'CONTACTED', 'RESERVED', 'READY', 'APPROVED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'REJECTED', 'CANCELLED'].indexOf(code) !== -1
+    if (code === 'APPROVED') { return 'OPENED'; }
+    if (code === 'READY') { return 'PACKING'; }
+    return ['NEW', 'OPENED', 'CONTACTED', 'RESERVED', 'PACKING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'PAID', 'REJECTED', 'CANCELLED'].indexOf(code) !== -1
       ? code : (map[code] || 'NEW');
   }
 
@@ -1473,7 +1476,7 @@
     var _osig = orders.map(function (o) { return [o.id, o.status, o.statusCode, o.total, o.shipmentStatus, o.carrierTrackingNumber, o.platformShipmentId].join('|'); }).join(';');
     if (refs.body.dataset.ordersSig === _osig && refs.body.querySelector('.ad-pane[data-pane="orders"]')) { return; }
     refs.body.dataset.ordersSig = _osig;
-    var statuses = ['جديد', 'تمت الموافقة', 'قيد التجهيز', 'تم الشحن', 'مكتمل', 'ملغي'];
+    var statuses = ['جديد', 'تمت الموافقة', 'تم التواصل', 'تم الحجز', 'قيد التجهيز', 'تم الشحن', 'مكتمل', 'ملغي'];
     var html = '<h3>الطلبات</h3>' +
       '<p class="ad-hint">كل الطلبات الواردة من الموقع أو المضافة من هنا، مع بيانات العميل الكاملة والموقع والملاحظة. الطلبات محفوطة محلياً على هذا الجهاز.</p>' +
       '<div class="ad-section"><p class="ad-section-title">إضافة طلب</p><div class="ad-grid">' +
@@ -1501,6 +1504,31 @@
         var items = o.itemsSummary || (String(o.product || '') + ' × ' + (Number(o.qty) || 1));
         var shipped = o.statusCode === 'OUT_FOR_DELIVERY' || o.status === 'تم الشحن';
         var cancelled = o.statusCode === 'CANCELLED' || o.status === 'ملغي';
+        // Unified stage chip (same labels/colors the customer sees): the
+        // carrier stage from the platform wins once it passes "pending".
+        var _stageChip = '';
+        (function () {
+          var shipMap = {
+            created: ['تم الإنشاء', 'is-created'],
+            'in-transit': ['في الطريق', 'is-transit'],
+            'out-for-delivery': ['خارج للتسليم', 'is-out'],
+            delivered: ['تم التسليم', 'is-done'],
+            failed: ['فشل التسليم', 'is-error'],
+            returned: ['مرتجعة', 'is-returned'],
+            cancelled: ['ملغي', 'is-cancelled']
+          };
+          var _code = statusCode(o.statusCode || o.status);
+          var _ship = String(o.shipmentStatus || '');
+          var _stage = null;
+          if (_code === 'CANCELLED' || o.status === 'ملغي') { _stage = { label: 'ملغي', cls: 'is-cancel' }; }
+          else if (_ship && _ship !== 'pending' && shipMap[_ship]) { _stage = { label: o.shipmentStatusLabel || shipMap[_ship][0], cls: shipMap[_ship][1] }; }
+          else {
+            var _labels = { NEW: 'جديد', OPENED: 'تمت الموافقة', CONTACTED: 'تم التواصل', RESERVED: 'تم الحجز', PACKING: 'قيد التجهيز', OUT_FOR_DELIVERY: 'تم الشحن', PAID: 'تم التحصيل', DELIVERED: 'مكتمل', REJECTED: 'مرفوض', CANCELLED: 'ملغي' };
+            var _clss = { NEW: 'is-flow', OPENED: 'is-on', CONTACTED: 'is-on', RESERVED: 'is-on', PACKING: 'is-warn', OUT_FOR_DELIVERY: 'is-warn', PAID: 'is-paid', DELIVERED: 'is-paid', REJECTED: 'is-cancel', CANCELLED: 'is-cancel' };
+            _stage = { label: _labels[_code] || o.status || 'جديد', cls: _clss[_code] || 'is-flow' };
+          }
+          if (_stage) { _stageChip = '<br><span class="status-chip ' + _stage.cls + '">' + esc(_stage.label) + '</span>'; }
+        })();
         html += '<tr>' +
           '<td dir="ltr"><small>' + esc(o.orderRef || o.id) + '</small><br><small>' + esc(o.date || '') + '</small></td>' +
           '<td>' + esc(o.customer) + '<br><small dir="ltr">' + esc(o.phone) + '</small></td>' +
@@ -1511,7 +1539,7 @@
             (o.channel === 'whatsapp' ? 'واتساب' : (o.channel === 'platform' ? 'الموقع' : 'إدارة')) + '</span></td>' +
           '<td><select class="ad-select ad-o-status" data-id="' + esc(o.id) + '">' +
           statuses.map(function (s) { return '<option' + (s === o.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') +
-          '</select></td>' +
+          '</select>' + _stageChip + '</td>' +
           '<td>' +
           (o.platformShipmentId || o.shipmentId || o.carrierTrackingNumber
             ? '<span class="ad-tag ok" title="الطلب وصل منصة الشحن">✅ في منصة الشحن' + (o.shipmentStatusLabel ? ' — ' + esc(o.shipmentStatusLabel) : '') + '</span> ' +

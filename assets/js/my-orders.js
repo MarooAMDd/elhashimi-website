@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', function () {
     var STATUS = {
         NEW: { label: 'جديد', cls: 'is-flow' },
         OPENED: { label: 'تمت الموافقة', cls: 'is-on' },
+        APPROVED: { label: 'تمت الموافقة', cls: 'is-on' },
         CONTACTED: { label: 'تم التواصل', cls: 'is-on' },
         RESERVED: { label: 'تم الحجز', cls: 'is-on' },
         PACKING: { label: 'قيد التجهيز', cls: 'is-warn' },

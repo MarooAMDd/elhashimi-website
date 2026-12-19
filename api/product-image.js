@@ -41,6 +41,10 @@ function deepParse(value) {
   return current;
 }
 
+// The products document is ~2 MB; keep it in memory for a minute so the many
+// image requests of one page load do not each re-download it.
+let productsCache = { at: 0, data: null };
+
 module.exports = async function handler(request, response) {
   const query = request.query || {};
   const key = String(query.key || query.product || '').trim();
@@ -52,8 +56,13 @@ module.exports = async function handler(request, response) {
 
   if (!key) { notFound(); return; }
 
-  let products = null;
-  try { products = deepParse(await fetchText(SOURCE)); } catch (error) { products = null; }
+  let products = productsCache.data;
+  if (!products || Date.now() - productsCache.at > 60 * 1000) {
+    try {
+      products = deepParse(await fetchText(SOURCE));
+      productsCache = { at: Date.now(), data: products };
+    } catch (error) { products = productsCache.data; }
+  }
   const product = products && typeof products === 'object' ? products[key] : null;
   if (!product || product.hidden) { notFound(); return; }
 

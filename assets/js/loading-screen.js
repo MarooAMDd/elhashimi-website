@@ -64,7 +64,11 @@
   function snapshotSignature(products, categories, variants, settings) {
     var p = Object.keys(products || {}).sort().map(function (k) {
       var x = products[k] || {};
-      return k + '|' + (x.name || '') + '|' + (x.price != null ? x.price : '') + '|' + (x.hidden ? 1 : 0) + '|' + String(x.image || '').length + '|' + String(x.description || '').length;
+      // Image is deliberately not part of the signature: the light snapshot
+      // serves photos as URLs while the local cache holds the full data URL,
+      // and both must compare equal (an image-only change still reaches the
+      // visitor through the live listener).
+      return k + '|' + (x.name || '') + '|' + (x.price != null ? x.price : '') + '|' + (x.hidden ? 1 : 0) + '|' + String(x.description || '').length;
     }).join(';');
     var c = (Array.isArray(categories) ? categories : []).map(function (x) { return x && x.name; }).join(',');
     var v = Object.keys(variants || {}).sort().map(function (k) { return k + ':' + Object.keys(variants[k] || {}).length; }).join(';');
@@ -74,7 +78,7 @@
   function trySnapshotConfirm() {
     if (snapshotStarted || typeof fetch !== 'function') { return; }
     snapshotStarted = true;
-    fetch('api/store-snapshot', { cache: 'no-store' })
+    fetch('api/store-snapshot?images=url', { cache: 'no-store' })
       .then(function (r) { return r && r.ok ? r.json() : null; })
       .then(function (payload) {
         if (!payload || !payload.docs || !payload.docs.app_admin_products) { return; }

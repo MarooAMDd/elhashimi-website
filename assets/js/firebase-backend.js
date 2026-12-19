@@ -407,7 +407,9 @@
             if (ready.stateDocs || stopped) { return; }
             var options = { cache: 'no-store' };
             if (controller) { options.signal = controller.signal; }
-            global.fetch('api/store-snapshot', options)
+            // Anonymous visitors get the light snapshot (product photos as
+            // cached image URLs); an admin session keeps the full data.
+            global.fetch('api/store-snapshot' + (token() ? '' : '?images=url'), options)
               .then(function (response) { return response && response.ok ? response.json() : null; })
               .then(function (payload) {
                 if (!payload || !payload.docs || stopped || ready.stateDocs) { return; }

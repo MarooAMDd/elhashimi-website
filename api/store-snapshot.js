@@ -28,6 +28,44 @@ const IDS = [
   'app_admin_product_fields'
 ];
 
+// Short, deterministic version tag of an image payload (same algorithm in
+// app.js): the image URL changes when the stored photo changes, so browsers
+// never show a stale photo.
+function imageVer(raw) {
+  const s = String(raw || '');
+  let h = 5381;
+  for (let i = 0; i < s.length; i += 997) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+  for (let j = Math.max(0, s.length - 64); j < s.length; j++) { h = ((h << 5) + h + s.charCodeAt(j)) | 0; }
+  h = ((h << 5) + h + s.length) | 0;
+  return (h >>> 0).toString(36);
+}
+
+// Product photos are ~200 KB base64 data URLs inside the products document,
+// which made every cold visit download megabytes before painting. In the
+// "images=url" mode they are replaced by the image endpoint URL (long-cached
+// on the CDN) while the database itself is never modified.
+function stripProductImages(doc) {
+  if (!doc || doc.value == null) { return doc; }
+  let products = doc.value;
+  const wasString = typeof products === 'string';
+  if (wasString) {
+    try { products = JSON.parse(products); } catch (error) { return doc; }
+  }
+  if (!products || typeof products !== 'object') { return doc; }
+  Object.keys(products).forEach((key) => {
+    const product = products[key];
+    if (!product || typeof product !== 'object') { return; }
+    ['image', 'imageUrl'].forEach((field) => {
+      const raw = product[field];
+      if (typeof raw === 'string' && /^data:image\//i.test(raw)) {
+        product[field] = '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + imageVer(raw);
+      }
+    });
+  });
+  doc.value = wasString ? JSON.stringify(products) : products;
+  return doc;
+}
+
 function fetchJson(url) {
   return new Promise((resolve) => {
     const request = https.get(url, {
@@ -52,6 +90,7 @@ module.exports = async (req, res) => {
     fetchJson(DB + encodeURIComponent(id) + '.json').then((data) => ({ id, data }))
   ));
 
+  const imagesAsUrl = String((req.query && req.query.images) || '') === 'url';
   const docs = {};
   results.forEach(({ id, data }) => {
     if (data && typeof data === 'object') {
@@ -60,6 +99,7 @@ module.exports = async (req, res) => {
       // Some keys are stored as a bare JSON string instead of {key, value}.
       docs[id] = { key: id, value: data };
     }
+    if (imagesAsUrl && id === 'app_admin_products' && docs[id]) { stripProductImages(docs[id]); }
   });
 
   // The catalog is the minimum the storefront needs to paint; without it the

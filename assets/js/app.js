@@ -233,6 +233,23 @@ document.addEventListener('DOMContentLoaded', function () {
         if (/^(?:javascript|data|vbscript|file):/i.test(compact)) { return fallback || ''; }
         return url;
     };
+    // Product photos stored as base64 data URLs are shown through the image
+    // endpoint instead: the browser then loads/caches them as normal HTTP
+    // resources (lazy, parallel, CDN-cached) instead of decoding megabytes of
+    // inline base64 on every page. Falls back to the data URL if it 404s.
+    window.imageVer = function (raw) {
+        var s = String(raw || '');
+        var h = 5381;
+        for (var i = 0; i < s.length; i += 997) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+        for (var j = Math.max(0, s.length - 64); j < s.length; j++) { h = ((h << 5) + h + s.charCodeAt(j)) | 0; }
+        h = ((h << 5) + h + s.length) | 0;
+        return (h >>> 0).toString(36);
+    };
+    window.productImageSrc = function (key, raw) {
+        var value = String(raw == null ? '' : raw);
+        if (!key || !/^data:image\//i.test(value)) { return value; }
+        return '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + window.imageVer(value);
+    };
     window.productHref = function (item, key) {
         var fallback = '/product/' + encodeURIComponent(key);
         var url = String((item && item.url) || '');
@@ -550,10 +567,14 @@ document.addEventListener('DOMContentLoaded', function () {
           var img = card.querySelector('.product-media img');
           if (img) {
             var rawImg = String(o.image || '');
+            var shownImg = window.productImageSrc ? window.productImageSrc(key, rawImg) : rawImg;
             img.removeAttribute('srcset');
             img.alt = o.name || key;
             if (/^idb:/i.test(rawImg) && window.adminImageResolver) { img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; window.adminImageResolver(rawImg, function(url){ if(url) img.src = url; }); }
-            else if (img.getAttribute('src') !== rawImg) { img.setAttribute('src', rawImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); }
+            else if (img.getAttribute('src') !== shownImg) {
+              if (shownImg !== rawImg) { img.onerror = function(){ this.onerror = null; this.setAttribute('src', rawImg); }; }
+              img.setAttribute('src', shownImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+            }
           }
           var box = card.querySelector('.product-badges');
           if (box) {
@@ -667,10 +688,14 @@ document.addEventListener('DOMContentLoaded', function () {
           var img = card.querySelector('.product-media img');
           if (img) {
             var rawImg = String(o.image || '');
+            var shownImg = window.productImageSrc ? window.productImageSrc(key, rawImg) : rawImg;
             img.removeAttribute('srcset');
             img.alt = o.name || key;
             if (/^idb:/i.test(rawImg) && window.adminImageResolver) { img.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; window.adminImageResolver(rawImg, function(url){ if(url) img.src = url; }); }
-            else { img.setAttribute('src', rawImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw='); }
+            else if (img.getAttribute('src') !== shownImg) {
+              if (shownImg !== rawImg) { img.onerror = function(){ this.onerror = null; this.setAttribute('src', rawImg); }; }
+              img.setAttribute('src', shownImg || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=');
+            }
           }
           card.classList.add('is-visible');
           grid.appendChild(card);
@@ -1248,7 +1273,12 @@ document.addEventListener('DOMContentLoaded', function () {
     var variantsMap = (window.StoreState && window.StoreState.get('app_admin_variants', {})) || {};
     function productImageFor(key) {
       var p = products[key];
-      return p ? usable(p.image) : '';
+      if (!p) { return ''; }
+      var raw = usable(p.image);
+      if (!raw) { return ''; }
+      // Same HTTP-cached URL the product cards use (never megabytes of
+      // base64 inside the basket / receipts storage).
+      return window.productImageSrc ? window.productImageSrc(key, raw) : raw;
     }
     var key = String(item.key || item.productKey || '');
     if (key) {

@@ -2347,6 +2347,10 @@
     inputs.forEach(function (input, index) { input.checked = index < visibleCount; });
   }
 
+  // The light snapshot can serve product photos as /api/product-image URLs;
+  // such a URL must never be persisted as the stored photo.
+  function isImageProxyUrl(value) { return /^\/api\/product-image\?/.test(String(value || '').trim()); }
+
   function saveProducts() {
     var overrides = read(PRODUCTS_KEY, {});
     Array.prototype.forEach.call(refs.body.querySelectorAll('.ad-p-name'), function (input) {
@@ -2357,6 +2361,11 @@
       var image = refs.body.querySelector('.ad-p-image[data-key="' + key + '"]') ||
         input.closest('tr').querySelector('.ad-p-image');
       var base = productByKey(key) || {};
+      var imageValue = image ? image.value.trim() : (base.image || '');
+      if (isImageProxyUrl(imageValue) || isImageProxyUrl(base.image)) {
+        notify('بيانات صور المنتجات لسه بتتحمل من السيرفر — استنى لحظة وأعد الحفظ');
+        return;
+      }
       var flags = {};
       FLAGS.forEach(function (f) {
         var box = refs.body.querySelector('.ad-p-flag[data-key="' + key + '"][data-flag="' + f.key + '"]');
@@ -2368,7 +2377,7 @@
         name: input.value.trim() || base.name,
         price: (price && String(price.value).trim() !== '') ? (Number(price.value) || 0) : (base.price || 0),
         category: cat ? cat.value : base.category,
-        image: image ? image.value.trim() : (base.image || ''),
+        image: imageValue,
         hidden: !(visible && visible.checked),
         best: flags.best,
         featured: flags.featured,
@@ -2420,6 +2429,11 @@
     });
 
     var products = read(PRODUCTS_KEY, {});
+    var newProductImage = get('adNewName') && refs.body.querySelector('.ad-np-image') ? refs.body.querySelector('.ad-np-image').value.trim() : '';
+    if (isImageProxyUrl(newProductImage) || isImageProxyUrl((products[key] || {}).image)) {
+      notify('بيانات الصور لسه بتتحمل من السيرفر — استنى لحظة وأعد المحاولة');
+      return;
+    }
     var productRecord = {
       _created: true,
       createdAt: existingProduct.createdAt || new Date().toISOString(),
@@ -2433,7 +2447,7 @@
       rating: 0,
       short: get('adNewShort') ? get('adNewShort').value.trim() : '',
       description: get('adNewDescription') ? get('adNewDescription').value.trim() : '',
-      image: get('adNewName') && refs.body.querySelector('.ad-np-image') ? refs.body.querySelector('.ad-np-image').value.trim() : '',
+      image: newProductImage,
       hidden: !(get('adNewVisible') && get('adNewVisible').checked),
       best: flags.best,
       featured: flags.featured,

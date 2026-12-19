@@ -40,6 +40,13 @@
 
   var cache = {};
   var knownStateKeys = [];
+  // A key that vanished from one snapshot is not deleted immediately: the
+  // deletion is confirmed after a short delay, so a transient null/partial
+  // snapshot can never wipe the catalog. Real deletions persist and still apply.
+  var pendingDeletes = {};
+  var seenRemote = {};
+  var latestApplied = {};
+  var DELETE_CONFIRM_MS = 20000;
   var fullState = {};
   var fullComments = [];
   var fullOrders = [];
@@ -592,7 +599,24 @@
         if (!Object.prototype.hasOwnProperty.call(stateToApply, key) && !Object.prototype.hasOwnProperty.call(cache, key)) { return; }
         if (!Object.prototype.hasOwnProperty.call(stateToApply, key)) {
           if (recentLocalWrite(key)) { return; }
+          // Seen remotely at least once in this session: a missing snapshot is
+          // only trusted after DELETE_CONFIRM_MS (a real deletion stays missing).
+          if (seenRemote[key]) {
+            if (!pendingDeletes[key]) {
+              pendingDeletes[key] = global.setTimeout(function () {
+                delete pendingDeletes[key];
+                if (Object.prototype.hasOwnProperty.call(latestApplied, key)) { return; } // it came back
+                if (recentLocalWrite(key)) { return; }
+                delete cache[key]; delete localWriteAt[key]; emitStorage(key, null);
+                writeStateCache();
+              }, DELETE_CONFIRM_MS);
+            }
+            return;
+          }
           delete cache[key]; delete localWriteAt[key]; stateChanged = true; emitStorage(key, null);
+        } else if (pendingDeletes[key]) {
+          global.clearTimeout(pendingDeletes[key]);
+          delete pendingDeletes[key];
         }
       });
       Object.keys(stateToApply).forEach(function (key) {
@@ -606,6 +630,8 @@
         dispatchStorage(key, stateToApply[key]);
       });
       knownStateKeys = Object.keys(stateToApply);
+      latestApplied = stateToApply;
+      Object.keys(stateToApply).forEach(function (key) { seenRemote[key] = true; });
       if (stateChanged) { writeStateCache(); }
       ['app_admin_orders', 'app_admin_order_archive', 'app_admin_messages', 'app_admin_order_chats'].forEach(function (key) {
         if (!orderKeyReady[key]) { return; }
@@ -634,13 +660,33 @@
 
   /* ---------------- data writes ---------------- */
 
+  function objectKeyCount(text) {
+    try {
+      var v = JSON.parse(text);
+      if (v && typeof v === 'object' && !Array.isArray(v)) { return Object.keys(v).length; }
+    } catch (error) { /* not an object */ }
+    return -1;
+  }
+
   function writeStateKey(key, value) {
     // On file:// Firebase is intentionally off; keep the in-memory cache usable
     // for local testing instead of calling an uninitialised Realtime Database driver.
     if (!enabled() || !driver) { return Promise.resolve(); }
+    var text = serialize(value);
+    // Final guard against catalog loss: a save built from not-yet-loaded data
+    // (empty products) must never overwrite the real catalog in the database.
+    if (key === 'app_admin_products') {
+      var nextCount = objectKeyCount(text);
+      var currentCount = cache[key] != null ? objectKeyCount(cache[key]) : 0;
+      if (nextCount === 0 && currentCount > 0) {
+        try { console.warn('blocked an empty products write over ' + currentCount + ' products'); } catch (error) { /* ignore */ }
+        if (global.showToast) { global.showToast('لم يتم الحفظ: بيانات المنتجات لسه بتتحمل. استنى لحظة وحاول تاني.'); }
+        return Promise.resolve({ blocked: true });
+      }
+    }
     var remoteKey = /^app_admin_/.test(key) ? key : key + '::' + sessionId();
     return trackWrite(driver.setDoc('store_state', docId(remoteKey), {
-      key: remoteKey, value: serialize(value)
+      key: remoteKey, value: text
     }));
   }
 

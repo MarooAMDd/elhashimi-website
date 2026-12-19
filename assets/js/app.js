@@ -505,9 +505,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (prodSig === lastProductsSig) { return; }
       lastProductsSig = prodSig;
       // Never wipe a painted catalog because an empty/partial snapshot
-      // arrived before the products document finished loading.
+      // arrived before the products document finished loading. Covers every
+      // grid (home, shop, favorites, admin-created cards).
       if (!Object.keys(overrides).length &&
-          document.querySelector('#products .product-card:not([data-key="__template__"]), #productGrid .product-card[data-custom-product="1"]')) {
+          document.querySelector('.product-card[data-custom-product="1"], #products .product-card:not([data-key="__template__"]), #productGrid .product-card[data-key], #favGrid .product-card[data-key]')) {
         return;
       }
       var changed = false;

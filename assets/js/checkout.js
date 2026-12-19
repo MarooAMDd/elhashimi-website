@@ -571,10 +571,14 @@
       }
       // Drop the previous governorate's quote while this one is computed, so a
       // failed request can never leave another city's shipping in the order.
-      quoteState.shippingCost = null; quoteState.totalDue = null; quoteState.gov = gov; quoteState.deliverable = null;
+      // The last good quote for the SAME governorate is kept on failure.
+      if (quoteState.gov && quoteState.gov !== gov) {
+        quoteState.shippingCost = null; quoteState.totalDue = null; quoteState.deliverable = null; quoteState.zoneLabel = '';
+      }
+      quoteState.gov = gov;
       quotePending = true;
       if (shipEl) { shipEl.textContent = 'جاري الحساب…'; }
-      fetch(SHIPPING_API + '/api/pricing/quote', {
+      var quoteOptions = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -585,7 +589,16 @@
           items: platformItems(cart),
           cod: cartSubtotal(cart)
         })
-      }).then(function (r) { return r.json(); }).then(function (j) {
+      };
+      // A hung platform request must not lock the submit button forever.
+      try {
+        if (typeof AbortController === 'function') {
+          var quoteAbort = new AbortController();
+          quoteOptions.signal = quoteAbort.signal;
+          setTimeout(function () { try { quoteAbort.abort(); } catch (e) {} }, 8000);
+        }
+      } catch (e) { /* send without the timeout guard */ }
+      fetch(SHIPPING_API + '/api/pricing/quote', quoteOptions).then(function (r) { return r.json(); }).then(function (j) {
         if (seq !== quoteSeq) { return; }
         quotePending = false;
         if (j && j.success && j.data) {
@@ -605,9 +618,9 @@
       }).catch(function () {
         if (seq !== quoteSeq) { return; }
         quotePending = false;
-        // فشل الاتصال بالمنصة: الإجمالي يفضل من غير شحن لحد ما يتواصل السيرفر
-        quoteState.deliverable = null;
-        if (shipEl) { shipEl.textContent = 'تعذر حساب الشحن'; }
+        // فشل الاتصال بالمنصة: آخر سعر صحيح لنفس المحافظة (إن وُجد) يبقى،
+        // وإلا الإجمالي يفضل من غير شحن لحد ما يتواصل السيرفر
+        if (shipEl && (quoteState.shippingCost === null || quoteState.shippingCost === undefined)) { shipEl.textContent = 'تعذر حساب الشحن'; }
       });
     }
 

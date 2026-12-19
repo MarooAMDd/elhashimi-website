@@ -258,6 +258,11 @@
     // Area/zone field: options come from the shipping platform (Mylerz zone
     // list for the selected governorate), shown as a filterable suggestion
     // list; the customer can still type an area that is not listed.
+    function areaNorm(v) {
+      return String(v == null ? '' : v).toLowerCase()
+        .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+    }
     var setZoneOptions = (function setupZonePicker() {
       var input = fields.zone;
       if (!input) { return function () {}; }
@@ -274,16 +279,11 @@
       host.parentNode.insertBefore(list, host.nextSibling);
       var options = [];
       var filtered = [];
-      function zoneNormText(v) {
-        return String(v == null ? '' : v).toLowerCase()
-          .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
-          .replace(/[\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
-      }
       function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); }
       function paint() {
-        var q = zoneNormText(input.value);
+        var q = areaNorm(input.value);
         filtered = options.filter(function (z) {
-          return !q || zoneNormText(z.name).indexOf(q) !== -1 || zoneNormText(z.code).indexOf(q) !== -1;
+          return !q || areaNorm(z.name).indexOf(q) !== -1 || areaNorm(z.code).indexOf(q) !== -1;
         }).slice(0, 60);
         list.innerHTML = '';
         if (!filtered.length) { close(); return; }
@@ -332,15 +332,43 @@
       };
     })();
 
+    // Mylerz's zone list is incomplete for many governorates, so the local
+    // fallback names (assets/data/areas-fallback.js) are merged after it:
+    // API entries win, duplicates are dropped. If the API fails entirely the
+    // fallback list is still offered, and typing is always allowed.
+    function fallbackAreas(gov) {
+      var map = window.AREAS_FALLBACK || {};
+      var list = map[gov];
+      return Array.isArray(list) ? list : [];
+    }
+    function mergeAreas(apiZones, gov) {
+      var merged = [];
+      var seen = {};
+      (Array.isArray(apiZones) ? apiZones : []).forEach(function (z) {
+        var name = String((z && z.name) || '').trim();
+        if (!name) { return; }
+        var k = areaNorm(name);
+        if (seen[k]) { return; }
+        seen[k] = 1;
+        merged.push({ code: String((z && z.code) || ''), name: name });
+      });
+      fallbackAreas(gov).forEach(function (name) {
+        var k = areaNorm(name);
+        if (!k || seen[k]) { return; }
+        seen[k] = 1;
+        merged.push({ code: '', name: String(name) });
+      });
+      return merged;
+    }
     function loadZonesForGovernorate(gov) {
       if (!gov) { setZoneOptions([]); return; }
       fetch(SHIPPING_API + '/api/locations/zones?city=' + encodeURIComponent(gov))
         .then(function (r) { return r.json(); })
         .then(function (j) {
-          if (j && j.success && j.data && Array.isArray(j.data.zones)) { setZoneOptions(j.data.zones); }
-          else { setZoneOptions([]); }
+          var apiZones = (j && j.success && j.data && Array.isArray(j.data.zones)) ? j.data.zones : [];
+          setZoneOptions(mergeAreas(apiZones, gov));
         })
-        .catch(function () { setZoneOptions([]); });
+        .catch(function () { setZoneOptions(mergeAreas([], gov)); });
     }
     if (fields.city) {
       fields.city.addEventListener('change', function () {

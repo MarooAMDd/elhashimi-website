@@ -1159,6 +1159,12 @@
     showNotice('تعذّر تهيئة Firebase. تأكد من إعدادات المشروع وتفعيل Realtime Database.');
   } else {
     driver.watch(applyRemote);
+    // A reload keeps the admin session (token in sessionStorage): the
+    // admin-only collections (archive, messages, visitors, receipts) must be
+    // attached again, not only on a fresh login.
+    try {
+      if (token() && typeof driver.startAdminSync === 'function') { driver.startAdminSync(); }
+    } catch (error) { /* admin data stays lazy until the next login */ }
   }
   if (pendingHandoffOrder) {
     try {

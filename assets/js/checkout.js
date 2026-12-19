@@ -822,6 +822,10 @@
         if (!order) { return; }
         submitting = true;
         Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+        if (button) {
+          button.dataset.oldText = button.innerHTML;
+          button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> جاري تسجيل الطلب…';
+        }
         var shipped = sendShippingWebhook(order);
         // Save the order locally immediately so tracking/receipt works even if network fails.
         var saved = persistOrder(order).catch(function () {});
@@ -850,19 +854,20 @@
           if (window.writeCart) { window.writeCart([]); }
           window.location.href = target;
         }
+        // The shipping webhook keeps running in the background (keepalive) and
+        // the platform sync picks the order up from the database even if it is
+        // slow: never make the customer wait for it. Navigate as soon as the
+        // order itself is saved and flushed (short cap for slow networks).
+        shipped.then(function (shipResult) {
+          if (shipResult && shipResult.ok === false) {
+            try { sessionStorage.setItem('hashemi_last_ship_warning', '1'); } catch (e) {}
+          }
+        }).catch(function () {});
         Promise.race([
-          Promise.all([saved, flushed, shipped]).then(function(results){
-            var shipResult = results && results[2];
-            if (shipResult && shipResult.ok === false) {
-              try { sessionStorage.setItem('hashemi_last_ship_warning', '1'); } catch (e) {}
-              // رسالة واضحة للعميل لو فشلت منصة الشحن
-              var errMsg = shipResult.error || 'تعذر الاتصال بمنصة الشحن';
-              if (window.showToast) { window.showToast('تنبيه: ' + errMsg + ' — سيتم متابعة الطلب يدوياً', 'warn'); }
-            }
-          }).catch(function(){}),
-          new Promise(function(resolve){ setTimeout(resolve, 4500); })
+          Promise.all([saved, flushed]).catch(function () {}),
+          new Promise(function (resolve) { setTimeout(resolve, 2500); })
         ]).then(go);
-        setTimeout(go, 5000);
+        setTimeout(go, 3500);
       });
     });
 

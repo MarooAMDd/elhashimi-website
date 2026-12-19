@@ -480,6 +480,8 @@ select.field:focus, input.field:focus, textarea.field:focus,
 .city-select-list li { padding: .55rem .8rem; border-radius: 10px; cursor: pointer; }
 .city-select-list li:hover, .city-select-list li.is-selected { background: var(--ivory); font-weight: 800; }
 .city-select-native-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+/* Area suggestions under the zone field (same look, in normal flow). */
+.zone-select-list { position: static; margin-top: .45rem; max-height: 260px; }
 
 .pd-main {
   border-radius: var(--radius-lg); overflow: hidden;

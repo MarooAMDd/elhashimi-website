@@ -255,6 +255,100 @@
       syncLabel();
     }
 
+    // Area/zone field: options come from the shipping platform (Mylerz zone
+    // list for the selected governorate), shown as a filterable suggestion
+    // list; the customer can still type an area that is not listed.
+    var setZoneOptions = (function setupZonePicker() {
+      var input = fields.zone;
+      if (!input) { return function () {}; }
+      input.setAttribute('autocomplete', 'off');
+      input.setAttribute('role', 'combobox');
+      input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('aria-expanded', 'false');
+      var list = document.createElement('ul');
+      list.className = 'city-select-list zone-select-list';
+      list.setAttribute('role', 'listbox');
+      list.setAttribute('aria-label', 'المنطقة');
+      list.hidden = true;
+      var host = (input.closest && input.closest('label')) || input.parentNode;
+      host.parentNode.insertBefore(list, host.nextSibling);
+      var options = [];
+      var filtered = [];
+      function zoneNormText(v) {
+        return String(v == null ? '' : v).toLowerCase()
+          .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+          .replace(/[\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+      }
+      function close() { list.hidden = true; input.setAttribute('aria-expanded', 'false'); }
+      function paint() {
+        var q = zoneNormText(input.value);
+        filtered = options.filter(function (z) {
+          return !q || zoneNormText(z.name).indexOf(q) !== -1 || zoneNormText(z.code).indexOf(q) !== -1;
+        }).slice(0, 60);
+        list.innerHTML = '';
+        if (!filtered.length) { close(); return; }
+        filtered.forEach(function (z, i) {
+          var li = document.createElement('li');
+          li.setAttribute('role', 'option');
+          li.tabIndex = -1;
+          li.textContent = z.name;
+          li.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+          li.addEventListener('click', function () { choose(i); });
+          li.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(i); }
+            else if (ev.key === 'ArrowDown') { ev.preventDefault(); if (list.children[i + 1]) { list.children[i + 1].focus(); } }
+            else if (ev.key === 'ArrowUp') { ev.preventDefault(); if (i > 0) { list.children[i - 1].focus(); } else { input.focus(); } }
+            else if (ev.key === 'Escape') { ev.preventDefault(); close(); input.focus(); }
+          });
+          list.appendChild(li);
+        });
+        list.hidden = false;
+        input.setAttribute('aria-expanded', 'true');
+      }
+      function choose(i) {
+        var z = filtered[i];
+        if (!z) { return; }
+        input.value = z.name;
+        input.dataset.zoneCode = z.code;
+        close();
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      input.addEventListener('input', function () { delete input.dataset.zoneCode; paint(); });
+      input.addEventListener('focus', paint);
+      input.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown') {
+          ev.preventDefault();
+          if (list.hidden) { paint(); }
+          if (!list.hidden && list.children[0]) { list.children[0].focus(); }
+        } else if (ev.key === 'Escape') { close(); }
+      });
+      document.addEventListener('click', function (ev) {
+        if (!list.hidden && ev.target !== input && !list.contains(ev.target)) { close(); }
+      });
+      return function (zones) {
+        options = Array.isArray(zones) ? zones : [];
+        if (document.activeElement === input) { paint(); }
+      };
+    })();
+
+    function loadZonesForGovernorate(gov) {
+      if (!gov) { setZoneOptions([]); return; }
+      fetch(SHIPPING_API + '/api/locations/zones?city=' + encodeURIComponent(gov))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (j && j.success && j.data && Array.isArray(j.data.zones)) { setZoneOptions(j.data.zones); }
+          else { setZoneOptions([]); }
+        })
+        .catch(function () { setZoneOptions([]); });
+    }
+    if (fields.city) {
+      fields.city.addEventListener('change', function () {
+        if (fields.zone) { fields.zone.value = ''; delete fields.zone.dataset.zoneCode; }
+        loadZonesForGovernorate(fields.city.value);
+      });
+    }
+
     function setLocationError(message) {
       if (locationStatus) { locationStatus.textContent = message; }
     }

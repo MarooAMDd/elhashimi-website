@@ -19,7 +19,7 @@
   // منصة الشحن على Railway — الرابط الدائم ومفتاح ويب هوك المتجر (إنشاء بوليصات فقط؛
   // عمليات الشحن والإلغاء محمية بتوكن لوحة المنصة غير الموجود هنا)
   var SHIPPING_API = 'https://bosta-shipping-platform-production.up.railway.app';
-  var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
+  var DEFAULT_STORE_KEY = 'store_03534d7844becd4ed6e9511ba24407f7721f8b5ec0c8f966';
 
   function bootCheckout(){
     var form = document.getElementById('checkoutForm');
@@ -167,16 +167,45 @@
       Array.prototype.forEach.call(select.options, function (opt, idx) {
         var li = document.createElement('li');
         li.setAttribute('role', 'option');
+        li.tabIndex = -1;
         li.textContent = opt.textContent.trim();
-        li.addEventListener('click', function () {
+        function choose() {
           select.selectedIndex = idx;
           syncLabel();
           closeList();
           btn.focus();
           select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        li.addEventListener('click', choose);
+        // Keyboard: Enter/Space picks the focused option.
+        li.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); }
+          else if (ev.key === 'ArrowDown') { ev.preventDefault(); focusItem(idx + 1); }
+          else if (ev.key === 'ArrowUp') { ev.preventDefault(); focusItem(idx - 1); }
+          else if (ev.key === 'Escape') { ev.preventDefault(); closeList(); btn.focus(); }
         });
         list.appendChild(li);
         items.push(li);
+      });
+
+      function focusItem(idx) {
+        if (!items.length) { return; }
+        var i = Math.max(0, Math.min(items.length - 1, idx));
+        items[i].focus();
+      }
+      btn.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+          ev.preventDefault();
+          if (list.hidden) { openList(); }
+          var sel = select.selectedIndex;
+          focusItem(ev.key === 'ArrowDown' ? (sel > 0 ? sel : 0) : (sel > 0 ? sel : items.length - 1));
+        } else if ((ev.key === 'Enter' || ev.key === ' ') && !list.hidden) {
+          ev.preventDefault();
+          focusItem(select.selectedIndex > 0 ? select.selectedIndex : 0);
+        }
+      });
+      list.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Tab') { closeList(); }
       });
 
       function syncLabel() {
@@ -281,6 +310,8 @@
       if (!/^01[0125][0-9]{8}$/.test(phone)) { showError('اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01).', fields.phone); return false; }
       if (!city) { showError('اختر محافظتك أولاً.', fields.city); return false; }
       if (zone.length < 2) { showError('اكتب المنطقة أو الحي (مثال: الدقي، مدينة نصر).', fields.zone); return false; }
+      if (quotePending) { showError('جاري حساب الشحن للمحافظة المختارة… انتظر لحظة ثم أرسل الطلب.', fields.city); return false; }
+      if (quoteState.deliverable === false) { showError('الشحن غير متاح لمحافظتك حالياً. اختر محافظة أخرى أو تواصل معنا.', fields.city); return false; }
       if (firstLine.length < 10) { showError('اكتب العنوان بالتفصيل: اسم الشارع، رقم الشقة، وعلامة مميزة قريبة.', fields.address); return false; }
       if (!window.readCart || !window.readCart().length) { showError('سلتك فارغة. أضف منتجات أولاً.', null); return false; }
       if (errorEl) { errorEl.hidden = true; }
@@ -404,13 +435,19 @@
           storeName: 'الهاشمي للعسل الجبلي',
           storePhone: '01131327167'
         };
+        // Dedupe by order reference: persistOrder runs twice for a successful
+        // order (immediately + after the shipping webhook answers), and the
+        // same receipt must never be stored twice.
+        var receiptRef = String(receipt.orderRef || receipt.receiptId || '');
         var receipts = read('app_admin_receipts', []);
         if (!Array.isArray(receipts)) { receipts = []; }
+        receipts = receipts.filter(function (r) { return String((r && (r.orderRef || r.receiptId)) || '') !== receiptRef; });
         receipts.unshift(receipt);
         write('app_admin_receipts', receipts.slice(0, 500));
         try {
           var myReceipts = JSON.parse(localStorage.getItem('hashemi_my_receipts') || '[]');
           if (!Array.isArray(myReceipts)) { myReceipts = []; }
+          myReceipts = myReceipts.filter(function (r) { return String((r && (r.orderRef || r.receiptId)) || '') !== receiptRef; });
           myReceipts.unshift(receipt);
           localStorage.setItem('hashemi_my_receipts', JSON.stringify(myReceipts.slice(0, 100)));
           localStorage.setItem('hashemi_last_receipt', JSON.stringify(receipt));
@@ -503,8 +540,10 @@
     }
 
     // حساب الشحن الحي من منصة الشحن حسب المحافظة وأوزان السلة
-    var quoteState = { shippingCost: null, totalDue: null, zoneLabel: '' };
+    var quoteState = { shippingCost: null, totalDue: null, zoneLabel: '', deliverable: null, gov: '' };
     var quoteTimer = null;
+    var quoteSeq = 0;
+    var quotePending = false;
 
     function selectedCityName() {
       if (fields.city && fields.city.selectedIndex > 0) {
@@ -519,12 +558,21 @@
       var rowEl = document.getElementById('shippingRow');
       var totEl = document.getElementById('cartTotal');
       var cart = window.readCart ? window.readCart() : [];
+      // Every request gets a sequence number: only the answer for the latest
+      // governorate/cart may update the total (a slow reply for city A must
+      // never overwrite city B's quote).
+      var seq = ++quoteSeq;
       if (!gov || !cart.length) {
-        quoteState = { shippingCost: null, totalDue: null, zoneLabel: '' };
+        quoteState = { shippingCost: null, totalDue: null, zoneLabel: '', deliverable: null, gov: '' };
+        quotePending = false;
         if (rowEl) { rowEl.hidden = true; }
         if (totEl) { totEl.textContent = money(cartSubtotal(cart)); }
         return;
       }
+      // Drop the previous governorate's quote while this one is computed, so a
+      // failed request can never leave another city's shipping in the order.
+      quoteState.shippingCost = null; quoteState.totalDue = null; quoteState.gov = gov; quoteState.deliverable = null;
+      quotePending = true;
       if (shipEl) { shipEl.textContent = 'جاري الحساب…'; }
       fetch(SHIPPING_API + '/api/pricing/quote', {
         method: 'POST',
@@ -538,12 +586,15 @@
           cod: cartSubtotal(cart)
         })
       }).then(function (r) { return r.json(); }).then(function (j) {
+        if (seq !== quoteSeq) { return; }
+        quotePending = false;
         if (j && j.success && j.data) {
           quoteState.shippingCost = j.data.shippingCost;
           quoteState.totalDue = j.data.totalDue;
           quoteState.zoneLabel = j.data.zoneLabel || '';
           quoteState.governorate = j.data.governorate || '';
           quoteState.deliverable = j.data.deliverable !== false;
+          quoteState.gov = gov;
           if (shipEl) { shipEl.textContent = money(j.data.shippingCost); }
           if (rowEl) { rowEl.hidden = false; }
           if (totEl) { totEl.textContent = money(j.data.totalDue); }
@@ -552,7 +603,10 @@
           }
         }
       }).catch(function () {
+        if (seq !== quoteSeq) { return; }
+        quotePending = false;
         // فشل الاتصال بالمنصة: الإجمالي يفضل من غير شحن لحد ما يتواصل السيرفر
+        quoteState.deliverable = null;
         if (shipEl) { shipEl.textContent = 'تعذر حساب الشحن'; }
       });
     }

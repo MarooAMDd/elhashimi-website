@@ -67,6 +67,16 @@ document.addEventListener('DOMContentLoaded', function () {
         .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
         .replace(/\D/g, '');
     }
+    // Exact phone match (last 10 digits, so a +20 prefix still matches).
+    // The old substring check meant typing "0" matched almost every number.
+    function phoneMatches(stored, wanted) {
+        var a = digits(stored);
+        var b = digits(wanted);
+        if (!b) { return true; }
+        if (!a) { return false; }
+        if (a === b) { return true; }
+        return b.length >= 10 && a.slice(-10) === b.slice(-10);
+    }
     function parseData(text) {
         try { return JSON.parse(text || '{}') || {}; } catch (error) { return {}; }
     }
@@ -164,9 +174,13 @@ document.addEventListener('DOMContentLoaded', function () {
             function metaRow(iconClass, text, link) {
                 var line = document.createElement('div'); line.className = 'row';
                 var icon = document.createElement('i'); icon.className = 'fa-solid ' + iconClass;
-                var value = link ? document.createElement('a') : document.createElement('span');
+                var href = link ? String(data.locationUrl || '').trim() : '';
+                // Only real web links become anchors: a javascript: URL from an
+                // order record must never execute on click.
+                if (link && !/^https?:\/\//i.test(href)) { href = ''; }
+                var value = href ? document.createElement('a') : document.createElement('span');
                 value.textContent = text;
-                if (link) { value.href = data.locationUrl; value.target = '_blank'; value.rel = 'noopener'; }
+                if (href) { value.href = href; value.target = '_blank'; value.rel = 'noopener'; }
                 line.appendChild(icon); line.appendChild(value); return line;
             }
             if (data.phone) { deliveryInfo.appendChild(metaRow('fa-phone', 'الهاتف: ' + data.phone)); }
@@ -178,9 +192,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 var trackRow = metaRow('fa-truck-fast', 'رقم تتبع الشحنة: ' + data.carrierTrackingNumber);
                 var trackLink = trackRow.querySelector('span');
                 if (trackLink) { trackLink.setAttribute('dir', 'ltr'); }
-                if (data.trackingUrl) {
+                if (data.trackingUrl && /^https?:\/\//i.test(String(data.trackingUrl).trim())) {
                     var link = document.createElement('a');
-                    link.href = data.trackingUrl; link.target = '_blank'; link.rel = 'noopener';
+                    link.href = String(data.trackingUrl).trim(); link.target = '_blank'; link.rel = 'noopener';
                     link.setAttribute('dir', 'ltr');
                     link.textContent = 'تتبع الشحنة ↗';
                     var linkRow = document.createElement('div'); linkRow.className = 'row';
@@ -258,7 +272,11 @@ document.addEventListener('DOMContentLoaded', function () {
                     history.push({ status: 'CANCELLED', at: at, by: 'العميل' });
                     order.timelineJson = JSON.stringify(history);
                     if (window.StoreBackend && window.StoreBackend.enabled() && window.StoreBackend.cancelOwnOrder) {
-                        window.StoreBackend.cancelOwnOrder(ref, order.phone || data.phone || '')
+                        // Verify with the customer's own saved phone, not the
+                        // fetched order's phone (which made the check a no-op).
+                        var cancelContact = '';
+                        try { cancelContact = localStorage.getItem('app_customer_phone') || ''; } catch (e) {}
+                        window.StoreBackend.cancelOwnOrder(ref, cancelContact || data.phone || '')
                             .catch(function () { /* local state still keeps the cancellation */ });
                     } else if (window.DataSystem && window.DataSystem.set) {
                         window.DataSystem.set('orders', ref, order);
@@ -342,7 +360,7 @@ document.addEventListener('DOMContentLoaded', function () {
         for (var i = 0; i < orders.length; i++) {
             var order = orders[i];
             var sameRef = String(order.orderRef || order.id || '').toLowerCase() === wantedRef;
-            var sameContact = !wantedContact || digits(order.phone).indexOf(wantedContact) !== -1;
+            var sameContact = phoneMatches(order.phone, wantedContact);
             if (sameRef && sameContact) { return order; }
         }
         var localCache = [];
@@ -351,7 +369,7 @@ document.addEventListener('DOMContentLoaded', function () {
         for (var j = 0; j < localCache.length; j++) {
             var cached = localCache[j];
             var sameRef2 = String(cached.orderRef || cached.id || '').toLowerCase() === wantedRef;
-            var sameContact2 = !wantedContact || digits(cached.phone).indexOf(wantedContact) !== -1;
+            var sameContact2 = phoneMatches(cached.phone, wantedContact);
             if (sameRef2 && sameContact2) { return cached; }
         }
         return null;

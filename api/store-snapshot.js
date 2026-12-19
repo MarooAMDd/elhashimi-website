@@ -20,10 +20,12 @@
 const https = require('https');
 
 const DB = 'https://elhashimi-40b8c-default-rtdb.firebaseio.com/store_state/';
+// Public catalog/settings only: visitor analytics and customer receipts are
+// personal data and are never part of this publicly cached response.
 const IDS = [
   'app_admin_settings', 'app_admin_products', 'app_admin_categories',
   'app_admin_variants', 'app_admin_galleries', 'app_admin_comments',
-  'app_admin_product_fields', 'app_admin_visitors', 'app_admin_receipts'
+  'app_admin_product_fields'
 ];
 
 function fetchJson(url) {
@@ -40,7 +42,7 @@ function fetchJson(url) {
         try { resolve(JSON.parse(body)); } catch (error) { resolve(null); }
       });
     });
-    request.on('timeout', () => request.destroy());
+    request.on('timeout', () => request.destroy(new Error('Firebase timeout')));
     request.on('error', () => resolve(null));
   });
 }

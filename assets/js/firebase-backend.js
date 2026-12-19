@@ -320,11 +320,15 @@
     // Only these store_state documents are read by the storefront. The old
     // code downloaded the whole store_state node, which included the 10 MB
     // admin archive copy and every visitor's 300 KB base64 cart.
+    // Visitor analytics and customer receipts hold personal data: they are
+    // attached only after an admin login (see adminSync below), never
+    // downloaded by every visitor.
+    var ADMIN_STATE_IDS = ['app_admin_visitors', 'app_admin_receipts'];
     function stateDocIds() {
       var ids = [
         'app_admin_settings', 'app_admin_products', 'app_admin_categories',
         'app_admin_variants', 'app_admin_galleries', 'app_admin_comments',
-        'app_admin_product_fields', 'app_admin_visitors', 'app_admin_receipts'
+        'app_admin_product_fields'
       ];
       var sid = sessionId();
       ['app_cart', 'app_favorites', 'app_customer_name'].forEach(function (key) {
@@ -377,15 +381,19 @@
 
         // Products/prices/settings paint as soon as the first state snapshot
         // arrives, without waiting for orders or the admin-only collections.
-        stateIds.forEach(function (id) {
+        var attachedStateIds = {};
+        function attachStateId(id, counted) {
+          if (attachedStateIds[id]) { return; }
+          attachedStateIds[id] = true;
           db.ref('store_state/' + id).on('value', function (snapshot) {
             var value = snapshot.val();
             if (value && typeof value === 'object') { stateMap[id] = { id: id, data: value }; }
             else { delete stateMap[id]; }
-            markStateReady(id);
+            if (counted) { markStateReady(id); }
             if (ready.stateDocs) { scheduleState(); }
-          }, function () { markStateReady(id); });
-        });
+          }, function () { if (counted) { markStateReady(id); } });
+        }
+        stateIds.forEach(function (id) { attachStateId(id, true); });
 
         // Cold visits: paint from the site's edge-cached snapshot instead of
         // waiting for the Firebase websocket. The product record alone is ~1 MB
@@ -440,6 +448,7 @@
         function adminSync() {
           watchCollection('order_archive', 'archiveDocs', true);
           watchCollection('messages', 'messageDocs', true);
+          ADMIN_STATE_IDS.forEach(function (id) { attachStateId(id, false); });
         }
 
         stateWatch = {
@@ -768,11 +777,14 @@
   function cancelOwnOrder(ref, contact) {
     if (!enabled()) { return Promise.resolve({ success: false }); }
     var phone = digits(contact);
+    // The phone must be known and match exactly: an empty contact used to
+    // skip the check entirely, so knowing the reference was enough.
+    if (!phone) { return Promise.resolve({ success: false, reason: 'phone-required' }); }
     var loaded = findOrder(ref);
     var lookup = loaded ? Promise.resolve(loaded) : findOrderRemote(ref);
     return lookup.then(function (order) {
       if (!order) { return { success: false }; }
-      if (phone !== '' && digits(order.phone) !== phone) { return { success: false }; }
+      if (digits(order.phone) !== phone) { return { success: false }; }
       var currentStatus = String(order.statusCode || order.status || '').toLowerCase();
       if (/out|delivery|ship|delivered|done|complete|cancel|reject|closed|مع المندوب|خرج|تم التسليم|مكتمل|ملغ|مرفوض/.test(currentStatus)) {
         return { success: false, reason: 'not-cancellable' };
@@ -882,6 +894,8 @@
   }
 
   function updateComment(id, patch) {
+    // Full comment edits (approve/hide/delete) are admin-only.
+    if (!token()) { return Promise.resolve({ success: false }); }
     return updateComments(function (comments) {
       comments.forEach(function (c) {
         if (c && String(c.id) === String(id)) { Object.keys(patch || {}).forEach(function (k) { c[k] = patch[k]; }); }
@@ -891,9 +905,15 @@
   }
 
   function reportComment(id, patch) {
+    // Visitors may only flag a comment: never rewrite its text, rating or
+    // approval state through the report path.
+    var safe = {};
+    if (patch && patch.reported !== undefined) { safe.reported = !!patch.reported; }
+    if (patch && patch.reportCount !== undefined) { safe.reportCount = Math.max(0, Number(patch.reportCount) || 0); }
+    if (!Object.keys(safe).length) { return Promise.resolve({ success: false }); }
     return updateComments(function (comments) {
       comments.forEach(function (c) {
-        if (c && String(c.id) === String(id)) { Object.keys(patch || {}).forEach(function (k) { c[k] = patch[k]; }); }
+        if (c && String(c.id) === String(id)) { Object.keys(safe).forEach(function (k) { c[k] = safe[k]; }); }
       });
       return comments;
     });
@@ -1051,8 +1071,9 @@
         return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
       });
     }
-    // Very old browser fallback: compare without exposing the plain password in source.
-    return Promise.resolve(value === 'Maro' ? ADMIN_HASH : '');
+    // Very old browsers without Web Crypto cannot verify the password
+    // securely, and the plain password must never live in client source.
+    return Promise.resolve('');
   }
   function login(password) {
     return sha256Hex(password).then(function (hash) {

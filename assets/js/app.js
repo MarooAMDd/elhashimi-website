@@ -224,10 +224,20 @@ document.addEventListener('DOMContentLoaded', function () {
     // Old product records store product.html?product=<key>. Internal links now
     // use the server-rendered /product/<key> page so crawlers and social
     // previews always get the product metadata in the first HTML response.
+    // Drop executable URL schemes (javascript:, data:, ...) from stored
+    // product/category links; only normal web links and relative paths pass.
+    window.safeHref = function (value, fallback) {
+        var url = String(value == null ? '' : value).trim();
+        if (!url) { return fallback || ''; }
+        var compact = url.replace(/[\s\u0000-\u001f]+/g, '');
+        if (/^(?:javascript|data|vbscript|file):/i.test(compact)) { return fallback || ''; }
+        return url;
+    };
     window.productHref = function (item, key) {
+        var fallback = '/product/' + encodeURIComponent(key);
         var url = String((item && item.url) || '');
-        if (url && !/^product\.html(?:[?#]|$)/i.test(url)) { return url; }
-        return '/product/' + encodeURIComponent(key);
+        if (url && !/^product\.html(?:[?#]|$)/i.test(url)) { return window.safeHref(url, fallback); }
+        return fallback;
     };
     window.randomHex = function (len) {
         var s = '';
@@ -364,7 +374,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var isUpload = /^(?:(?:\.\.\/)*backend\/uploads\/)/i.test(raw);
         var src = (isData || isHttp || (!isIdb && !isUpload && raw)) ? raw : '';
         var ss = (!isData && !isHttp && !isIdb && !isUpload && src) ? categorySrcset(src) : '';
-        var link = c.url || ('shop.html?app_cat=' + encodeURIComponent(c.name));
+        var link = window.safeHref(c.url, '') || ('shop.html?app_cat=' + encodeURIComponent(c.name));
         return '<a href="' + esc(link) + '" class="category-card">' +
           '<img alt="' + esc(c.name) + '" src="' + esc(src) + '"' +
           (ss ? ' srcset="' + esc(ss) + '" sizes="(min-width: 900px) 25vw, (min-width: 640px) 50vw, 92vw"' : '') +

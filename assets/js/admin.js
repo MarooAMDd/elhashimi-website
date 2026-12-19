@@ -64,14 +64,14 @@
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
     logo: 'assets/images/logo/logo-800.avif',
     mylerzWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
-    mylerzWebhookKey: 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b',
+    mylerzWebhookKey: 'store_03534d7844becd4ed6e9511ba24407f7721f8b5ec0c8f966',
     mylerzAdminToken: ''
   };
 
   // منصة إدارة الشحن (Mylerz) — كل الشحن الفعلي بيتم من هنا (مش من لوحة المتجر)
   var SHIPPING_PANEL_URL = 'https://bosta-shipping-platform-production.up.railway.app';
   // مفتاح الـ webhook بين المتجر والمنصة (نفس STORE_API_KEY في المنصة)
-  var DEFAULT_STORE_KEY = 'store_70f14daddeee9e1b770a8d7a912a531687c2d42b';
+  var DEFAULT_STORE_KEY = 'store_03534d7844becd4ed6e9511ba24407f7721f8b5ec0c8f966';
 
   var activeTab = 'overview';
   var packageProduct = (DATA.products[0] || {}).key || '';
@@ -144,6 +144,16 @@
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  // Only real web links survive; javascript:/data:/vbscript: URLs are dropped
+  // (they would execute in the admin panel when clicked).
+  function safeUrl(value) {
+    var url = String(value == null ? '' : value).trim();
+    if (!url) { return ''; }
+    var compact = url.replace(/[\s\u0000-\u001f]+/g, '');
+    if (/^(?:javascript|data|vbscript|file):/i.test(compact)) { return ''; }
+    return url;
   }
 
   function money(value) {
@@ -1497,9 +1507,10 @@
         '</tr></thead><tbody>';
       orders.forEach(function (o) {
         var details = [];
-        if (o.address) { details.push('العنوان: ' + o.address); }
-        if (o.locationUrl) { details.push('<a href="' + esc(o.locationUrl) + '" target="_blank" rel="noopener">رابط الموقع على الخريطة</a>'); }
-        if (o.note) { details.push('ملاحظة: ' + o.note); }
+        if (o.address) { details.push('العنوان: ' + esc(o.address)); }
+        var _locUrl = safeUrl(o.locationUrl);
+        if (_locUrl) { details.push('<a href="' + esc(_locUrl) + '" target="_blank" rel="noopener">رابط الموقع على الخريطة</a>'); }
+        if (o.note) { details.push('ملاحظة: ' + esc(o.note)); }
         var _trackNo = o.carrierTrackingNumber || o.trackingNumber || o.ShipBluTrackingNumber || ''; if (_trackNo) { details.push('رقم تتبع الشحنة: <span dir="ltr">' + esc(_trackNo) + '</span>'); }
         var items = o.itemsSummary || (String(o.product || '') + ' × ' + (Number(o.qty) || 1));
         var shipped = o.statusCode === 'OUT_FOR_DELIVERY' || o.status === 'تم الشحن';
@@ -2074,7 +2085,7 @@
     var r = receipts.find(function(x){ return String(x && (x.id||x.receiptId||x.orderRef)) === String(id); });
     if (!r) return;
     var w = window.open('', '_blank', 'width=900,height=900');
-    if (!w) { alert('تعذر فتح نافذة البوليصة'); return; }
+    if (!w) { if (global.showToast) { global.showToast('تعذر فتح نافذة البوليصة'); } else { alert('تعذر فتح نافذة البوليصة'); } return; }
     w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>بوليصة</title></head><body style="margin:20px;background:#f6f1e8">' + adminReceiptHtml(r) + '<script>window.onload=function(){window.print&&0;}</script></body></html>');
     w.document.close();
   }

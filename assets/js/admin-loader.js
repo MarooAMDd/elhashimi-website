@@ -47,7 +47,8 @@
         if (tries > 40) { clearInterval(t); }
       }, 100);
     }).catch(function () {
-      alert('تعذّر فتح لوحة الإدارة. حاول مرة أخرى.');
+      if (window.showToast) { window.showToast('تعذّر فتح لوحة الإدارة. حاول مرة أخرى.'); }
+      else { console.error('admin panel failed to open'); }
     });
   }
 

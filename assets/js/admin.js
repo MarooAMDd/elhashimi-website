@@ -63,13 +63,13 @@
     phone: '+201131327167',
     footerNote: 'الدفع عند الاستلام متاح لجميع محافظات مصر.',
     logo: 'assets/images/logo/logo-800.avif',
-    mylerzWebhookUrl: 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store',
+    mylerzWebhookUrl: 'https://shipblu-platform.shipblu-worker.workers.dev/api/webhooks/store',
     mylerzWebhookKey: 'store_03534d7844becd4ed6e9511ba24407f7721f8b5ec0c8f966',
     mylerzAdminToken: ''
   };
 
   // منصة إدارة الشحن (Mylerz) — كل الشحن الفعلي بيتم من هنا (مش من لوحة المتجر)
-  var SHIPPING_PANEL_URL = 'https://bosta-shipping-platform-production.up.railway.app';
+  var SHIPPING_PANEL_URL = 'https://shipblu-platform.shipblu-worker.workers.dev';
   // مفتاح الـ webhook بين المتجر والمنصة (نفس STORE_API_KEY في المنصة)
   var DEFAULT_STORE_KEY = 'store_03534d7844becd4ed6e9511ba24407f7721f8b5ec0c8f966';
 
@@ -206,7 +206,7 @@
   function mylerzSettings() { return read(SETTINGS_KEY, {}) || {}; }
 
   function mylerzBaseUrl() {
-    var url = String(mylerzSettings().mylerzWebhookUrl || '').trim() || 'https://bosta-shipping-platform-production.up.railway.app/api/webhooks/store';
+    var url = String(mylerzSettings().mylerzWebhookUrl || '').trim() || 'https://shipblu-platform.shipblu-worker.workers.dev/api/webhooks/store';
     try { return new global.URL(url).origin; } catch (error) { return 'https://bosta-shipping-platform-production.up.railway.app'; }
   }
 

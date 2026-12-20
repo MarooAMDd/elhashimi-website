@@ -18,7 +18,7 @@
 
   // منصة الشحن على Railway — الرابط الدائم ومفتاح ويب هوك المتجر (إنشاء بوليصات فقط؛
   // عمليات الشحن والإلغاء محمية بتوكن لوحة المنصة غير الموجود هنا)
-  var SHIPPING_API = 'https://bosta-shipping-platform-production.up.railway.app';
+  var SHIPPING_API = 'https://shipblu-platform.shipblu-worker.workers.dev';
   var DEFAULT_STORE_KEY = 'store_03534d7844becd4ed6e9511ba24407f7721f8b5ec0c8f966';
 
   function bootCheckout(){

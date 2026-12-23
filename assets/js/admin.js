@@ -207,7 +207,7 @@
 
   function mylerzBaseUrl() {
     var url = String(mylerzSettings().mylerzWebhookUrl || '').trim() || 'https://shipblu-platform.shipblu-worker.workers.dev/api/webhooks/store';
-    try { return new global.URL(url).origin; } catch (error) { return 'https://bosta-shipping-platform-production.up.railway.app'; }
+    try { return new global.URL(url).origin; } catch (error) { return SHIPPING_PANEL_URL; }
   }
 
   function mylerzToken() { return String(mylerzSettings().mylerzAdminToken || '').trim(); }

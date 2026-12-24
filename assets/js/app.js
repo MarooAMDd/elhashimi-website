@@ -478,6 +478,83 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     window.renderHomeGallery = renderHomeGallery;
 
+    /* ---------- Ticker ("مزايا المتجر"): continuous GPU marquee ---------- */
+    // Same approach as the offer strip: the motion is a GPU CSS animation
+    // (never pauses on hover/focus, never restarts) and loops on the exact
+    // pixel distance to the duplicated set, so the loop point is invisible.
+    // Re-measuring (web fonts, resize, section reorder) resumes from the
+    // current pixel offset so the strip never jumps back to the start.
+    function tickerMeasureWrap(track) {
+      var kids = track.children;
+      if (kids.length < 2) { return 0; }
+      var half = Math.floor(kids.length / 2);
+      var wrap = kids[half].getBoundingClientRect().left - kids[0].getBoundingClientRect().left;
+      if (!(Math.abs(wrap) > 1)) { wrap = track.scrollWidth / 2; }
+      return Math.abs(wrap);
+    }
+    function tickerSnapshot(track) {
+      if (!track) { return null; }
+      var oldWrap = parseFloat(track.getAttribute('data-ticker-wrap') || '0');
+      try {
+        if (oldWrap > 1) {
+          var mx = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+          if (isFinite(mx)) { return { offset: ((-mx % oldWrap) + oldWrap) % oldWrap }; }
+        } else if (typeof track.getAnimations === 'function') {
+          // First run: continue from where the fallback CSS animation got to.
+          var anims = track.getAnimations();
+          for (var i = 0; i < anims.length; i++) {
+            var timing = anims[i].effect && anims[i].effect.getComputedTiming ? anims[i].effect.getComputedTiming() : null;
+            var dur = timing ? Number(timing.duration) : 0;
+            if (dur > 0 && anims[i].currentTime != null) {
+              var p = (Number(anims[i].currentTime) / dur) % 1;
+              if (isFinite(p) && p >= 0) { return { ratio: p }; }
+            }
+          }
+        }
+      } catch (e) {}
+      return { ratio: 0 };
+    }
+    function startTickerMarquee(resume) {
+      var track = document.querySelector('.ticker-track');
+      if (!track) { return; }
+      var wrap = tickerMeasureWrap(track);
+      if (!(wrap > 1)) { return; }
+      var duration = 30; // seconds per full loop
+      var ratio = 0;
+      if (resume && resume.offset != null) { ratio = Math.min(1, Math.max(0, Number(resume.offset) / wrap)); }
+      else if (resume && resume.ratio != null) { ratio = Math.min(1, Math.max(0, Number(resume.ratio))); }
+      track.style.animation = 'none';
+      track.setAttribute('data-ticker-wrap', String(wrap));
+      track.style.setProperty('--ticker-shift', (-wrap).toFixed(2) + 'px');
+      track.style.setProperty('--ticker-duration', duration + 's');
+      void track.offsetWidth; // flush layout before handing motion to the GPU
+      track.style.animation = ''; // stylesheet keyframes (ticker-marquee)
+      // Set the negative delay AFTER clearing the shorthand (it would wipe it).
+      track.style.animationDelay = ratio > 0 ? (-ratio * duration).toFixed(3) + 's' : '0s';
+    }
+    function resumeTickerMarquee() {
+      startTickerMarquee(tickerSnapshot(document.querySelector('.ticker-track')));
+    }
+    function initTickerMarquee() {
+      if (!document.querySelector('.ticker-track')) { return; }
+      resumeTickerMarquee();
+      // Web fonts / icons change item widths: re-measure once they settle and
+      // keep the same pixel offset (no jump back to the start).
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(resumeTickerMarquee, resumeTickerMarquee);
+      }
+      window.addEventListener('load', resumeTickerMarquee);
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(resumeTickerMarquee, 180);
+      });
+    }
+    window.tickerSnapshot = tickerSnapshot;
+    window.startTickerMarquee = startTickerMarquee;
+    window.resumeTickerMarquee = resumeTickerMarquee;
+    initTickerMarquee();
+
     /* ---------- Homepage promo rail: auto-scrolling real product offers ---------- */
     // Built from the live catalog (products + their packages/variants), so every
     // product added or edited in the admin panel shows up here automatically
@@ -604,9 +681,10 @@ document.addEventListener('DOMContentLoaded', function () {
       track.setAttribute('data-promo-wrap', String(wrap));
       track.style.setProperty('--promo-shift', (-wrap).toFixed(2) + 'px');
       track.style.setProperty('--promo-duration', duration + 's');
-      track.style.animationDelay = resumeRatio > 0 ? (-resumeRatio * duration).toFixed(3) + 's' : '0s';
       void track.offsetWidth; // commit the new layout before the compositor starts
       track.style.animation = ''; // hand the motion to the GPU (stylesheet keyframes)
+      // Set the negative delay AFTER clearing the shorthand (it would wipe it).
+      track.style.animationDelay = resumeRatio > 0 ? (-resumeRatio * duration).toFixed(3) + 's' : '0s';
     }
     window.renderPromoRail = renderPromoRail;
 
@@ -1199,8 +1277,14 @@ document.addEventListener('DOMContentLoaded', function () {
                     gallery: main.querySelector('#gallery'),
                     contact: main.querySelector('#contact')
                 };
+                var tickerResume = null;
+                if (typeof window.tickerSnapshot === 'function') {
+                    var tickerTrack = main.querySelector('.ticker-track');
+                    tickerResume = tickerTrack ? window.tickerSnapshot(tickerTrack) : null;
+                }
                 order.forEach(function (key) { if (nodes[key]) { main.appendChild(nodes[key]); } });
                 Object.keys(nodes).forEach(function (key) { if (nodes[key]) { nodes[key].hidden = hidden.indexOf(key) !== -1; } });
+                if (tickerResume && typeof window.startTickerMarquee === 'function') { window.startTickerMarquee(tickerResume); }
             }
         }).catch(function () {});
     }

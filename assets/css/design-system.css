@@ -852,6 +852,23 @@ html:not(.js) .load-screen { display: none; }
   .promo-slide { width: clamp(164px, 44vw, 190px); border-radius: 18px; margin-inline-end: .7rem; }
 }
 
+/* ---------- 13c. Ticker marquee ("مزايا المتجر") ---------- */
+.ticker-track {
+  display: flex;
+  flex-direction: row;
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  /* Continuous GPU marquee: never pauses on hover/focus, never restarts,
+     and loops on the exact pixel offset set by the script. */
+  animation: ticker-marquee var(--ticker-duration, 30s) linear infinite;
+}
+@keyframes ticker-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(var(--ticker-shift, -50%), 0, 0); }
+}
+
 /* ---------- 14. Reduced motion (accessibility) ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -865,4 +882,5 @@ html:not(.js) .load-screen { display: none; }
   body.motion-ready main { animation: none; }
   .promo-track { transform: none !important; width: auto; overflow-x: auto; padding-inline: .75rem; }
   .promo-slide[aria-hidden="true"] { display: none; }
+  .ticker-track { animation: none !important; transform: none !important; }
 }

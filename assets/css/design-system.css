@@ -243,10 +243,12 @@ body { overflow-x: clip; }
   contain: content;
 }
 .product-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-soft); border-color: rgba(201, 154, 80, .65); }
-.product-media { aspect-ratio: 4 / 3.2; background: var(--ivory); }
-@media (min-width: 720px) { .product-media { aspect-ratio: 4 / 3.6; } }
-.product-media img { transition: transform .8s var(--ease-out); }
-.product-card:hover .product-media img { transform: scale(1.07); }
+/* Product photos are square (939x960) packshots: show them whole with a
+   natural 1:1 frame instead of cropping (which squeezed them). No zoom on
+   hover - the whole jar must stay visible. */
+.product-media { aspect-ratio: 1 / 1; background: var(--ivory); }
+.product-media img { transition: transform .8s var(--ease-out); object-fit: contain; }
+.product-card:hover .product-media img { transform: none; }
 /* Badges sit on the seam between the photo and the text (as far from the
    image content as possible), as tiny glowing color dots with no white:
    red = الأكثر مبيعًا · gold = منتج ذهبي · green = جديد · blue = عروض */
@@ -277,14 +279,21 @@ body { overflow-x: clip; }
 }
 .card-fav:hover { transform: scale(1.1); }
 .card-fav.is-fav { background: var(--honey); color: #fff; border-color: var(--honey); }
-.product-body { padding: 1.1rem 1.2rem 1.3rem; gap: .4rem; }
-.product-cat { color: var(--honey); font-size: .74rem; letter-spacing: .04em; }
-.product-name { font-size: 1.12rem; font-weight: 800; }
+.product-body { padding: 1.05rem 1.15rem 1.15rem; gap: .35rem; display: flex; flex-direction: column; height: 100%; }
+.product-cat { color: var(--honey); font-size: .78rem; font-weight: 700; }
+/* Fixed-height text block (3 lines of description always) so every card in
+   a grid row lines up, whatever the copy length. */
+.product-name { font-size: 1.12rem; font-weight: 800; min-height: 3.2rem; }
 .product-name a { transition: color .25s; }
 .product-name a:hover { color: var(--natural-brown); }
-.product-short { font-size: .88rem; line-height: 1.7; }
-.product-foot { padding-top: 1rem; }
-.price-now { color: var(--mountain); font-size: 1.25rem; }
+.product-short {
+  font-size: .88rem; line-height: 1.7; color: var(--text-muted);
+  min-height: 4.5rem;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.product-foot { padding-top: .85rem; margin-top: auto; border-top: 1px solid #f0e3cb; align-items: center; }
+.price-now { color: var(--mountain); font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .product-price small { color: var(--text-muted); font-size: .72rem; }
 .product-card .product-foot .btn { box-shadow: 0 10px 20px -12px rgba(201, 154, 80, .8); opacity: 1; }
 @media (hover: hover) {
@@ -630,7 +639,7 @@ select.field:focus, input.field:focus, textarea.field:focus,
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .75rem;
   }
-  .product-media { aspect-ratio: 4 / 3.2; }
+  .product-media { aspect-ratio: 1 / 1; }
   .product-body { padding: .8rem .85rem .95rem; }
   .product-name { font-size: .98rem; }
   .product-short { font-size: .8rem; line-height: 1.6; }

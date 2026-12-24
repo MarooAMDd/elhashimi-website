@@ -853,10 +853,17 @@ html:not(.js) .load-screen { display: none; }
 }
 
 /* ---------- 13c. Ticker marquee ("مزايا المتجر") ---------- */
+/* The strip must extend to the RIGHT of the viewport so that, while it
+   travels left, fresh phrases keep entering from the right with no gap.
+   The outer strip is laid out LTR (box starts at x=0, overflows right) while
+   the track itself keeps RTL so Arabic phrases stay in natural order. */
+.ticker { direction: ltr; }
 .ticker-track {
+  direction: rtl;
   display: flex;
   flex-direction: row;
   width: max-content;
+  max-width: none;
   will-change: transform;
   backface-visibility: hidden;
   transform: translate3d(0, 0, 0);

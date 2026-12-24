@@ -792,6 +792,10 @@ html:not(.js) .load-screen { display: none; }
 .promo-rail[hidden] { display: none; }
 .promo-rail-inner {
   position: relative;
+  /* LTR flow so the over-wide track starts at the left edge and slides left
+     across the full width (in RTL a max-content block would anchor right and
+     run off-screen). Card text is flipped back to RTL inside each slide. */
+  direction: ltr;
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
           mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
 }

@@ -817,7 +817,7 @@ html:not(.js) .load-screen { display: none; }
   display: flex;
   align-items: center;
   gap: .8rem;
-  width: clamp(250px, 27vw, 320px);
+  width: clamp(282px, 29vw, 352px);
   margin-inline-end: .85rem;
   padding: .5rem .85rem .5rem .55rem;
   border-radius: 20px;
@@ -839,7 +839,7 @@ html:not(.js) .load-screen { display: none; }
 .promo-media {
   position: relative;
   flex: 0 0 auto;
-  width: 104px; height: 104px;
+  width: 96px; height: 96px;
   border-radius: 15px;
   overflow: hidden;
   background: #fff7e8;
@@ -893,7 +893,7 @@ html:not(.js) .load-screen { display: none; }
 .promo-cta i { font-size: .62rem; }
 @media (max-width: 719px) {
   .promo-rail { padding: .7rem 0; }
-  .promo-slide { width: 236px; gap: .6rem; padding: .4rem .65rem .4rem .4rem; border-radius: 16px; margin-inline-end: .6rem; }
+  .promo-slide { width: 252px; gap: .6rem; padding: .4rem .65rem .4rem .4rem; border-radius: 16px; margin-inline-end: .6rem; }
   .promo-media { width: 82px; height: 82px; border-radius: 12px; }
   .promo-name { font-size: .88rem; }
   .promo-pack { font-size: .68rem; }

@@ -522,7 +522,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var cheapest = packs[0];
         var realPacks = packs.filter(function (x) { return !x._base; });
         var packLabel = realPacks.length ? realPacks[0].label : cheapest.label;
-        if (realPacks.length > 1) { packLabel += ' + ' + (realPacks.length - 1) + ' عبوة'; }
+        if (realPacks.length > 1) { packLabel += ' · ' + realPacks.length + ' عبوات'; }
         var imgRaw = String(p.image || p.imageUrl || '');
         if (!imgRaw) { return; }
         var imgSrc = window.productImageSrc ? window.productImageSrc(key, imgRaw) : imgRaw;

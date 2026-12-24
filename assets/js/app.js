@@ -556,28 +556,16 @@ document.addEventListener('DOMContentLoaded', function () {
       if (sig === lastPromoRailSig && !rail.hidden && track.children.length) { return; }
       lastPromoRailSig = sig;
       function slideHtml(it, clone) {
-        var old = it.oldPrice > it.price
-          ? '<span class="promo-old">' + esc(promoPriceText(it.oldPrice)) + '</span>' : '';
         return '<a class="promo-slide" href="' + esc(it.href) + '"' +
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
-          ' aria-label="' + esc((clone ? '' : 'اطلب ') + it.name + ' — يبدأ من ' + promoPriceText(it.price)) + '">' +
-          '<span class="promo-media">' +
-            '<img src="' + esc(it.img) + '" alt="' + (clone ? '' : esc(it.name)) + '" width="208" height="208" loading="lazy" decoding="async">' +
-            '<span class="promo-tag"><i class="fa-solid ' + it.tagIcon + '"></i>' + esc(it.tag) + '</span>' +
-          '</span>' +
-          '<span class="promo-info">' +
-            '<span class="promo-name">' + esc(it.name) + '</span>' +
-            '<span class="promo-pack"><i class="fa-solid fa-box-open"></i>' + esc(it.pack) + '</span>' +
-            '<span class="promo-price-row"><span class="promo-price-label">يبدأ من</span>' +
-              '<span class="promo-price">' + esc(promoPriceText(it.price)) + '</span>' + old + '</span>' +
-            '<span class="promo-cta">اطلب العرض <i class="fa-solid fa-arrow-left"></i></span>' +
-          '</span>' +
+          ' aria-label="' + esc((clone ? '' : 'عرض ') + it.name) + '">' +
+          '<img src="' + esc(it.img) + '" alt="' + (clone ? '' : esc(it.name)) + '" width="336" height="336" loading="lazy" decoding="async">' +
         '</a>';
       }
       var firstSet = items.map(function (it) { return slideHtml(it, false); }).join('');
       var cloneSet = items.map(function (it) { return slideHtml(it, true); }).join('');
       track.innerHTML = firstSet + cloneSet;
-      track.style.setProperty('--promo-duration', Math.max(26, Math.min(72, items.length * 4.2)) + 's');
+      track.style.setProperty('--promo-duration', Math.max(20, Math.min(48, items.length * 3)) + 's');
       rail.hidden = false;
     }
     window.renderPromoRail = renderPromoRail;

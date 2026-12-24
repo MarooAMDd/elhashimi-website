@@ -560,8 +560,49 @@ document.addEventListener('DOMContentLoaded', function () {
     /* ---------- Homepage promo rail: products chosen for the top offers strip ---------- */
     // Only products flagged "شريط العروض (فوق)" in the admin panel appear here,
     // separately from the "sale" flag that feeds the offers tab below.
-    // Clicking a photo opens that product's page where the customer can order.
+    // Each tile keeps the uploaded photo's real aspect ratio (wide images stay
+    // wide); clicking a tile opens that product's page where the customer can order.
     var lastPromoRailSig = null;
+    var promoRailPaintId = 0;
+
+    // Product photos are served through Vercel's image optimizer for speed.
+    function promoOptimized(raw) {
+      if (!/^\/api\/product-image\?/i.test(raw)) { return { src: raw, srcset: '' }; }
+      var base = '/_vercel/image?url=' + encodeURIComponent(raw) + '&q=60&w=';
+      return {
+        src: base + '640',
+        srcset: [256, 400, 640, 960, 1280].map(function (w) { return base + w + ' ' + w + 'w'; }).join(', ')
+      };
+    }
+
+    function promoMeasureUrl(raw) {
+      if (/^\/api\/product-image\?/i.test(raw)) {
+        return '/_vercel/image?url=' + encodeURIComponent(raw) + '&q=60&w=400';
+      }
+      return raw;
+    }
+
+    // Load a small copy of each selected photo to read its natural dimensions
+    // before laying the track out, so the marquee wrap is measured accurately.
+    function loadPromoDims(items) {
+      return Promise.all(items.map(function (it) {
+        return new Promise(function (resolve) {
+          var done = false;
+          function finish(w, h) {
+            if (done) { return; }
+            done = true;
+            resolve({ w: w > 0 ? w : 1, h: h > 0 ? h : 1 });
+          }
+          var img = new Image();
+          img.onload = function () { finish(img.naturalWidth, img.naturalHeight); };
+          img.onerror = function () { finish(1, 1); };
+          img.src = promoMeasureUrl(it.img);
+          if (img.complete && img.naturalWidth) { finish(img.naturalWidth, img.naturalHeight); }
+          setTimeout(function () { finish(img.naturalWidth, img.naturalHeight); }, 5000);
+        });
+      }));
+    }
+
     function renderPromoRail() {
       var rail = document.getElementById('promoRail');
       var track = document.getElementById('promoTrack');
@@ -580,6 +621,7 @@ document.addEventListener('DOMContentLoaded', function () {
         items.push({ key: key, name: String(p.name || key), img: imgSrc, href: window.productHref(p, key) });
       });
       if (!items.length) {
+        promoRailPaintId++;
         track.style.animation = 'none';
         rail.hidden = true;
         track.innerHTML = '';
@@ -589,23 +631,26 @@ document.addEventListener('DOMContentLoaded', function () {
       var sig = items.map(function (it) { return [it.key, it.name, sigHash(it.img), it.href].join('|'); }).join(';;');
       if (sig === lastPromoRailSig && !rail.hidden && track.children.length) { return; }
       lastPromoRailSig = sig;
-      // Product photos are served through Vercel's image optimizer for speed.
-      function promoOptimized(raw) {
-        if (!/^\/api\/product-image\?/i.test(raw)) { return { src: raw, srcset: '' }; }
-        var base = '/_vercel/image?url=' + encodeURIComponent(raw) + '&q=60&w=';
-        return {
-          src: base + '640',
-          srcset: [256, 400, 640, 960].map(function (w) { return base + w + ' ' + w + 'w'; }).join(', ')
-        };
-      }
-      function slideHtml(it, clone) {
+      var paintId = ++promoRailPaintId;
+      loadPromoDims(items).then(function (dims) {
+        if (paintId !== promoRailPaintId) { return; }
+        paintPromoRail(rail, track, items, dims);
+      });
+    }
+
+    function paintPromoRail(rail, track, items, dims) {
+      function slideHtml(it, d, clone) {
         var opt = promoOptimized(it.img);
+        var ratio = d.w / d.h;
+        // Approximate rendered width so the browser picks the right srcset candidate.
+        var sizes = '(max-width: 719px) ' + Math.round(190 * ratio) + 'px, ' + Math.round(300 * ratio) + 'px';
         return '<a class="promo-slide" href="' + esc(it.href) + '"' +
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
+          ' style="--promo-ratio:' + ratio.toFixed(4) + '"' +
           ' aria-label="' + esc((clone ? '' : 'عرض ') + it.name) + '">' +
           '<img src="' + esc(opt.src) + '"' +
-            (opt.srcset ? ' srcset="' + esc(opt.srcset) + '" sizes="(max-width: 719px) 190px, (max-width: 1047px) 220px, (min-width: 1429px) 300px, 21vw"' : '') +
-            ' alt="' + (clone ? '' : esc(it.name)) + '" width="300" height="300" decoding="async"' +
+            (opt.srcset ? ' srcset="' + esc(opt.srcset) + '" sizes="' + sizes + '"' : '') +
+            ' alt="' + (clone ? '' : esc(it.name)) + '" width="' + d.w + '" height="' + d.h + '" decoding="async"' +
             (clone ? ' loading="lazy"' : ' loading="eager" fetchpriority="low"') + '>' +
         '</a>';
       }
@@ -618,7 +663,7 @@ document.addEventListener('DOMContentLoaded', function () {
           if (isFinite(mx) && mx < 0) { resumeRatio = Math.min(1, Math.max(0, -mx / oldWrap)); }
         } catch (e) { resumeRatio = 0; }
       }
-      var unitHtml = items.map(function (it) { return slideHtml(it, false); }).join('');
+      var unitHtml = items.map(function (it, i) { return slideHtml(it, dims[i], false); }).join('');
       track.style.animation = 'none';
       track.innerHTML = unitHtml;
       rail.hidden = false;
@@ -630,8 +675,8 @@ document.addEventListener('DOMContentLoaded', function () {
       var halfHtml = '';
       var cloneHtml = '';
       for (var r = 0; r < repeat; r++) {
-        halfHtml += items.map(function (it) { return slideHtml(it, false); }).join('');
-        cloneHtml += items.map(function (it) { return slideHtml(it, true); }).join('');
+        halfHtml += items.map(function (it, i) { return slideHtml(it, dims[i], false); }).join('');
+        cloneHtml += items.map(function (it, i) { return slideHtml(it, dims[i], true); }).join('');
       }
       track.innerHTML = halfHtml + cloneHtml;
       // Exact pixel distance from the first tile to its duplicate half.

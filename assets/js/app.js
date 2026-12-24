@@ -478,119 +478,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     window.renderHomeGallery = renderHomeGallery;
 
-    /* ---------- Homepage promo rail: auto-scrolling real product offers ---------- */
-    // Built from the live catalog (products + their packages/variants), so every
-    // product added or edited in the admin panel shows up here automatically
-    // with its real photo, package name and price. Clicking a card opens that
-    // product's page where the customer can choose the package and order.
-    var lastPromoRailSig = null;
-    function promoPriceText(n) {
-      if (window.CurrencySystem && typeof window.CurrencySystem.format === 'function') {
-        return window.CurrencySystem.format(Number(n) || 0);
-      }
-      return String(Number(n) || 0);
-    }
-    function renderPromoRail() {
-      var rail = document.getElementById('promoRail');
-      var track = document.getElementById('promoTrack');
-      if (!rail || !track) { return; }
-      var all = (typeof window.adminAllProducts === 'function' ? window.adminAllProducts() : []) || [];
-      var variantsAll = (window.StoreState && window.StoreState.get('app_admin_variants', {})) || {};
-      var items = [];
-      all.forEach(function (p) {
-        if (!p || p.hidden === true || p.hidden === 'true') { return; }
-        var key = String(p.key || '');
-        if (!key) { return; }
-        var variants = variantsAll[key] && typeof variantsAll[key] === 'object' ? variantsAll[key] : null;
-        var packs = [];
-        if (variants) {
-          Object.keys(variants).forEach(function (uid) {
-            var v = variants[uid];
-            if (!v || v.available === false) { return; }
-            var vp = Number(v.price);
-            if (!(vp > 0)) { return; }
-            var label = [v.size, v.packaging].filter(function (x) { return x; }).join(' · ');
-            packs.push({ label: label || 'عبوة', price: vp, oldPrice: Number(v.oldPrice) || 0 });
-          });
-        }
-        var basePrice = Number(p.price) || 0;
-        if (basePrice > 0) {
-          packs.push({ label: 'عبوة', price: basePrice, oldPrice: Number(p.oldPrice) || 0, _base: true });
-        }
-        if (!packs.length) { return; }
-        packs.sort(function (a, b) { return a.price - b.price; });
-        var cheapest = packs[0];
-        var realPacks = packs.filter(function (x) { return !x._base; });
-        var packLabel = realPacks.length ? realPacks[0].label : cheapest.label;
-        if (realPacks.length > 1) { packLabel += ' · ' + realPacks.length + ' عبوات'; }
-        var imgRaw = String(p.image || p.imageUrl || '');
-        if (!imgRaw) { return; }
-        var imgSrc = window.productImageSrc ? window.productImageSrc(key, imgRaw) : imgRaw;
-        if (!/^(?:https?:|data:image\/|\/)/i.test(imgSrc)) { imgSrc = ''; }
-        if (!imgSrc) { return; }
-        var tagText = 'عرض';
-        var tagIcon = 'fa-tag';
-        if (storeFlagOn(p.sale)) { tagText = 'عرض خاص'; tagIcon = 'fa-percent'; }
-        else if (storeFlagOn(p.best)) { tagText = 'الأكثر طلبًا'; tagIcon = 'fa-crown'; }
-        else if (storeFlagOn(p.new)) { tagText = 'جديد'; tagIcon = 'fa-sparkles'; }
-        else if (storeFlagOn(p.featured)) { tagText = 'مختار لك'; tagIcon = 'fa-star'; }
-        var oldPrice = 0;
-        packs.forEach(function (x) { if (x.oldPrice > x.price && (!oldPrice || x.oldPrice < oldPrice)) { oldPrice = x.oldPrice; } });
-        items.push({
-          key: key,
-          name: String(p.name || key),
-          cat: String(p.category || ''),
-          pack: packLabel,
-          price: cheapest.price,
-          oldPrice: oldPrice,
-          tag: tagText,
-          tagIcon: tagIcon,
-          img: imgSrc,
-          href: window.productHref(p, key)
-        });
-      });
-      if (!items.length) { rail.hidden = true; track.innerHTML = ''; lastPromoRailSig = null; return; }
-      var sig = items.map(function (it) {
-        return [it.key, it.name, it.cat, it.pack, it.price, it.oldPrice, it.tag, sigHash(it.img), it.href].join('|');
-      }).join(';;');
-      if (sig === lastPromoRailSig && !rail.hidden && track.children.length) { return; }
-      lastPromoRailSig = sig;
-      // Product photos are served by /api/product-image through Vercel's image
-      // optimizer: a 400-640px JPEG is 3x smaller than the full 960px packshot,
-      // and the browser loads it eagerly at page start (low priority) so the
-      // offer strip is already painted by the time the visitor scrolls to it.
-      function promoOptimized(raw) {
-        if (!/^\/api\/product-image\?/i.test(raw)) { return { src: raw, srcset: '' }; }
-        var base = '/_vercel/image?url=' + encodeURIComponent(raw) + '&q=60&w=';
-        return {
-          src: base + '640',
-          srcset: [256, 400, 640, 960].map(function (w) { return base + w + ' ' + w + 'w'; }).join(', ')
-        };
-      }
-      function slideHtml(it, clone) {
-        var opt = promoOptimized(it.img);
-        return '<a class="promo-slide" href="' + esc(it.href) + '"' +
-          (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
-          ' aria-label="' + esc((clone ? '' : 'عرض ') + it.name) + '">' +
-          '<img src="' + esc(opt.src) + '"' +
-            (opt.srcset ? ' srcset="' + esc(opt.srcset) + '" sizes="(max-width: 719px) 190px, (max-width: 1047px) 220px, (min-width: 1429px) 300px, 21vw"' : '') +
-            ' alt="' + (clone ? '' : esc(it.name)) + '" width="300" height="300" decoding="async"' +
-            (clone ? ' loading="lazy"' : ' loading="eager" fetchpriority="low"') + '>' +
-        '</a>';
-      }
-      var firstSet = items.map(function (it) { return slideHtml(it, false); }).join('');
-      var cloneSet = items.map(function (it) { return slideHtml(it, true); }).join('');
-      track.innerHTML = firstSet + cloneSet;
-      track.style.setProperty('--promo-duration', Math.max(72, Math.min(140, items.length * 7.5)) + 's');
-      rail.hidden = false;
-    }
-    window.renderPromoRail = renderPromoRail;
+
 
     /* ---------- Homepage product cards (store data, not static fallback) ---------- */
     function storeFlagOn(value) { return value === true || value === 1 || value === '1'; }
     window.renderStoreProducts = function () {
       try { renderHomeGallery(); } catch (e) { /* gallery is decorative */ }
-      try { renderPromoRail(); } catch (e) { /* promo rail is decorative */ }
       var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
       if (!overrides || typeof overrides !== 'object') { overrides = {}; }
       // Signature guard: realtime snapshots fire for ANY Firebase change

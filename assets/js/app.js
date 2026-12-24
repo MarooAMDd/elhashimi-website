@@ -555,11 +555,27 @@ document.addEventListener('DOMContentLoaded', function () {
       }).join(';;');
       if (sig === lastPromoRailSig && !rail.hidden && track.children.length) { return; }
       lastPromoRailSig = sig;
+      // Product photos are served by /api/product-image through Vercel's image
+      // optimizer: a 400-640px JPEG is 3x smaller than the full 960px packshot,
+      // and the browser loads it eagerly at page start (low priority) so the
+      // offer strip is already painted by the time the visitor scrolls to it.
+      function promoOptimized(raw) {
+        if (!/^\/api\/product-image\?/i.test(raw)) { return { src: raw, srcset: '' }; }
+        var base = '/_vercel/image?url=' + encodeURIComponent(raw) + '&q=60&w=';
+        return {
+          src: base + '640',
+          srcset: [256, 400, 640, 960].map(function (w) { return base + w + ' ' + w + 'w'; }).join(', ')
+        };
+      }
       function slideHtml(it, clone) {
+        var opt = promoOptimized(it.img);
         return '<a class="promo-slide" href="' + esc(it.href) + '"' +
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
           ' aria-label="' + esc((clone ? '' : 'عرض ') + it.name) + '">' +
-          '<img src="' + esc(it.img) + '" alt="' + (clone ? '' : esc(it.name)) + '" width="336" height="336" loading="lazy" decoding="async">' +
+          '<img src="' + esc(opt.src) + '"' +
+            (opt.srcset ? ' srcset="' + esc(opt.srcset) + '" sizes="(max-width: 719px) 190px, (max-width: 1047px) 220px, (min-width: 1429px) 300px, 21vw"' : '') +
+            ' alt="' + (clone ? '' : esc(it.name)) + '" width="300" height="300" decoding="async"' +
+            (clone ? ' loading="lazy"' : ' loading="eager" fetchpriority="low"') + '>' +
         '</a>';
       }
       var firstSet = items.map(function (it) { return slideHtml(it, false); }).join('');

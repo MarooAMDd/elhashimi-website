@@ -85,6 +85,6 @@ module.exports = async function handler(request, response) {
   response.statusCode = 200;
   response.setHeader('Content-Type', mime);
   response.setHeader('Content-Length', String(bytes.length));
-  response.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+  response.setHeader('Cache-Control', 'public, max-age=604800, s-maxage=86400, stale-while-revalidate=604800');
   response.end(bytes);
 };

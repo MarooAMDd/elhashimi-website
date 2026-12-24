@@ -27,7 +27,10 @@
     { key: 'best', attr: 'data-best', label: 'الأكثر مبيعًا', badge: 'badge badge-gold', panel: 'best' },
     { key: 'featured', attr: 'data-featured', label: 'منتج ذهبي', badge: 'badge badge-premium', panel: 'gold' },
     { key: 'new', attr: 'data-new', label: 'وصل حديثًا', badge: 'badge badge-olive', panel: 'new' },
-    { key: 'sale', attr: 'data-onsale', label: 'عروض', badge: 'badge badge-sale', panel: 'sale' }
+    { key: 'sale', attr: 'data-onsale', label: 'عروض', badge: 'badge badge-sale', panel: 'sale' },
+    // Top offers strip (promo rail above categories) — completely separate from
+    // the "sale" flag that feeds the offers tab and the shop offers filter.
+    { key: 'promo', attr: 'data-promo', label: 'شريط العروض (فوق)', badge: '', panel: '' }
   ];
 
   var DATA = global.STORE_DATA || { products: [], categories: [], variants: {}, images: [] };
@@ -744,7 +747,7 @@
     box.innerHTML = '';
     if (sale) { box.appendChild(sale.cloneNode(true)); }
     FLAGS.forEach(function (f) {
-      if (!flags[f.key]) { return; }
+      if (!flags[f.key] || !f.badge) { return; }
       // A preserved .badge-sale already represents the "sale" flag, so don't
       // add a second copy of the same badge on the next repaint.
       if (f.key === 'sale' && sale) { return; }
@@ -1161,7 +1164,7 @@
   function productForm(product) {
     var editing = !!(product && product.key);
     var p = product || {};
-    var flags = editing ? effectiveFlags(p.key, p) : { best: false, featured: false, new: false, sale: false };
+    var flags = editing ? effectiveFlags(p.key, p) : { best: false, featured: false, new: false, sale: false, promo: false };
     var specs = (editing && p.specs) || {};
     var specVisible = (editing && p.specVisible) || {};
     var specDefs = getSpecDefinitions();
@@ -1208,7 +1211,8 @@
       '<label class="ad-check"><input id="adNewBest" type="checkbox"' + (flags.best ? ' checked' : '') + '> الأكثر مبيعًا</label>' +
       '<label class="ad-check"><input id="adNewFeatured" type="checkbox"' + (flags.featured ? ' checked' : '') + '> منتج ذهبي</label>' +
       '<label class="ad-check"><input id="adNewIsNew" type="checkbox"' + (flags['new'] ? ' checked' : '') + '> وصل حديثًا</label>' +
-      '<label class="ad-check"><input id="adNewSale" type="checkbox"' + (flags.sale ? ' checked' : '') + '> عروض</label>' +
+      '<label class="ad-check"><input id="adNewSale" type="checkbox"' + (flags.sale ? ' checked' : '') + '> تبويب العروض (تحت)</label>' +
+      '<label class="ad-check"><input id="adNewPromo" type="checkbox"' + (flags.promo ? ' checked' : '') + '> شريط العروض (فوق)</label>' +
       '<label class="ad-check"><input id="adNewOrganic" type="checkbox"' + (editing ? (p.organic !== false ? ' checked' : '') : (p.organic ? ' checked' : '')) + '> عضوي</label>' +
       '<label class="ad-check"><input id="adNewVisible" type="checkbox"' + (p.hidden ? '' : ' checked') + '> ظاهر في المتجر</label>' +
       '</div></div>' +
@@ -1261,8 +1265,9 @@
       var o = overrides[p.key] || {};
       var flags = effectiveFlags(p.key, o);
       var flagBoxes = FLAGS.map(function (f) {
+        var adminLabel = f.key === 'sale' ? 'تبويب العروض (تحت)' : f.label;
         return '<label class="ad-check ad-flag"><input class="ad-p-flag" type="checkbox" data-key="' + esc(p.key) +
-          '" data-flag="' + f.key + '"' + (flags[f.key] ? ' checked' : '') + '> ' + f.label + '</label>';
+          '" data-flag="' + f.key + '"' + (flags[f.key] ? ' checked' : '') + '> ' + adminLabel + '</label>';
       }).join('');
       html += '<tr>' +
         '<td>' + imagePicker(o.image || p.image || '', 'ad-p-image') + '</td>' +
@@ -2382,7 +2387,8 @@
         best: flags.best,
         featured: flags.featured,
         new: flags.new,
-        sale: flags.sale
+        sale: flags.sale,
+        promo: flags.promo
       });
     });
     write(PRODUCTS_KEY, overrides);
@@ -2414,7 +2420,8 @@
       best: !!(get('adNewBest') && get('adNewBest').checked),
       featured: !!(get('adNewFeatured') && get('adNewFeatured').checked),
       'new': !!(get('adNewIsNew') && get('adNewIsNew').checked),
-      sale: !!(get('adNewSale') && get('adNewSale').checked)
+      sale: !!(get('adNewSale') && get('adNewSale').checked),
+      promo: !!(get('adNewPromo') && get('adNewPromo').checked)
     };
     var specs = Object.assign({}, existingProduct.specs || {});
     var specVisible = Object.assign({}, existingProduct.specVisible || {});
@@ -2453,6 +2460,7 @@
       featured: flags.featured,
       'new': flags['new'],
       sale: flags.sale,
+      promo: flags.promo,
       organic: !!(get('adNewOrganic') && get('adNewOrganic').checked),
       specs: specs,
       specVisible: specVisible

@@ -557,10 +557,105 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 
+    /* ---------- Homepage promo rail: products chosen for the top offers strip ---------- */
+    // Only products flagged "شريط العروض (فوق)" in the admin panel appear here,
+    // separately from the "sale" flag that feeds the offers tab below.
+    // Clicking a photo opens that product's page where the customer can order.
+    var lastPromoRailSig = null;
+    function renderPromoRail() {
+      var rail = document.getElementById('promoRail');
+      var track = document.getElementById('promoTrack');
+      if (!rail || !track) { return; }
+      var all = (typeof window.adminAllProducts === 'function' ? window.adminAllProducts() : []) || [];
+      var items = [];
+      all.forEach(function (p) {
+        if (!p || p.hidden === true || p.hidden === 'true') { return; }
+        if (!storeFlagOn(p.promo)) { return; }
+        var key = String(p.key || '');
+        if (!key) { return; }
+        var imgRaw = String(p.image || p.imageUrl || '');
+        if (!imgRaw) { return; }
+        var imgSrc = window.productImageSrc ? window.productImageSrc(key, imgRaw) : imgRaw;
+        if (!/^(?:https?:|data:image\/|\/)/i.test(imgSrc)) { return; }
+        items.push({ key: key, name: String(p.name || key), img: imgSrc, href: window.productHref(p, key) });
+      });
+      if (!items.length) {
+        track.style.animation = 'none';
+        rail.hidden = true;
+        track.innerHTML = '';
+        lastPromoRailSig = null;
+        return;
+      }
+      var sig = items.map(function (it) { return [it.key, it.name, sigHash(it.img), it.href].join('|'); }).join(';;');
+      if (sig === lastPromoRailSig && !rail.hidden && track.children.length) { return; }
+      lastPromoRailSig = sig;
+      // Product photos are served through Vercel's image optimizer for speed.
+      function promoOptimized(raw) {
+        if (!/^\/api\/product-image\?/i.test(raw)) { return { src: raw, srcset: '' }; }
+        var base = '/_vercel/image?url=' + encodeURIComponent(raw) + '&q=60&w=';
+        return {
+          src: base + '640',
+          srcset: [256, 400, 640, 960].map(function (w) { return base + w + ' ' + w + 'w'; }).join(', ')
+        };
+      }
+      function slideHtml(it, clone) {
+        var opt = promoOptimized(it.img);
+        return '<a class="promo-slide" href="' + esc(it.href) + '"' +
+          (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
+          ' aria-label="' + esc((clone ? '' : 'عرض ') + it.name) + '">' +
+          '<img src="' + esc(opt.src) + '"' +
+            (opt.srcset ? ' srcset="' + esc(opt.srcset) + '" sizes="(max-width: 719px) 190px, (max-width: 1047px) 220px, (min-width: 1429px) 300px, 21vw"' : '') +
+            ' alt="' + (clone ? '' : esc(it.name)) + '" width="300" height="300" decoding="async"' +
+            (clone ? ' loading="lazy"' : ' loading="eager" fetchpriority="low"') + '>' +
+        '</a>';
+      }
+      // Resume from the same spot instead of jumping back on a catalog rebuild.
+      var resumeRatio = 0;
+      var oldWrap = parseFloat(track.getAttribute('data-promo-wrap') || '0');
+      if (oldWrap > 1 && track.children.length && !rail.hidden) {
+        try {
+          var mx = new DOMMatrixReadOnly(getComputedStyle(track).transform).m41;
+          if (isFinite(mx) && mx < 0) { resumeRatio = Math.min(1, Math.max(0, -mx / oldWrap)); }
+        } catch (e) { resumeRatio = 0; }
+      }
+      var unitHtml = items.map(function (it) { return slideHtml(it, false); }).join('');
+      track.style.animation = 'none';
+      track.innerHTML = unitHtml;
+      rail.hidden = false;
+      // Repeat the selected products enough times that one loop cycle is wider
+      // than the rail, so even 1–2 selected products loop with no empty gaps.
+      var railW = rail.clientWidth || (window.innerWidth || 900);
+      var unitWidth = track.scrollWidth;
+      var repeat = unitWidth > 1 ? Math.max(1, Math.ceil((railW + 400) / unitWidth)) : 1;
+      var halfHtml = '';
+      var cloneHtml = '';
+      for (var r = 0; r < repeat; r++) {
+        halfHtml += items.map(function (it) { return slideHtml(it, false); }).join('');
+        cloneHtml += items.map(function (it) { return slideHtml(it, true); }).join('');
+      }
+      track.innerHTML = halfHtml + cloneHtml;
+      // Exact pixel distance from the first tile to its duplicate half.
+      var halfCount = items.length * repeat;
+      var wrap = 0;
+      if (track.children.length >= halfCount * 2) {
+        wrap = track.children[halfCount].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
+      }
+      if (!(wrap > 1)) { wrap = track.scrollWidth / 2; }
+      var duration = Math.max(30, Math.min(140, wrap / 31)); // steady ~31 px/s
+      track.setAttribute('data-promo-wrap', String(wrap));
+      track.style.setProperty('--promo-shift', (-wrap).toFixed(2) + 'px');
+      track.style.setProperty('--promo-duration', duration + 's');
+      void track.offsetWidth; // commit layout before handing motion to the GPU
+      track.style.animation = '';
+      track.style.animationDelay = resumeRatio > 0 ? (-resumeRatio * duration).toFixed(3) + 's' : '0s';
+    }
+    window.renderPromoRail = renderPromoRail;
+
     /* ---------- Homepage product cards (store data, not static fallback) ---------- */
     function storeFlagOn(value) { return value === true || value === 1 || value === '1'; }
     window.renderStoreProducts = function () {
       try { renderHomeGallery(); } catch (e) { /* gallery is decorative */ }
+      try { renderPromoRail(); } catch (e) { /* promo rail is decorative */ }
       var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
       if (!overrides || typeof overrides !== 'object') { overrides = {}; }
       // Signature guard: realtime snapshots fire for ANY Firebase change

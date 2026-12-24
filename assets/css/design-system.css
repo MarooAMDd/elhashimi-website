@@ -777,6 +777,81 @@ html:not(.js) .load-screen { display: none; }
 .status-chip.is-cancelled { background: #dc2626; color: #fff; }
 .status-chip.is-warn { background: #b45309; color: #fff; }
 
+/* ---------- 13b. Homepage promo rail (auto-scrolling offer images) ---------- */
+.promo-rail {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(.85rem, 1.8vw, 1.25rem) 0;
+  background:
+    radial-gradient(1200px 200px at 85% 0%, rgba(201, 154, 80, .24), transparent 65%),
+    linear-gradient(90deg, #2a1d15 0%, #3a291d 55%, #2a1d15 100%);
+  border-bottom: 1px solid rgba(201, 154, 80, .35);
+}
+/* The rail sits right above "أقسام الهاشمي": trim the section's top padding
+   so the moving offers appear directly over the heading. */
+.promo-rail + .section { padding-top: clamp(1.5rem, 3vw, 2.25rem); }
+.promo-rail[hidden] { display: none; }
+.promo-rail-inner {
+  position: relative;
+  /* LTR flow so the over-wide track starts at the left edge and slides left
+     across the full width (a max-content block in RTL would anchor right and
+     run off-screen). Each card flips its own text direction back to RTL. */
+  direction: ltr;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 4%, #000 96%, transparent 100%);
+}
+.promo-track {
+  display: flex;
+  flex-direction: row;
+  direction: ltr;
+  width: max-content;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  /* Runs on the GPU compositor: never pauses on hover/focus, never restarts,
+     and keeps flowing even while the main thread is busy. */
+  animation: promo-marquee var(--promo-duration, 90s) linear infinite;
+}
+@keyframes promo-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(var(--promo-shift, -50%), 0, 0); }
+}
+/* Offers are images only: a rounded product packshot tile, no text overlay. */
+.promo-slide {
+  direction: rtl;
+  flex: 0 0 auto;
+  display: block;
+  width: clamp(220px, 21vw, 300px);
+  aspect-ratio: 1 / 1;
+  margin-inline-end: clamp(.85rem, 1.6vw, 1.25rem);
+  border-radius: 24px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fffdf8, #f7ecda);
+  border: 2px solid rgba(201, 154, 80, .55);
+  box-shadow: 0 12px 24px -16px rgba(0, 0, 0, .75);
+  transition: transform .3s var(--ease-out), box-shadow .3s, border-color .3s;
+}
+.promo-slide:hover,
+.promo-slide:focus-visible {
+  transform: translateY(-4px) scale(1.03);
+  border-color: var(--honey);
+  box-shadow: 0 16px 28px -14px rgba(0, 0, 0, .85);
+  outline: none;
+}
+.promo-slide:focus-visible {
+  box-shadow: 0 0 0 3px var(--honey), 0 16px 28px -14px rgba(0, 0, 0, .85);
+}
+.promo-slide img {
+  width: 100%; height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+}
+@media (max-width: 719px) {
+  .promo-rail { padding: .7rem 0; }
+  .promo-slide { width: clamp(164px, 44vw, 190px); border-radius: 18px; margin-inline-end: .7rem; }
+}
+
 /* ---------- 13c. Ticker marquee ("مزايا المتجر") ---------- */
 /* The strip must extend to the RIGHT of the viewport so that, while it
    travels left, fresh phrases keep entering from the right with no gap.
@@ -812,5 +887,7 @@ html:not(.js) .load-screen { display: none; }
   .motion-item { opacity: 1 !important; transform: none !important; }
   .hero-bg img { transform: none !important; }
   body.motion-ready main { animation: none; }
+  .promo-track { animation: none !important; transform: none !important; }
+  .promo-slide[aria-hidden="true"] { display: none; }
   .ticker-track { animation: none !important; transform: none !important; }
 }

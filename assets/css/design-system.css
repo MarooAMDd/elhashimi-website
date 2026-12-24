@@ -806,7 +806,9 @@ html:not(.js) .load-screen { display: none; }
   direction: ltr;
   width: max-content;
   will-change: transform;
-  animation: promo-marquee var(--promo-duration, 36s) linear infinite;
+  backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+  animation: promo-marquee var(--promo-duration, 90s) linear infinite;
 }
 .promo-track:hover,
 .promo-track:focus-within { animation-play-state: paused; }
@@ -819,10 +821,10 @@ html:not(.js) .load-screen { display: none; }
   direction: rtl;
   flex: 0 0 auto;
   display: block;
-  width: clamp(176px, 16vw, 240px);
+  width: clamp(220px, 21vw, 300px);
   aspect-ratio: 1 / 1;
-  margin-inline-end: clamp(.7rem, 1.4vw, 1.05rem);
-  border-radius: 20px;
+  margin-inline-end: clamp(.85rem, 1.6vw, 1.25rem);
+  border-radius: 24px;
   overflow: hidden;
   background: linear-gradient(180deg, #fffdf8, #f7ecda);
   border: 2px solid rgba(201, 154, 80, .55);
@@ -846,8 +848,8 @@ html:not(.js) .load-screen { display: none; }
   pointer-events: none;
 }
 @media (max-width: 719px) {
-  .promo-rail { padding: .65rem 0; }
-  .promo-slide { width: clamp(132px, 36vw, 152px); border-radius: 16px; margin-inline-end: .6rem; }
+  .promo-rail { padding: .7rem 0; }
+  .promo-slide { width: clamp(164px, 44vw, 190px); border-radius: 18px; margin-inline-end: .7rem; }
 }
 
 /* ---------- 14. Reduced motion (accessibility) ---------- */

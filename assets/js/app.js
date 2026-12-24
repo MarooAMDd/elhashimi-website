@@ -565,7 +565,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var firstSet = items.map(function (it) { return slideHtml(it, false); }).join('');
       var cloneSet = items.map(function (it) { return slideHtml(it, true); }).join('');
       track.innerHTML = firstSet + cloneSet;
-      track.style.setProperty('--promo-duration', Math.max(24, Math.min(56, items.length * 3.6)) + 's');
+      track.style.setProperty('--promo-duration', Math.max(72, Math.min(140, items.length * 7.5)) + 's');
       rail.hidden = false;
     }
     window.renderPromoRail = renderPromoRail;

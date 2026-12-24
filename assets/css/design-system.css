@@ -808,9 +808,14 @@ html:not(.js) .load-screen { display: none; }
   will-change: transform;
   backface-visibility: hidden;
   transform: translate3d(0, 0, 0);
+  /* Runs on the GPU compositor: never pauses on hover/focus, never restarts,
+     and keeps flowing even while the main thread is busy. */
+  animation: promo-marquee var(--promo-duration, 90s) linear infinite;
 }
-.promo-track:hover,
-.promo-track:focus-within { /* paused by the script while hovered/focused */ }
+@keyframes promo-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(var(--promo-shift, -50%), 0, 0); }
+}
 /* Offers are images only: a rounded product packshot tile, no text overlay. */
 .promo-slide {
   direction: rtl;

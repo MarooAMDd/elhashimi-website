@@ -841,6 +841,27 @@
         .catch(function (err) { console.warn('Shipping webhook failed', err); return { ok: false, error: err && err.message ? err.message : String(err || 'network') }; });
     }
 
+    try {
+      if (typeof window.fbq === 'function' && window.readCart) {
+        var icItems = window.readCart();
+        if (icItems && icItems.length) {
+          var icValue = 0;
+          var icIds = [];
+          for (var ici = 0; ici < icItems.length; ici++) {
+            icValue += (Number(icItems[ici].price) || 0) * (Number(icItems[ici].qty) || 1);
+            if (icItems[ici].key || icItems[ici].uid) { icIds.push(String(icItems[ici].key || icItems[ici].uid)); }
+          }
+          window.fbq('track', 'InitiateCheckout', {
+            content_ids: icIds,
+            content_type: 'product',
+            num_items: icItems.length,
+            value: icValue,
+            currency: 'EGP'
+          });
+        }
+      }
+    } catch (e) {}
+
         var submitting = false;
     Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (button) {
       button.addEventListener('click', function () {
@@ -848,6 +869,23 @@
         var channel = button.getAttribute('data-submit-channel') === 'whatsapp' ? 'whatsapp' : 'platform';
         var order = buildOrder(channel);
         if (!order) { return; }
+        try {
+          if (typeof window.fbq === 'function') {
+            var pIds = [];
+            var pItems = Array.isArray(order.items) ? order.items : [];
+            for (var pi = 0; pi < pItems.length; pi++) {
+              if (pItems[pi].key || pItems[pi].uid) { pIds.push(String(pItems[pi].key || pItems[pi].uid)); }
+            }
+            window.fbq('track', 'Purchase', {
+              content_ids: pIds,
+              content_type: 'product',
+              num_items: pItems.length,
+              value: Number(order.total) || 0,
+              currency: 'EGP',
+              order_id: String(order.orderRef || '')
+            });
+          }
+        } catch (e) {}
         submitting = true;
         Array.prototype.forEach.call(form.querySelectorAll('[data-submit-channel]'), function (b) { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
         if (button) {

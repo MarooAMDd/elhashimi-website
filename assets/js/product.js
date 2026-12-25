@@ -486,6 +486,18 @@ document.addEventListener('DOMContentLoaded', function () {
     // The real product (title, category, packages, price) is painted now,
     // so the skeleton guard can be released in the same frame.
     document.documentElement.classList.remove('pd-pending');
+    try {
+        if (typeof window.fbq === 'function') {
+            var vcPrice = (selected && Number(selected.price)) || Number(root.getAttribute('data-product-price')) || 0;
+            window.fbq('track', 'ViewContent', {
+                content_ids: [String(productKey || root.getAttribute('data-product-key') || '')],
+                content_name: String(productName || root.getAttribute('data-product-name') || ''),
+                content_type: 'product',
+                value: vcPrice,
+                currency: 'EGP'
+            });
+        }
+    } catch (e) {}
     loadPackages();
 
     /* ---------- Hooks used by the admin panel ---------- */

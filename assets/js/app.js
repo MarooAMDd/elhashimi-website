@@ -214,6 +214,18 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         }
         window.writeCart(list);
+        try {
+            if (typeof window.fbq === 'function') {
+                window.fbq('track', 'AddToCart', {
+                    content_ids: [String(item.key || item.productKey || item.uid || '')],
+                    content_name: String(item.name || ''),
+                    content_type: 'product',
+                    value: Number(item.price) || 0,
+                    currency: 'EGP',
+                    num_items: add
+                });
+            }
+        } catch (e) {}
     };
     window.formatMoney = function (n) {
         if (window.CurrencySystem && typeof window.CurrencySystem.format === 'function') {

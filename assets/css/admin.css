@@ -24,8 +24,8 @@ html.pd-pending #productDetail .product-detail::after{content:"";position:absolu
 .ad-chat-form .ad-input{flex:1;direction:rtl;text-align:right}
 @media(max-width:600px){.ad-chat-box{max-height:92vh;border-radius:12px}.ad-chat-form{padding:.6rem}}
 
-/* admin entry hidden - opened via footer link */
-.ad-fab,#adPeek,.edge-peek--right{display:none !important;}
+/* admin entry: hide the old edge-peek button, keep the FAB launcher visible */
+#adPeek,.edge-peek--right{display:none !important;}
 .footer-admin-link{display:inline-block;margin-top:8px;font-size:12px;opacity:.7;text-decoration:underline;color:inherit;} .footer-admin-link:hover{opacity:1;}
 
 /* Ship button loading/click state */

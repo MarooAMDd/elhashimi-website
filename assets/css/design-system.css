@@ -913,3 +913,6 @@ html:not(.js) .load-screen { display: none; }
   .promo-slide[aria-hidden="true"] { display: none; }
   .ticker-track { animation: none !important; transform: none !important; }
 }
+
+/* Admin entry point removed from the storefront; use ?admin=1 */
+#adPeek,.edge-peek--right,.ad-fab{display:none !important;}

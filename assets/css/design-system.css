@@ -837,7 +837,7 @@ html:not(.js) .load-screen { display: none; }
 }
 /* Offers are images only: a rounded product packshot tile, no text overlay. */
 .promo-slide {
-  --promo-h: clamp(220px, 21vw, 300px);
+  --promo-h: clamp(280px, 26vw, 380px);
   direction: rtl;
   flex: 0 0 auto;
   display: block;
@@ -871,7 +871,7 @@ html:not(.js) .load-screen { display: none; }
 }
 @media (max-width: 719px) {
   .promo-rail { padding: .7rem 0; }
-  .promo-slide { --promo-h: clamp(156px, 40vw, 190px); border-radius: 18px; margin-inline-end: .7rem; }
+  .promo-slide { --promo-h: clamp(200px, 48vw, 260px); border-radius: 18px; margin-inline-end: .7rem; }
 }
 
 /* ---------- 13c. Ticker marquee ("مزايا المتجر") ---------- */

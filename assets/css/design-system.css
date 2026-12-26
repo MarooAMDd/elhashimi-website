@@ -831,6 +831,13 @@ html:not(.js) .load-screen { display: none; }
      and keeps flowing even while the main thread is busy. */
   animation: promo-marquee var(--promo-duration, 90s) linear infinite;
 }
+/* Few selected products (or just one): show each once, centered, no clones. */
+.promo-rail--static .promo-track {
+  width: 100%;
+  justify-content: center;
+  animation: none !important;
+  transform: none !important;
+}
 @keyframes promo-marquee {
   from { transform: translate3d(0, 0, 0); }
   to   { transform: translate3d(var(--promo-shift, -50%), 0, 0); }

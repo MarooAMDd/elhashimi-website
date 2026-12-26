@@ -621,11 +621,13 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!rail || !track) { return; }
       var all = (typeof window.adminAllProducts === 'function' ? window.adminAllProducts() : []) || [];
       var items = [];
+      var seen = {};
       all.forEach(function (p) {
         if (!p || p.hidden === true || p.hidden === 'true') { return; }
         if (!storeFlagOn(p.promo)) { return; }
         var key = String(p.key || '');
-        if (!key) { return; }
+        if (!key || seen[key]) { return; }
+        seen[key] = true;
         var imgRaw = String(p.image || p.imageUrl || '');
         if (!imgRaw) { return; }
         var imgSrc = window.productImageSrc ? window.productImageSrc(key, imgRaw) : imgRaw;
@@ -655,7 +657,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var opt = promoOptimized(it.img);
         var ratio = d.w / d.h;
         // Approximate rendered width so the browser picks the right srcset candidate.
-        var sizes = '(max-width: 719px) ' + Math.round(190 * ratio) + 'px, ' + Math.round(300 * ratio) + 'px';
+        var sizes = '(max-width: 719px) ' + Math.round(260 * ratio) + 'px, ' + Math.round(380 * ratio) + 'px';
         return '<a class="promo-slide" href="' + esc(it.href) + '"' +
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
           ' style="--promo-ratio:' + ratio.toFixed(4) + '"' +
@@ -679,25 +681,30 @@ document.addEventListener('DOMContentLoaded', function () {
       track.style.animation = 'none';
       track.innerHTML = unitHtml;
       rail.hidden = false;
-      // Repeat the selected products enough times that one loop cycle is wider
-      // than the rail, so even 1–2 selected products loop with no empty gaps.
+      rail.classList.remove('promo-rail--static');
       var railW = rail.clientWidth || (window.innerWidth || 900);
       var unitWidth = track.scrollWidth;
-      var repeat = unitWidth > 1 ? Math.max(1, Math.ceil((railW + 400) / unitWidth)) : 1;
-      var halfHtml = '';
-      var cloneHtml = '';
-      for (var r = 0; r < repeat; r++) {
-        halfHtml += items.map(function (it, i) { return slideHtml(it, dims[i], false); }).join('');
-        cloneHtml += items.map(function (it, i) { return slideHtml(it, dims[i], true); }).join('');
+      // Each chosen product appears exactly once per cycle (no side-by-side
+      // repeats). Only add one duplicate half for a seamless loop when the
+      // selection is wide enough to cover the rail; otherwise show the
+      // selection once, centered, so a single product never appears twice.
+      if (unitWidth < railW + 40) {
+        rail.classList.add('promo-rail--static');
+        track.setAttribute('data-promo-wrap', '0');
+        track.style.removeProperty('--promo-shift');
+        track.style.removeProperty('--promo-duration');
+        track.style.animation = 'none';
+        track.style.animationDelay = '0s';
+        return;
       }
-      track.innerHTML = halfHtml + cloneHtml;
-      // Exact pixel distance from the first tile to its duplicate half.
-      var halfCount = items.length * repeat;
+      var cloneHtml = items.map(function (it, i) { return slideHtml(it, dims[i], true); }).join('');
+      track.innerHTML = unitHtml + cloneHtml;
+      var halfCount = items.length;
       var wrap = 0;
       if (track.children.length >= halfCount * 2) {
         wrap = track.children[halfCount].getBoundingClientRect().left - track.children[0].getBoundingClientRect().left;
       }
-      if (!(wrap > 1)) { wrap = track.scrollWidth / 2; }
+      if (!(wrap > 1)) { wrap = unitWidth; }
       var duration = Math.max(30, Math.min(140, wrap / 31)); // steady ~31 px/s
       track.setAttribute('data-promo-wrap', String(wrap));
       track.style.setProperty('--promo-shift', (-wrap).toFixed(2) + 'px');
@@ -706,6 +713,7 @@ document.addEventListener('DOMContentLoaded', function () {
       track.style.animation = '';
       track.style.animationDelay = resumeRatio > 0 ? (-resumeRatio * duration).toFixed(3) + 's' : '0s';
     }
+
     window.renderPromoRail = renderPromoRail;
 
     /* ---------- Homepage product cards (store data, not static fallback) ---------- */

@@ -45,12 +45,14 @@
     return loading;
   }
 
-  window.loadAdminPanel = function () {
+  function loadAll() {
     return loadCSS().then(load);
-  };
+  }
+
+  window.loadAdminPanel = loadAll;
 
   function openAdmin() {
-    load().then(function () {
+    loadAll().then(function () {
       var tries = 0;
       var t = setInterval(function () {
         tries++;
@@ -61,7 +63,7 @@
         if (tries > 40) { clearInterval(t); }
       }, 100);
     }).catch(function () {
-      if (window.showToast) { window.showToast('تعذّر فتح لوحة الإدارة. حاول مرة أخرى.'); }
+      if (window.showToast) { window.showToast('\u062a\u0639\u0630\u0631 \u0641\u062a\u062d \u0644\u0648\u062d\u0629 \u0627\u0644\u0625\u062f\u0627\u0631\u0629. \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.'); }
       else { console.error('admin panel failed to open'); }
     });
   }

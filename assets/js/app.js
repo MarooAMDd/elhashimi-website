@@ -1362,17 +1362,17 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         var waPeek = addPeek('waPeek', 'left', '.wa-float', 'إظهار زر واتساب', 'fa-brands fa-whatsapp');
-        var adPeek = addPeek('adPeek', 'right', '.ad-fab', 'إظهار لوحة الإدارة', 'fa-solid fa-shield-halved');
+        var adPeek = addPeek('adPeek', 'right', '.ad-fab', '\u0625\u0638\u0647\u0627\u0631 \u0644\u0648\u062d\u0629 \u0627\u0644\u0625\u062f\u0627\u0631\u0629', 'fa-solid fa-shield-halved');
 
         /* Same idea as the WhatsApp mark: put the store's own small logo on the
-           admin handle. Reading it from the header keeps subfolder paths and
-           any logo changed from the admin panel correct. */
-        var brandLogo = document.querySelector('.brand-logo-img');
+           admin handle. Reading it from the header keeps subfolder previews and
+           admin-edited logo sources working, and the favicon stays as a fallback. */
+        var brandLogo = document.querySelector('.brand .brand-logo, .brand img');
         if (brandLogo && adPeek && (brandLogo.currentSrc || brandLogo.src)) {
             var logo = document.createElement('img');
             logo.className = 'edge-peek-logo';
             logo.src = brandLogo.currentSrc || brandLogo.src;
-            logo.alt = 'شعار الهاشمي للعسل الجبلي';
+            logo.alt = '\u0634\u0639\u0627\u0631 \u0627\u0644\u0647\u0627\u0634\u0645\u064a';
             adPeek.innerHTML = '';
             adPeek.appendChild(logo);
         }
@@ -1391,7 +1391,18 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         bind(waPeek, '.wa-float');
-        bind(adPeek, '.ad-fab');
+        // Admin entry: open the admin panel directly (FAB is hidden by CSS).
+        if (adPeek) {
+            adPeek.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var p = window.loadAdminPanel ? window.loadAdminPanel() : Promise.resolve();
+                p.then(function () {
+                    if (typeof window.__openAdminPanel === 'function') window.__openAdminPanel();
+                    else if (typeof window.openAdminPanel === 'function') window.openAdminPanel();
+                }).catch(function () {});
+            }, { capture: true });
+        }
 
         function closeAll() {
             document.querySelectorAll('.wa-float.is-revealed, .ad-fab.is-revealed').forEach(function (el) {

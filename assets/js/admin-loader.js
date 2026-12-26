@@ -5,9 +5,21 @@
   window.__adminLoaderInstalled = true;
 
   var SRC = 'assets/js/admin.js?v=20261225a';
+  var CSS_SRC = 'assets/css/admin.css?v=20261226a';
   var DESC_SRC = 'assets/js/product-description.js?v=20261216b';
   var loaded = false;
   var loading = null;
+
+  function loadCSS() {
+    return new Promise(function (resolve) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = CSS_SRC;
+      link.onload = resolve;
+      link.onerror = resolve; // don't block admin.js if CSS fails
+      document.head.appendChild(link);
+    });
+  }
 
   function load() {
     if (loaded) return Promise.resolve();
@@ -33,7 +45,9 @@
     return loading;
   }
 
-  window.loadAdminPanel = load;
+  window.loadAdminPanel = function () {
+    return loadCSS().then(load);
+  };
 
   function openAdmin() {
     load().then(function () {

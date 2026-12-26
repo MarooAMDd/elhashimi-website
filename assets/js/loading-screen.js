@@ -114,11 +114,11 @@
     // Confirmed = the first Firebase snapshot has been applied. The grace
     // period only releases the logo early when Firebase is too slow to
     // confirm in time and the catalog we already have is fully painted.
-    var confirmed = window.STORE_BOOTED === true || window.STORE_SNAPSHOT_CONFIRMED === true || elapsed >= 15000;
+    var confirmed = window.STORE_BOOTED === true || window.STORE_SNAPSHOT_CONFIRMED === true || elapsed >= 6000;
     var ready = complete && confirmed;
     readyStreak = ready ? readyStreak + 1 : 0;
     if (readyStreak >= 2) { finish(); return; }
-    if (elapsed > 25000) { finish(); return; }
+    if (elapsed > 10000) { finish(); return; }
   }
 
   window.setInterval(check, 200);

@@ -240,10 +240,12 @@ body { overflow-x: clip; }
   border: 1px solid rgba(234, 217, 189, .9);
   box-shadow: 0 6px 20px -14px rgba(48, 32, 22, .25);
   transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .45s ease, border-color .35s ease;
-  will-change: transform;
   transform-origin: center bottom;
+  content-visibility: auto;
+  contain-intrinsic-size: 310px 460px;
 }
 .product-card:hover {
+  will-change: transform;
   transform: translateY(-18px) scale(1.04);
   box-shadow: 0 40px 70px -22px rgba(48, 32, 22, .45), 0 18px 32px -14px rgba(201, 154, 80, .36);
   border-color: rgba(201, 154, 80, .9);

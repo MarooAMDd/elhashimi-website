@@ -50,6 +50,7 @@
     { id: 'overview', label: 'نظرة عامة', icon: 'gauge-high' },
     { id: 'categories', label: 'الأقسام', icon: 'layer-group' },
     { id: 'products', label: 'المنتجات', icon: 'jar' },
+    { id: 'promo', label: 'العروض', icon: 'tag' },
     { id: 'packages', label: 'العبوات', icon: 'box-open' },
     { id: 'images', label: 'الصور', icon: 'images' },
     { id: 'orders', label: 'الطلبات', icon: 'receipt' },
@@ -58,7 +59,6 @@
     { id: 'messages', label: 'الرسائل', icon: 'envelope' },
     { id: 'settings', label: 'الإعدادات', icon: 'sliders' },
     { id: 'backup', label: 'النسخ', icon: 'file-export' },
-    { id: 'promo', label: 'العروض', icon: 'tag' }
   ];
 
   var DEFAULT_SETTINGS = {
@@ -1269,25 +1269,41 @@
   // When set, the products tab renderer filters the product list to the
   // products selected for the top offers strip (the "promo" tab).
   var PROMO_FILTER = null;
+  var OFFERS_PICKER_OPEN = false;
 
   function renderProducts() {
     var overrides = read(PRODUCTS_KEY, {});
     var products = getAllProducts();
-    var html = '<h3>إدارة المنتجات</h3>' +
+    var isOffers = activeTab === 'promo';
+    var html = '';
+    if (isOffers) {
+      html = '<h3>العروض</h3>' +
+        '<p class="ad-hint">المنتجات التي تظهر في شريط العروض أعلى الصفحة الرئيسية. اضغط «إضافة عروض» لاختيار المنتجات، و«إزالة» لإخراج أي منتج من الشريط.</p>' +
+        '<div class="ad-row" style="margin-bottom:.8rem">' +
+        '<button class="ad-btn" type="button" data-act="add-offers"><i class="fa-solid fa-plus"></i> إضافة عروض</button>' +
+        '<button class="ad-btn ghost" type="button" data-act="save-products"><i class="fa-solid fa-floppy-disk"></i> حفظ العروض</button></div>' +
+        (OFFERS_PICKER_OPEN ? offersPickerHtml(products) : '');
+    } else {
+      html = '<h3>إدارة المنتجات</h3>' +
       '<p class="ad-hint">أضف منتجاً جديداً بكل تفاصيله من النموذج التالي، أو عدّل المنتجات الموجودة في الجدول. اختر التصنيفات من «إضافة منتج جديد» أو من خانة «التصنيف» في الجدول. الحفظ يطبّق فوراً على كل الصفحات.</p>' +
       '<div class="ad-row" style="margin-bottom:.8rem">' +
       '<button class="ad-btn" type="button" data-act="add-new-product"><i class="fa-solid fa-plus"></i> إضافة منتج جديد</button>' +
       '<button class="ad-btn" type="button" data-act="save-products"><i class="fa-solid fa-floppy-disk"></i> حفظ التغييرات</button>' +
       '<button class="ad-btn ghost" type="button" data-act="reset-products"><i class="fa-solid fa-rotate-left"></i> استعادة الأسعار الأصلية</button></div>' +
-      '<div class="ad-table-wrap"><table class="ad-table"><thead><tr>' +
-      '<th>الصورة</th><th>المنتج</th><th>السعر</th><th>القسم</th><th>التصنيف</th><th>الظهور</th><th>تفاصيل</th><th>صفحة المنتج</th><th></th>' +
-      '</tr></thead><tbody>';
+        '';
+    }
 
     var list = (PROMO_FILTER && activeTab === 'promo') ? products.filter(PROMO_FILTER) : products;
+    if (isOffers && !list.length) {
+      html += '<div class="ad-empty">لا توجد عروض حالياً. اضغط «إضافة عروض» لاختيار منتجات تظهر في شريط العروض.</div>';
+    } else {
+      html += '<div class="ad-table-wrap"><table class="ad-table"><thead><tr>' +
+      '<th>الصورة</th><th>المنتج</th><th>السعر</th><th>القسم</th><th>التصنيف</th><th>الظهور</th><th>تفاصيل</th><th>صفحة المنتج</th><th></th>' +
+      '</tr></thead><tbody>';
     list.forEach(function (p) {
       var o = overrides[p.key] || {};
       var flags = effectiveFlags(p.key, o);
-      var flagBoxes = FLAGS.map(function (f) {
+      var flagBoxes = FLAGS.filter(function (f) { return !isOffers || f.key === 'promo'; }).map(function (f) {
         var adminLabel = f.key === 'sale' ? 'تبويب العروض (تحت)' : f.label;
         return '<label class="ad-check ad-flag"><input class="ad-p-flag" type="checkbox" data-key="' + esc(p.key) +
           '" data-flag="' + f.key + '"' + (flags[f.key] ? ' checked' : '') + '> ' + adminLabel + '</label>';
@@ -1303,12 +1319,13 @@
         '<td><label class="ad-check"><input class="ad-p-visible" type="checkbox" data-key="' + esc(p.key) + '"' + (o.hidden ? '' : ' checked') + '> ظاهر</label></td>' +
         '<td><button class="ad-btn ghost tiny" type="button" data-act="edit-product" data-key="' + esc(p.key) + '"><i class="fa-solid fa-sliders"></i> تعديل</button></td>' +
         '<td><a class="ad-btn ghost tiny" href="' + esc(localPath(p.url || customProductUrl(p.key))) + '">فتح <i class="fa-solid fa-arrow-left"></i></a></td>' +
-        '<td>' + (p._created ? '<button class="ad-btn danger tiny" type="button" data-act="del-product" data-key="' + esc(p.key) + '"><i class="fa-solid fa-trash-can"></i></button>' : '') + '</td>' +
+        '<td>' + (isOffers ? '<button class="ad-btn ghost tiny" type="button" data-act="remove-offer" data-key="' + esc(p.key) + '" title="إزالة من العروض"><i class="fa-solid fa-xmark"></i> إزالة</button>' : '') + (p._created ? '<button class="ad-btn danger tiny" type="button" data-act="del-product" data-key="' + esc(p.key) + '"><i class="fa-solid fa-trash-can"></i></button>' : '') + '</td>' +
         '</tr>';
     });
-    html += '</tbody></table></div>';
+      html += '</tbody></table></div>';
+    }
     var editing = editingProductKey && productByKey(editingProductKey);
-    refs.body.innerHTML = '<div class="ad-pane" data-pane="products">' +
+    refs.body.innerHTML = '<div class="ad-pane" data-pane="' + (isOffers ? 'promo' : 'products') + '">' +
       (editing ? productForm(editing) : '') + html + '</div>';
     if (editing) {
       var form = doc.getElementById('adNewProductForm');
@@ -1321,15 +1338,36 @@
     }
   }
 
-  // The "promo" tab lists only the products that already belong to one of
-  // the other tab groups (best / featured / new / sale), so the admin can
-  // then toggle the "promo" (top offers strip) flag for them.
+  // The "promo" tab manages the top offers strip (the ad tiles). It starts
+  // empty and only lists products that were added to the strip via the
+  // "إضافة عروض" button. The strip is mutually exclusive with the tab groups.
   function renderPromoTab() {
     PROMO_FILTER = function (p) {
       var f = effectiveFlags(p.key);
-      return !!(f && (f.best || f.featured || f.new || f.sale));
+      return !!(f && f.promo);
     };
     renderProducts();
+  }
+
+  function offersPickerHtml(products) {
+    var overrides = read(PRODUCTS_KEY, {});
+    var avail = products.filter(function (p) {
+      return !effectiveFlags(p.key, overrides[p.key] || {}).promo;
+    });
+    if (!avail.length) {
+      return '<div class="ad-offers-picker"><div class="ad-empty">كل المنتجات مضافة إلى العروض بالفعل.</div>' +
+        '<div class="ad-row" style="margin-top:.6rem"><button class="ad-btn ghost" type="button" data-act="cancel-add-offers">إلغاء</button></div></div>';
+    }
+    var html = '<div class="ad-offers-picker">' +
+      '<p class="ad-hint">اختر المنتجات التي تريد إضافتها إلى شريط العروض. المنتج الذي يظهر في شريط العروض لا يظهر في تبويبات المجموعات (الأكثر مبيعاً / الذهب / الجديد / العروض).</p>' +
+      '<div class="ad-offers-list">';
+    avail.forEach(function (p) {
+      html += '<label class="ad-check"><input type="checkbox" class="ad-offer-pick" value="' + esc(p.key) + '"> ' + esc(p.name || p.key) + '</label>';
+    });
+    html += '</div><div class="ad-row" style="margin-top:.7rem">' +
+      '<button class="ad-btn" type="button" data-act="confirm-add-offers"><i class="fa-solid fa-plus"></i> إضافة المحدد</button>' +
+      '<button class="ad-btn ghost" type="button" data-act="cancel-add-offers">إلغاء</button></div></div>';
+    return html;
   }
 
   function productOptions(selected) {
@@ -2238,6 +2276,7 @@
   function switchTab(id) {
     if (!RENDERERS[id]) return;
     activeTab = id;
+    if (id !== 'promo') { OFFERS_PICKER_OPEN = false; }
     Array.prototype.forEach.call(refs.tabs.querySelectorAll('.ad-tab'), function (btn) {
       var on = btn.getAttribute('data-tab') === id;
       btn.classList.toggle('is-active', on);
@@ -2682,6 +2721,31 @@
       if (global.confirm('ستتم استعادة المنتجات الأصلية وحذف المنتجات المضافة. هل أنت متأكد؟')) {
         if (global.StoreState) { global.StoreState.remove(PRODUCTS_KEY); } global.location.reload();
       }
+      return;
+    }
+    if (action === 'add-offers') { OFFERS_PICKER_OPEN = true; renderActive(); return; }
+    if (action === 'cancel-add-offers') { OFFERS_PICKER_OPEN = false; renderActive(); return; }
+    if (action === 'confirm-add-offers') {
+      var picked = [];
+      Array.prototype.forEach.call(refs.body.querySelectorAll('.ad-offer-pick:checked'), function (box) { picked.push(box.value); });
+      if (!picked.length) { notify('اختر منتجاً واحداً على الأقل'); return; }
+      var offerOverrides = read(PRODUCTS_KEY, {});
+      picked.forEach(function (key) {
+        offerOverrides[key] = Object.assign({}, offerOverrides[key] || {}, {
+          best: false, featured: false, 'new': false, sale: false, promo: true
+        });
+      });
+      write(PRODUCTS_KEY, offerOverrides);
+      OFFERS_PICKER_OPEN = false;
+      commit('تمت إضافة المنتجات إلى العروض', true);
+      return;
+    }
+    if (action === 'remove-offer') {
+      if (!target) { return; }
+      var rmOverrides = read(PRODUCTS_KEY, {});
+      rmOverrides[target] = Object.assign({}, rmOverrides[target] || {}, { promo: false });
+      write(PRODUCTS_KEY, rmOverrides);
+      commit('تمت إزالة المنتج من العروض', true);
       return;
     }
     if (action === 'add-new-product') {

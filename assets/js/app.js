@@ -786,6 +786,13 @@ document.addEventListener('DOMContentLoaded', function () {
           // Render any saved product record (created or edited) so nothing is hidden.
           var isProduct = (o._created === true) || o.name || o.price != null || o.category;
           if (!isProduct) { return; }
+          // Offers-strip products are shown only in the top strip.
+          if (storeFlagOn(o.promo)) {
+            Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (existing) {
+              if (existing.getAttribute('data-key') === key && existing.parentNode) { existing.parentNode.removeChild(existing); }
+            });
+            return;
+          }
           var card = null;
           Array.prototype.forEach.call(grid.querySelectorAll('.product-card[data-key]'), function (existing) {
             if (existing.getAttribute('data-key') === key) { card = existing; }
@@ -875,6 +882,9 @@ document.addEventListener('DOMContentLoaded', function () {
           var isProduct = (o._created === true) || o.name || o.price != null || o.category;
           if (!isProduct) { return; }
           if (o.hidden) { return; }
+          // Products marked for the top offers strip live only in the strip,
+          // never in the homepage product tabs.
+          if (storeFlagOn(o.promo)) { return; }
           var flags = {
             best: o.best == null ? false : storeFlagOn(o.best),
             featured: o.featured == null ? false : storeFlagOn(o.featured),

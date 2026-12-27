@@ -85,5 +85,3 @@ html.pd-pending #productDetail .product-detail::after{content:"";position:absolu
 .ad-login-close:active{transform:scale(.94)}
 .ad-login-close i{pointer-events:none}
 
-.ad-offers-picker{background:#faf5ea;border:1px solid #ecdfc2;border-radius:13px;padding:.9rem;margin-bottom:.9rem}
-.ad-offers-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.45rem .9rem;max-height:260px;overflow:auto;padding:.2rem}

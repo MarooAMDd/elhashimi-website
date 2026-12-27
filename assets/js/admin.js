@@ -2357,6 +2357,16 @@
   function isImageProxyUrl(value) { return /^\/api\/product-image\?/.test(String(value || '').trim()); }
 
   function saveProducts() {
+    // Sync the quick-table image input with the product form image when the
+    // form is open for that product, so a changed image is not reverted.
+    var formImg = refs.body.querySelector('.ad-np-image');
+    var formKey = refs.body.querySelector('#adNewKey');
+    if (formImg && formKey && formKey.value) {
+      var rowImg = refs.body.querySelector('.ad-p-image[data-key="' + formKey.value + '"]');
+      if (rowImg && rowImg.value.trim() !== formImg.value.trim()) {
+        rowImg.value = formImg.value.trim();
+      }
+    }
     var overrides = read(PRODUCTS_KEY, {});
     Array.prototype.forEach.call(refs.body.querySelectorAll('.ad-p-name'), function (input) {
       var key = input.getAttribute('data-key');
@@ -2366,8 +2376,8 @@
       var image = refs.body.querySelector('.ad-p-image[data-key="' + key + '"]') ||
         input.closest('tr').querySelector('.ad-p-image');
       var base = productByKey(key) || {};
-      var imageValue = image ? image.value.trim() : (base.image || '');
-      if (isImageProxyUrl(imageValue) || isImageProxyUrl(base.image)) {
+      var imageValue = (image && image.value.trim() !== '') ? image.value.trim() : (base.image || '');
+      if (isImageProxyUrl(imageValue)) {
         notify('بيانات صور المنتجات لسه بتتحمل من السيرفر — استنى لحظة وأعد الحفظ');
         return;
       }
@@ -2437,7 +2447,7 @@
 
     var products = read(PRODUCTS_KEY, {});
     var newProductImage = get('adNewName') && refs.body.querySelector('.ad-np-image') ? refs.body.querySelector('.ad-np-image').value.trim() : '';
-    if (isImageProxyUrl(newProductImage) || isImageProxyUrl((products[key] || {}).image)) {
+    if (isImageProxyUrl(newProductImage)) {
       notify('بيانات الصور لسه بتتحمل من السيرفر — استنى لحظة وأعد المحاولة');
       return;
     }

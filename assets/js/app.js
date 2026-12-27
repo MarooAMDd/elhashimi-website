@@ -338,15 +338,31 @@ document.addEventListener('DOMContentLoaded', function () {
     }, 1500);
 
     /* ---------- Public product data (source of truth = Firebase via StoreState) ---------- */
+    // The top offers strip (ad tiles) is mutually exclusive with the tab
+    // groups (best / featured / new / sale): a product cannot be on the
+    // strip while also belonging to a tab group, and vice versa.
+    function normalizeProductFlags(p) {
+      if (!p) { return p; }
+      if (storeFlagOn(p.promo)) {
+        p.best = false;
+        p.featured = false;
+        p.new = false;
+        p.sale = false;
+      } else if (storeFlagOn(p.best) || storeFlagOn(p.featured) || storeFlagOn(p.new) || storeFlagOn(p.sale)) {
+        p.promo = false;
+      }
+      return p;
+    }
+
     window.adminAllProducts = window.adminAllProducts || function () {
         var overrides = (window.StoreState && window.StoreState.get('app_admin_products', {})) || {};
         if (!overrides || typeof overrides !== 'object') { overrides = {}; }
         var base = (window.STORE_DATA && Array.isArray(window.STORE_DATA.products)) ? window.STORE_DATA.products : [];
-        var list = base.map(function (p) { return Object.assign({}, p, overrides[p.key] || {}, { key: p.key, _created: false }); });
+        var list = base.map(function (p) { return normalizeProductFlags(Object.assign({}, p, overrides[p.key] || {}, { key: p.key, _created: false })); });
         Object.keys(overrides).forEach(function (key) {
             var item = overrides[key];
             if (!item || !item._created) { return; }
-            list.push(Object.assign({}, item, { key: key, url: window.productHref(item, key), _created: true }));
+            list.push(normalizeProductFlags(Object.assign({}, item, { key: key, url: window.productHref(item, key), _created: true })));
         });
         return list;
     };

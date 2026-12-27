@@ -731,6 +731,23 @@
 
   function isOn(value) { return value === true || value === 1 || value === '1'; }
 
+  // The top offers strip (ad tiles) is mutually exclusive with the tab
+  // groups (best / featured / new / sale): a product cannot be on the
+  // strip while also belonging to a tab group, and vice versa.
+  function exclusiveFlags(flags) {
+    if (!flags) { return flags; }
+    if (flags.promo) {
+      flags.best = false;
+      flags.featured = false;
+      flags.new = false;
+      flags.sale = false;
+    }
+    if (flags.best || flags.featured || flags.new || flags.sale) {
+      flags.promo = false;
+    }
+    return flags;
+  }
+
   function effectiveFlags(key, override) {
     var o = override || {};
     var base = productByKey(key) || {};
@@ -738,7 +755,7 @@
     FLAGS.forEach(function (f) {
       flags[f.key] = o[f.key] == null ? isOn(base[f.key]) : !!o[f.key];
     });
-    return flags;
+    return exclusiveFlags(flags);
   }
 
   function paintBadges(card, flags) {
@@ -2403,6 +2420,7 @@
         var box = refs.body.querySelector('.ad-p-flag[data-key="' + key + '"][data-flag="' + f.key + '"]');
         flags[f.key] = !!(box && box.checked);
       });
+      flags = exclusiveFlags(flags);
       // Keep details saved by the full product form (description, packages,
       // specs...) when only the quick table is used for an edit.
       overrides[key] = Object.assign({}, overrides[key] || {}, {
@@ -2450,6 +2468,7 @@
       sale: !!(get('adNewSale') && get('adNewSale').checked),
       promo: !!(get('adNewPromo') && get('adNewPromo').checked)
     };
+    flags = exclusiveFlags(flags);
     var specs = Object.assign({}, existingProduct.specs || {});
     var specVisible = Object.assign({}, existingProduct.specVisible || {});
     Array.prototype.forEach.call(refs.body.querySelectorAll('.ad-np-spec'), function (input) {

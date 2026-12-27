@@ -1266,7 +1266,7 @@
       '<th>الصورة</th><th>المنتج</th><th>السعر</th><th>القسم</th><th>التصنيف</th><th>الظهور</th><th>تفاصيل</th><th>صفحة المنتج</th><th></th>' +
       '</tr></thead><tbody>';
 
-    var list = PROMO_FILTER ? products.filter(PROMO_FILTER) : products;
+    var list = (PROMO_FILTER && activeTab === 'promo') ? products.filter(PROMO_FILTER) : products;
     list.forEach(function (p) {
       var o = overrides[p.key] || {};
       var flags = effectiveFlags(p.key, o);

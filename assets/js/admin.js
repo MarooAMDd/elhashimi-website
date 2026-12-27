@@ -566,10 +566,10 @@
 
   var dropSeq = 0;
 
-  function imagePicker(value, cls) {
+  function imagePicker(value, cls, key) {
     var fileId = 'adfile' + (++dropSeq);
     return '<div class="ad-imgpick" data-dropzone>' +
-      '<input class="ad-input ' + cls + '" type="text" dir="ltr" value="' + esc(value || '') + '" placeholder="اسحب صورة هنا أو الصق المسار">' +
+      '<input class="ad-input ' + cls + '" type="text" dir="ltr"' + (key ? ' data-key="' + esc(key) + '"' : '') + ' value="' + esc(value || '') + '" placeholder="اسحب صورة هنا أو الصق المسار">' +
       '<select class="ad-select ad-pick"><option value="">— اختر من ملفات الموقع —</option>' +
       (DATA.images || []).map(function (p) {
         return '<option value="' + esc(p) + '"' + (p === value ? ' selected' : '') + '>' + esc(p) + '</option>';
@@ -1288,7 +1288,7 @@
           '" data-flag="' + f.key + '"' + (flags[f.key] ? ' checked' : '') + '> ' + adminLabel + '</label>';
       }).join('');
       html += '<tr>' +
-        '<td>' + imagePicker(o.image || p.image || '', 'ad-p-image') + '</td>' +
+        '<td>' + imagePicker(o.image || p.image || '', 'ad-p-image', p.key) + '</td>' +
         '<td><input class="ad-input ad-p-name" type="text" data-key="' + esc(p.key) + '" value="' + esc(o.name || p.name) + '"><br><button class="ad-btn ghost tiny ad-product-edit-inline" type="button" data-act="edit-product" data-key="' + esc(p.key) + '"><i class="fa-solid fa-pen"></i> تعديل المنتج</button>' +
         (p._created ? '<br><span class="ad-tag ok">منتج مضاف</span>' : '') + '</td>' +
         '<td><input class="ad-input ad-p-price" type="number" min="0" step="1" data-key="' + esc(p.key) + '" value="' + esc(o.price != null ? o.price : p.price) + '"></td>' +
@@ -2381,6 +2381,15 @@
     var formKey = refs.body.querySelector('#adNewKey');
     if (formImg && formKey && formKey.value) {
       var rowImg = refs.body.querySelector('.ad-p-image[data-key="' + formKey.value + '"]');
+      if (!rowImg) {
+        // Older rows (rendered before the data-key attribute existed) still
+        // have the edit button carrying the product key in the same row.
+        var editBtn = refs.body.querySelector('.ad-product-edit-inline[data-key="' + formKey.value + '"]');
+        if (editBtn && editBtn.closest) {
+          var editRow = editBtn.closest('tr');
+          if (editRow) { rowImg = editRow.querySelector('.ad-p-image'); }
+        }
+      }
       if (rowImg && rowImg.value.trim() !== formImg.value.trim()) {
         rowImg.value = formImg.value.trim();
       }

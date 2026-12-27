@@ -260,7 +260,7 @@ document.addEventListener('DOMContentLoaded', function () {
     window.productImageSrc = function (key, raw) {
         var value = String(raw == null ? '' : raw);
         if (!key || !/^data:image\//i.test(value)) { return value; }
-        return '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + window.imageVer(value);
+        return '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + window.imageVer(value) + '&s=2';
     };
     window.productHref = function (item, key) {
         var fallback = '/product/' + encodeURIComponent(key);
@@ -592,6 +592,8 @@ document.addEventListener('DOMContentLoaded', function () {
     // wide); clicking a tile opens that product's page where the customer can order.
     var lastPromoRailSig = null;
     var promoRailPaintId = 0;
+    var promoRailRetries = 0;
+    var promoRailRetryTimer = 0;
 
     // Product photos are served through Vercel's image optimizer for speed.
     function promoOptimized(raw) {
@@ -612,21 +614,41 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Load a small copy of each selected photo to read its natural dimensions
     // before laying the track out, so the marquee wrap is measured accurately.
+    function promoBust(url) {
+      // Inline data:/blob: sources are already local; only HTTP URLs need a
+      // query-string cache buster.
+      if (!/^https?:\/\/|^\//i.test(url)) { return url; }
+      return url + (url.indexOf('?') === -1 ? '?' : '&') + 'r=' + Date.now();
+    }
+
     function loadPromoDims(items) {
       return Promise.all(items.map(function (it) {
         return new Promise(function (resolve) {
           var done = false;
+          var tries = 0;
           function finish(w, h) {
             if (done) { return; }
             done = true;
             resolve({ w: w > 0 ? w : 1, h: h > 0 ? h : 1 });
           }
-          var img = new Image();
-          img.onload = function () { finish(img.naturalWidth, img.naturalHeight); };
-          img.onerror = function () { finish(1, 1); };
-          img.src = promoMeasureUrl(it.img);
-          if (img.complete && img.naturalWidth) { finish(img.naturalWidth, img.naturalHeight); }
-          setTimeout(function () { finish(img.naturalWidth, img.naturalHeight); }, 5000);
+          function attempt() {
+            if (done) { return; }
+            // First try the optimized URL; if that fails (the optimizer can
+            // reject a brand-new version until the image endpoint serves it),
+            // fall back to the image endpoint directly with a cache buster.
+            var url = tries === 0 ? promoMeasureUrl(it.img) : promoBust(it.img);
+            var img = new Image();
+            img.onload = function () { finish(img.naturalWidth, img.naturalHeight); };
+            img.onerror = function () {
+              tries += 1;
+              if (tries > 2) { finish(1, 1); return; }
+              setTimeout(attempt, 450 * tries);
+            };
+            img.src = url;
+            if (img.complete && img.naturalWidth) { finish(img.naturalWidth, img.naturalHeight); }
+          }
+          attempt();
+          setTimeout(function () { finish(1, 1); }, 9000);
         });
       }));
     }
@@ -660,6 +682,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       var sig = items.map(function (it) { return [it.key, it.name, sigHash(it.img), it.href].join('|'); }).join(';;');
       if (sig === lastPromoRailSig && !rail.hidden && track.children.length) { return; }
+      if (sig !== lastPromoRailSig && lastPromoRailSig !== null) { promoRailRetries = 0; }
       lastPromoRailSig = sig;
       var paintId = ++promoRailPaintId;
       loadPromoDims(items).then(function (dims) {
@@ -678,7 +701,7 @@ document.addEventListener('DOMContentLoaded', function () {
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') +
           ' style="--promo-ratio:' + ratio.toFixed(4) + '"' +
           ' aria-label="' + esc((clone ? '' : 'عرض ') + it.name) + '">' +
-          '<img src="' + esc(opt.src) + '"' +
+          '<img src="' + esc(opt.src) + '" data-raw="' + esc(it.img) + '"' +
             (opt.srcset ? ' srcset="' + esc(opt.srcset) + '" sizes="' + sizes + '"' : '') +
             ' alt="' + (clone ? '' : esc(it.name)) + '" width="' + d.w + '" height="' + d.h + '" decoding="async"' +
             (clone ? ' loading="lazy"' : ' loading="eager" fetchpriority="low"') + '>' +
@@ -693,9 +716,41 @@ document.addEventListener('DOMContentLoaded', function () {
           if (isFinite(mx) && mx < 0) { resumeRatio = Math.min(1, Math.max(0, -mx / oldWrap)); }
         } catch (e) { resumeRatio = 0; }
       }
+      function bindPromoImageFallback() {
+        Array.prototype.forEach.call(track.querySelectorAll('.promo-slide img'), function (img) {
+          if (!img.getAttribute('data-raw')) { return; }
+          var attempts = 0;
+          img.addEventListener('error', function () {
+            var raw = img.getAttribute('data-raw');
+            if (!raw) { return; }
+            attempts += 1;
+            if (attempts <= 3) {
+              // The optimized URL can fail right after an image is replaced
+              // (upstream /api/product-image returns 404 until the new bytes
+              // are visible). Load the image endpoint directly, cache-busted.
+              setTimeout(function () {
+                img.removeAttribute('srcset');
+                img.setAttribute('src', promoBust(raw));
+              }, 500 * attempts);
+              return;
+            }
+            // Still failing: repaint the whole rail a bit later so a version
+            // that was still saving when first requested is picked up.
+            if (promoRailRetryTimer) { return; }
+            if (promoRailRetries >= 4) { return; }
+            promoRailRetries += 1;
+            promoRailRetryTimer = setTimeout(function () {
+              promoRailRetryTimer = 0;
+              lastPromoRailSig = null;
+              try { renderPromoRail(); } catch (e) { /* decorative */ }
+            }, 1800);
+          });
+        });
+      }
       var unitHtml = items.map(function (it, i) { return slideHtml(it, dims[i], false); }).join('');
       track.style.animation = 'none';
       track.innerHTML = unitHtml;
+      bindPromoImageFallback();
       rail.hidden = false;
       rail.classList.remove('promo-rail--static');
       var railW = rail.clientWidth || (window.innerWidth || 900);
@@ -715,6 +770,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       var cloneHtml = items.map(function (it, i) { return slideHtml(it, dims[i], true); }).join('');
       track.innerHTML = unitHtml + cloneHtml;
+      bindPromoImageFallback();
       var halfCount = items.length;
       var wrap = 0;
       if (track.children.length >= halfCount * 2) {
@@ -747,7 +803,7 @@ document.addEventListener('DOMContentLoaded', function () {
         prodSig = Object.keys(overrides).sort().map(function (k) {
           var o = overrides[k] || {};
           return [k, o.name || '', o.price != null ? o.price : '', o.category || '', o.hidden ? 1 : 0,
-            o.best ? 1 : 0, o.featured ? 1 : 0, o.new ? 1 : 0, o.sale ? 1 : 0, o.rating || '',
+            o.best ? 1 : 0, o.featured ? 1 : 0, o.new ? 1 : 0, o.sale ? 1 : 0, o.promo ? 1 : 0, o.rating || '',
             sigHash(o.image || ''), String(o.short || '').length, String(o.description || '').length].join('|');
         }).join(';;') + '##' + Object.keys(variantOverrides).sort().map(function (k) {
           var v = variantOverrides[k] || {};

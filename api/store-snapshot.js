@@ -58,7 +58,7 @@ function stripProductImages(doc) {
     ['image', 'imageUrl'].forEach((field) => {
       const raw = product[field];
       if (typeof raw === 'string' && /^data:image\//i.test(raw)) {
-        product[field] = '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + imageVer(raw);
+        product[field] = '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + imageVer(raw) + '&s=2';
       }
     });
   });

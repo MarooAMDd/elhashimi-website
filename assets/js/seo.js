@@ -31,6 +31,16 @@
     return String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
   }
 
+  // Same fingerprint app.js uses for /api/product-image version tags.
+  function imageVer(raw) {
+    var s = String(raw || '');
+    var h = 5381;
+    for (var i = 0; i < s.length; i += 997) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+    for (var j = Math.max(0, s.length - 64); j < s.length; j++) { h = ((h << 5) + h + s.charCodeAt(j)) | 0; }
+    h = ((h << 5) + h + s.length) | 0;
+    return (h >>> 0).toString(36);
+  }
+
   function shorten(value, max) {
     var text = clean(value);
     if (text.length <= max) { return text; }
@@ -89,7 +99,7 @@
       if (/^data:/i.test(text)) {
         // Expose the inline photo as a real cached URL so structured data and
         // social previews get an http(s) image instead of nothing.
-        var api = SITE + '/api/product-image?key=' + encodeURIComponent(key);
+        var api = SITE + '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + imageVer(text) + '&s=2';
         if (out.indexOf(api) === -1) { out.push(api); }
         return;
       }

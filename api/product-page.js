@@ -55,6 +55,18 @@ function deepParse(value) {
   return current;
 }
 
+// Same short fingerprint as app.js and api/store-snapshot.js: the image URL
+// changes whenever the stored photo changes, and the &s=2 cache generation
+// keeps old poisoned cache entries from being reused.
+function imageVer(raw) {
+  const s = String(raw || '');
+  let h = 5381;
+  for (let i = 0; i < s.length; i += 997) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; }
+  for (let j = Math.max(0, s.length - 64); j < s.length; j++) { h = ((h << 5) + h + s.charCodeAt(j)) | 0; }
+  h = ((h << 5) + h + s.length) | 0;
+  return (h >>> 0).toString(36);
+}
+
 function esc(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -163,7 +175,7 @@ function imageUrl(product, key) {
   const raw = String(product.image || product.imageUrl || '').trim();
   if (!raw) { return LOGO; }
   if (/^data:/i.test(raw)) {
-    return SITE + '/api/product-image?key=' + encodeURIComponent(key);
+    return SITE + '/api/product-image?key=' + encodeURIComponent(key) + '&v=' + imageVer(raw) + '&s=2';
   }
   if (/^https?:\/\//i.test(raw)) { return raw; }
   if (/^\/\//.test(raw)) { return 'https:' + raw; }

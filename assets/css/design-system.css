@@ -848,6 +848,7 @@ html:not(.js) .load-screen { display: none; }
   direction: rtl;
   flex: 0 0 auto;
   display: block;
+  position: relative;
   /* Fixed tile height; width follows each photo's real aspect ratio (set inline
      as --promo-ratio), so a wide uploaded image shows up wide as-is. */
   height: var(--promo-h);
@@ -860,6 +861,21 @@ html:not(.js) .load-screen { display: none; }
   box-shadow: 0 12px 24px -16px rgba(0, 0, 0, .75);
   transition: transform .3s var(--ease-out), box-shadow .3s, border-color .3s;
 }
+/* Red corner marks on the ad tiles (top-left / top-right). */
+.promo-slide::before,
+.promo-slide::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e11d48;
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 2;
+}
+.promo-slide::before { left: 10px; }
+.promo-slide::after { right: 10px; }
 .promo-slide:hover,
 .promo-slide:focus-visible {
   transform: translateY(-4px) scale(1.03);

@@ -50,14 +50,15 @@
     { id: 'overview', label: 'نظرة عامة', icon: 'gauge-high' },
     { id: 'categories', label: 'الأقسام', icon: 'layer-group' },
     { id: 'products', label: 'المنتجات', icon: 'jar' },
-    { id: 'packages', label: 'العبوات والأسعار', icon: 'box-open' },
-    { id: 'images', label: 'مكتبة الصور', icon: 'images' },
+    { id: 'packages', label: 'العبوات', icon: 'box-open' },
+    { id: 'images', label: 'الصور', icon: 'images' },
     { id: 'orders', label: 'الطلبات', icon: 'receipt' },
-    { id: 'receipts', label: 'البوليصات', icon: 'file-invoice' },
-    { id: 'comments', label: 'التقييمات', icon: 'comments' },
+    { id: 'receipts', label: 'الفواتير', icon: 'file-invoice' },
+    { id: 'comments', label: 'التعليقات', icon: 'comments' },
     { id: 'messages', label: 'الرسائل', icon: 'envelope' },
     { id: 'settings', label: 'الإعدادات', icon: 'sliders' },
-    { id: 'backup', label: 'النسخ الاحتياطي', icon: 'file-export' }
+    { id: 'backup', label: 'النسخ', icon: 'file-export' },
+    { id: 'promo', label: 'العروض', icon: 'tag' }
   ];
 
   var DEFAULT_SETTINGS = {
@@ -1248,6 +1249,10 @@
     return html;
   }
 
+  // When set, the products tab renderer filters the product list to the
+  // products selected for the top offers strip (the "promo" tab).
+  var PROMO_FILTER = null;
+
   function renderProducts() {
     var overrides = read(PRODUCTS_KEY, {});
     var products = getAllProducts();
@@ -1261,7 +1266,8 @@
       '<th>الصورة</th><th>المنتج</th><th>السعر</th><th>القسم</th><th>التصنيف</th><th>الظهور</th><th>تفاصيل</th><th>صفحة المنتج</th><th></th>' +
       '</tr></thead><tbody>';
 
-    products.forEach(function (p) {
+    var list = PROMO_FILTER ? products.filter(PROMO_FILTER) : products;
+    list.forEach(function (p) {
       var o = overrides[p.key] || {};
       var flags = effectiveFlags(p.key, o);
       var flagBoxes = FLAGS.map(function (f) {
@@ -1296,6 +1302,17 @@
     if (descInput && descPreview && global.ProductDescription) {
       global.ProductDescription.renderInto(descPreview, descInput.value);
     }
+  }
+
+  // The "promo" tab lists only the products that already belong to one of
+  // the other tab groups (best / featured / new / sale), so the admin can
+  // then toggle the "promo" (top offers strip) flag for them.
+  function renderPromoTab() {
+    PROMO_FILTER = function (p) {
+      var f = effectiveFlags(p.key);
+      return !!(f && (f.best || f.featured || f.new || f.sale));
+    };
+    renderProducts();
   }
 
   function productOptions(selected) {
@@ -2188,7 +2205,7 @@
   }
 
   var RENDERERS = {
-    overview: renderOverview, categories: renderCategories, products: renderProducts,
+    overview: renderOverview, categories: renderCategories, products: renderProducts, promo: renderPromoTab,
     packages: renderPackages, images: renderImages, orders: renderOrders,
     receipts: renderReceiptsAdmin,
     comments: renderComments, messages: renderMessages,

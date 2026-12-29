@@ -114,7 +114,7 @@
     // legitimately show a subset).
     var scope = screen.getAttribute('data-scope') || 'all';
     var complete = scope === 'any' ? rendered > 0 : (expected === 0 || rendered >= expected);
-    if (complete && elapsed > 2000 && !window.STORE_BOOTED && !window.STORE_SNAPSHOT_CONFIRMED) { trySnapshotConfirm(); }
+    if (complete && elapsed > 500 && !window.STORE_BOOTED && !window.STORE_SNAPSHOT_CONFIRMED) { trySnapshotConfirm(); }
     // Confirmed = the first Firebase snapshot has been applied. The grace
     // period only releases the logo early when Firebase is too slow to
     // confirm in time and the catalog we already have is fully painted.

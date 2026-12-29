@@ -1,7 +1,6 @@
 /*
  * Checkout form (front-end only):
  *  - saves the customer's details as a ready-to-send draft in sessionStorage
- *  - attaches the current GPS location as a Google Maps link
  *  - records the order in the same key the admin "الطلبات" tab reads
  *  - sends either to local order tracking or WhatsApp with the full details
  */
@@ -32,14 +31,8 @@
       zone: document.getElementById('coZone'),
       building: document.getElementById('coBuilding'),
       address: document.getElementById('coAddress'),
-      note: document.getElementById('coNote'),
-      locationUrl: document.getElementById('coLocationUrl'),
-      lat: document.getElementById('coLat'),
-      lng: document.getElementById('coLng')
+      note: document.getElementById('coNote')
     };
-    var locateBtn = document.getElementById('coLocate');
-    var locationStatus = document.getElementById('coLocationStatus');
-    var mapLink = document.getElementById('coMapLink');
     var errorEl = document.getElementById('checkoutError');
 
     function read(key, fallback) {
@@ -85,10 +78,7 @@
         firstLine: firstLine,
         buildingNumber: buildingNumber,
         address: composed || firstLine,
-        note: fields.note ? fields.note.value.trim() : '',
-        locationUrl: fields.locationUrl ? fields.locationUrl.value.trim() : '',
-        lat: fields.lat ? fields.lat.value.trim() : '',
-        lng: fields.lng ? fields.lng.value.trim() : ''
+        note: fields.note ? fields.note.value.trim() : ''
       };
     }
 
@@ -100,18 +90,6 @@
       }
       write(DRAFT_KEY, draft);
       return draft;
-    }
-
-    function showMap() {
-      var url = fields.locationUrl ? fields.locationUrl.value.trim() : '';
-      if (!mapLink) { return; }
-      if (url) {
-        mapLink.href = url;
-        mapLink.hidden = false;
-      } else {
-        mapLink.removeAttribute('href');
-        mapLink.hidden = true;
-      }
     }
 
     function loadDraft() {
@@ -127,10 +105,6 @@
       if (fields.building) { fields.building.value = ''; }
       if (fields.address) { fields.address.value = ''; }
       if (fields.note) { fields.note.value = ''; }
-      if (fields.locationUrl) { fields.locationUrl.value = ''; }
-      if (fields.lat) { fields.lat.value = ''; }
-      if (fields.lng) { fields.lng.value = ''; }
-      showMap();
     }
 
     Array.prototype.forEach.call(form.querySelectorAll('input, textarea, select'), function (input) {
@@ -377,36 +351,6 @@
       });
     }
 
-    function setLocationError(message) {
-      if (locationStatus) { locationStatus.textContent = message; }
-    }
-
-    function locate() {
-      if (!navigator.geolocation) {
-        setLocationError('المتصفح لا يدعم تحديد الموقع. اكتب العنوان بالتفصيل في الحقل التالي.');
-        return;
-      }
-      if (locateBtn) { locateBtn.disabled = true; }
-      setLocationError('جاري تحديد موقعك، اسمح للمتصفح إذا ظهر طلب إذن...');
-      navigator.geolocation.getCurrentPosition(function (position) {
-        var lat = Number(position.coords.latitude).toFixed(6);
-        var lng = Number(position.coords.longitude).toFixed(6);
-        var url = 'https://www.google.com/maps?q=' + lat + ',' + lng;
-        if (fields.lat) { fields.lat.value = lat; }
-        if (fields.lng) { fields.lng.value = lng; }
-        if (fields.locationUrl) { fields.locationUrl.value = url; }
-        showMap();
-        saveDraft();
-        if (locateBtn) { locateBtn.disabled = false; }
-        setLocationError('تمت إضافة موقعك إلى الطلب. رابط الخريطة جاهز وسيرسل مع بياناتك.');
-      }, function () {
-        if (locateBtn) { locateBtn.disabled = false; }
-        setLocationError('تعذّر تحديد الموقع. تأكد من السماح للمتصفح، أو اكتب العنوان بالتفصيل بنفسك.');
-      }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
-    }
-
-    if (locateBtn) { locateBtn.addEventListener('click', locate); }
-
     function showError(message, focusEl) {
       if (!errorEl) { return; }
       errorEl.textContent = message;
@@ -487,9 +431,6 @@
         buildingNumber: data.buildingNumber,
         address: data.address,
         note: data.note,
-        locationUrl: data.locationUrl,
-        lat: data.lat,
-        lng: data.lng,
         items: cart.slice(),
         itemsSummary: lines.join('\n'),
         product: cart.map(function (item) { return item.name || 'منتج'; }).join('، '),
@@ -609,7 +550,6 @@
         order.buildingNumber ? ('عمارة: ' + order.buildingNumber) : ''
       ].filter(function (line) { return !!line; }).join('\n');
       parts.push(structured ? ('بيانات الشحن:\n' + structured) : ('العنوان بالتفصيل: ' + order.address));
-      parts.push('رابط الموقع: ' + (order.locationUrl || 'لم يُرفق'));
       if (order.note) { parts.push('ملاحظة: ' + order.note); }
       if (order.shippingCost !== null && order.shippingCost !== undefined) {
         parts.push('المنتجات: ' + money(order.subtotal) + '\nالشحن: ' + money(order.shippingCost) + '\nالإجمالي النهائي: ' + money(order.total) + '\nالدفع عند الاستلام.');
@@ -785,7 +725,7 @@
           zone: order.zone || ''
         },
         cod: Number(order.subtotal !== undefined && order.subtotal !== null ? order.subtotal : order.total) || 0,
-        notes: [order.note, order.locationUrl ? 'الموقع: ' + order.locationUrl : ''].filter(Boolean).join(' — '),
+        notes: order.note || '',
         items: platformItems(order.items || [])
       };
       if (key) { payload.apiKey = key; }

@@ -32,6 +32,10 @@
     Object.keys(products).forEach(function (key) {
       var product = products[key];
       if (product && typeof product === 'object' && !product.hidden &&
+          // Promo items render only in the top offers strip, never in the
+          // homepage product tabs — counting them here would make "complete"
+          // unreachable and hold the logo until the 10s hard cap.
+          !(product.promo === true || product.promo === 1 || product.promo === '1') &&
           (product._created === true || product.name || product.price != null || product.category)) {
         count += 1;
       }

@@ -141,6 +141,33 @@ table {
     width: 100%;
     max-width: 100%;
   }
+
+  /* Category cards: compact square tiles on phones */
+  .category-card {
+    aspect-ratio: 1 / 1;
+  }
+  .category-grid {
+    gap: .6rem;
+  }
+  .category-body {
+    padding: .65rem .7rem;
+    gap: .1rem;
+  }
+  .category-body > i {
+    font-size: 11px;
+    margin-bottom: .1rem;
+  }
+  .category-body strong {
+    font-size: .88rem;
+  }
+  .category-body small {
+    font-size: .72rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 
 /* ---------- very small phones ---------- */
